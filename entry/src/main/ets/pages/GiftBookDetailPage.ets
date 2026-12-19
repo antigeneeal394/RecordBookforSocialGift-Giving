@@ -125,22 +125,28 @@ struct GiftBookDetailPage {
       // 顶栏
       Row() {
         Text('< 返回')
+          .width(76)
+          .height(44)
+          .textAlign(TextAlign.Start)
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
           .onClick(() => {
             router.back();
           })
 
-        Blank()
-
         Text('礼簿详情')
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
           .fontSize(17)
           .fontWeight(FontWeight.Bold)
           .fontColor(ThemeColors.INK_PRIMARY)
 
-        Blank()
-
         Text('导出CSV')
+          .width(76)
+          .height(44)
+          .textAlign(TextAlign.End)
           .fontSize(14)
           .fontWeight(FontWeight.Medium)
           .fontColor(ThemeColors.VERMILION)
@@ -151,6 +157,7 @@ struct GiftBookDetailPage {
       .width('100%')
       .height(52)
       .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
       .backgroundColor(ThemeColors.PAPER_CARD)
       .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
 
@@ -163,26 +170,34 @@ struct GiftBookDetailPage {
                 .fontSize(11)
                 .fontColor(ThemeColors.WHITE)
                 .backgroundColor(ThemeColors.WHITE_ALPHA_20)
-                .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+                .padding({ left: 8, right: 8, top: 4, bottom: 4 })
                 .borderRadius(8)
               Blank()
               Text('删除礼簿')
                 .fontSize(12)
                 .fontColor(ThemeColors.WHITE_ALPHA_85)
+                .backgroundColor('#26000000')
+                .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+                .borderRadius(10)
                 .onClick(() => {
                   this.confirmDeleteBook();
                 })
             }
             .width('100%')
+            .alignItems(VerticalAlign.Center)
 
             Text(this.book.title)
               .fontSize(21)
               .fontWeight(FontWeight.Bold)
               .fontColor(ThemeColors.WHITE)
+              .maxLines(2)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
 
             Text(`${this.book.eventDate} · 农历${this.book.lunarDate}${this.book.note.length > 0 ? ` · ${this.book.note}` : ''}`)
               .fontSize(12)
               .fontColor(ThemeColors.WHITE_ALPHA_85)
+              .maxLines(2)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
 
             Column({ space: 2 }) {
               Text('礼簿累计收礼')
@@ -205,12 +220,12 @@ struct GiftBookDetailPage {
 
             Row() {
               Column({ space: 2 }) {
-                Text('宾客人次').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65)
-                Text(`${this.totalRecordCount} 人`).fontSize(15).fontWeight(FontWeight.Bold).fontColor(ThemeColors.WHITE)
-              }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+                Text('宾客人次').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65).maxLines(1)
+                Text(`${this.totalRecordCount} 人`).fontSize(15).fontWeight(FontWeight.Bold).fontColor(ThemeColors.WHITE).maxLines(1)
+              }.layoutWeight(1).padding({ right: 6 }).alignItems(HorizontalAlign.Start)
 
               Column({ space: 2 }) {
-                Text('最高单笔').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65)
+                Text('最高单笔').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65).maxLines(1)
                 PrivacyMaskText({
                   amount: this.maxAmount,
                   mode: 'plain',
@@ -218,10 +233,10 @@ struct GiftBookDetailPage {
                   textColor: ThemeColors.WHITE,
                   textFontWeight: FontWeight.Bold
                 })
-              }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+              }.layoutWeight(1).padding({ right: 6 }).alignItems(HorizontalAlign.Start)
 
               Column({ space: 2 }) {
-                Text('人均礼金').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65)
+                Text('人均礼金').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65).maxLines(1)
                 PrivacyMaskText({
                   amount: this.avgAmount,
                   mode: 'plain',

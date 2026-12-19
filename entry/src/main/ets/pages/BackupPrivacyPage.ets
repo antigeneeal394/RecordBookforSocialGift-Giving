@@ -228,27 +228,32 @@ struct BackupPrivacyPage {
       // 顶栏
       Row() {
         Text('< 返回')
+          .width(72)
+          .height(44)
+          .textAlign(TextAlign.Start)
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
           .onClick(() => {
             router.back();
           })
 
-        Blank()
-
         Text('隐私保护与数据备份')
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
           .fontSize(17)
           .fontWeight(FontWeight.Bold)
           .fontColor(ThemeColors.INK_PRIMARY)
 
-        Blank()
-
-        Text('      ')
-          .fontSize(15)
+        Row()
+          .width(72)
+          .height(44)
       }
       .width('100%')
       .height(52)
       .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
       .backgroundColor(ThemeColors.PAPER_CARD)
       .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
 
@@ -306,6 +311,7 @@ struct BackupPrivacyPage {
                 Text('隐藏所有具体礼金数值，适合公开场合翻阅').fontSize(12).fontColor(ThemeColors.INK_MUTED)
               }
               .layoutWeight(1)
+              .padding({ right: 12 })
               .alignItems(HorizontalAlign.Start)
 
               Toggle({ type: ToggleType.Switch, isOn: this.amountMasked })
@@ -315,6 +321,7 @@ struct BackupPrivacyPage {
                 })
             }
             .width('100%')
+            .alignItems(VerticalAlign.Center)
             .padding({ top: 10, bottom: 10 })
 
             Divider().color(ThemeColors.DIVIDER)
@@ -325,6 +332,7 @@ struct BackupPrivacyPage {
                 Text('启动或后台切回时验证密码，采用加盐 SHA-256 本地存储').fontSize(12).fontColor(ThemeColors.INK_MUTED)
               }
               .layoutWeight(1)
+              .padding({ right: 12 })
               .alignItems(HorizontalAlign.Start)
 
               Toggle({ type: ToggleType.Switch, isOn: this.appLockEnabled })
@@ -334,6 +342,7 @@ struct BackupPrivacyPage {
                 })
             }
             .width('100%')
+            .alignItems(VerticalAlign.Center)
             .padding({ top: 10, bottom: 10 })
 
             if (this.hasPin) {
@@ -347,7 +356,7 @@ struct BackupPrivacyPage {
                   .fontColor(ThemeColors.VERMILION)
               }
               .width('100%')
-              .padding({ top: 6, bottom: 10 })
+              .padding({ top: 10, bottom: 12 })
               .onClick(() => {
                 this.showPinSetup = !this.showPinSetup;
                 this.newPin = '';
@@ -382,7 +391,7 @@ struct BackupPrivacyPage {
                 Row({ space: 10 }) {
                   Button('取消')
                     .layoutWeight(1)
-                    .height(36)
+                    .height(38)
                     .fontSize(13)
                     .fontColor(ThemeColors.INK_SECONDARY)
                     .backgroundColor(ThemeColors.PAPER_SURFACE)
@@ -392,7 +401,7 @@ struct BackupPrivacyPage {
                     })
                   Button('保存密码')
                     .layoutWeight(2)
-                    .height(36)
+                    .height(38)
                     .fontSize(13)
                     .fontColor(ThemeColors.WHITE)
                     .backgroundColor(ThemeColors.VERMILION)
@@ -422,6 +431,7 @@ struct BackupPrivacyPage {
                   .fontColor(ThemeColors.INK_MUTED)
               }
               .layoutWeight(1)
+              .padding({ right: 12 })
               .alignItems(HorizontalAlign.Start)
 
               Toggle({ type: ToggleType.Switch, isOn: this.biometricEnabled })
@@ -431,6 +441,7 @@ struct BackupPrivacyPage {
                 })
             }
             .width('100%')
+            .alignItems(VerticalAlign.Center)
             .padding({ top: 10, bottom: 12 })
           }
           .width('100%')
@@ -442,12 +453,19 @@ struct BackupPrivacyPage {
 
           // JSON & CSV 备份导入导出区
           Column({ space: 10 }) {
-            Text('离线数据备份与迁移（纯本地，不上云）')
-              .fontSize(15)
-              .fontWeight(FontWeight.Bold)
-              .fontColor(ThemeColors.INK_PRIMARY)
+            Column({ space: 2 }) {
+              Text('离线数据备份与迁移（纯本地，不上云）')
+                .fontSize(15)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(ThemeColors.INK_PRIMARY)
+              Text('JSON 包含全部收礼礼簿、亲友档案、礼金明细与喜事提醒')
+                .fontSize(12)
+                .fontColor(ThemeColors.INK_MUTED)
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
 
-            Button('导出 JSON 全量备份（含礼簿/亲友/明细/提醒）')
+            Button('导出 JSON 全量备份')
               .width('100%')
               .height(44)
               .fontSize(14)
@@ -463,6 +481,7 @@ struct BackupPrivacyPage {
               Button('合并导入 JSON')
                 .layoutWeight(1)
                 .height(40)
+                .padding({ left: 8, right: 8 })
                 .fontSize(13)
                 .fontColor(ThemeColors.VERMILION)
                 .backgroundColor(ThemeColors.VERMILION_SOFT)
@@ -474,6 +493,7 @@ struct BackupPrivacyPage {
               Button('覆盖恢复 JSON')
                 .layoutWeight(1)
                 .height(40)
+                .padding({ left: 8, right: 8 })
                 .fontSize(13)
                 .fontColor(ThemeColors.AMBER)
                 .backgroundColor(ThemeColors.AMBER_SOFT)
@@ -502,7 +522,8 @@ struct BackupPrivacyPage {
               Button('导出 CSV 表格')
                 .layoutWeight(1)
                 .height(42)
-                .fontSize(14)
+                .padding({ left: 8, right: 8 })
+                .fontSize(13)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(ThemeColors.WHITE)
                 .backgroundColor(ThemeColors.JADE)
@@ -514,7 +535,8 @@ struct BackupPrivacyPage {
               Button('从 CSV 批量导入')
                 .layoutWeight(1)
                 .height(42)
-                .fontSize(14)
+                .padding({ left: 8, right: 8 })
+                .fontSize(13)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(ThemeColors.JADE)
                 .backgroundColor(ThemeColors.JADE_SOFT)
@@ -543,6 +565,7 @@ struct BackupPrivacyPage {
               Button('载入示例体验数据')
                 .layoutWeight(1)
                 .height(40)
+                .padding({ left: 8, right: 8 })
                 .fontSize(13)
                 .fontColor(ThemeColors.GOLD_DARK)
                 .backgroundColor(ThemeColors.GOLD_SOFT)
@@ -554,6 +577,7 @@ struct BackupPrivacyPage {
               Button('清空全部数据')
                 .layoutWeight(1)
                 .height(40)
+                .padding({ left: 8, right: 8 })
                 .fontSize(13)
                 .fontColor(ThemeColors.VERMILION)
                 .backgroundColor(ThemeColors.VERMILION_SOFT)

@@ -86,12 +86,16 @@ export struct RingChartView {
         Text(this.centerTitle)
           .fontSize(12)
           .fontColor(ThemeColors.INK_MUTED)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text(FormatUtil.formatAmount(this.centerTotal, this.amountMasked))
-          .fontSize(17)
+          .fontSize(16)
           .fontWeight(FontWeight.Bold)
           .fontColor(ThemeColors.INK_PRIMARY)
           .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
       }
+      .constraintSize({ maxWidth: 108 })
       .alignItems(HorizontalAlign.Center)
     }
     .width(184)

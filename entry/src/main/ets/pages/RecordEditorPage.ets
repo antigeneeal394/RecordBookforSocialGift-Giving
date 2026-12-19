@@ -188,6 +188,7 @@ struct RecordEditorPage {
       .backgroundColor(this.repayStatus === status ? ThemeColors.AMBER : ThemeColors.PAPER_SURFACE)
       .padding({ left: 14, right: 14, top: 7, bottom: 7 })
       .borderRadius(16)
+      .margin({ right: 10, bottom: 8 })
       .onClick(() => {
         this.repayStatus = status;
       })
@@ -198,36 +199,42 @@ struct RecordEditorPage {
       // 顶栏
       Row() {
         Text('取消')
+          .width(68)
+          .height(44)
+          .textAlign(TextAlign.Start)
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
-          .padding({ top: 6, bottom: 6, right: 10 })
           .onClick(() => {
             router.back();
           })
 
-        Blank()
-
         Text(this.editingId.length > 0 ? '编辑礼金记录' : '记一笔人情')
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
           .fontSize(17)
           .fontWeight(FontWeight.Bold)
           .fontColor(ThemeColors.INK_PRIMARY)
 
-        Blank()
-
         if (this.editingId.length > 0) {
           Text('删除')
+            .width(68)
+            .height(44)
+            .textAlign(TextAlign.End)
             .fontSize(15)
             .fontColor(ThemeColors.VERMILION)
-            .padding({ top: 6, bottom: 6, left: 10 })
             .onClick(() => {
               this.handleDelete();
             })
         } else {
           Text('保存')
+            .width(68)
+            .height(44)
+            .textAlign(TextAlign.End)
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
             .fontColor(ThemeColors.VERMILION)
-            .padding({ top: 6, bottom: 6, left: 10 })
             .onClick(() => {
               this.handleSave();
             })
@@ -236,6 +243,7 @@ struct RecordEditorPage {
       .width('100%')
       .height(52)
       .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
       .backgroundColor(ThemeColors.PAPER_CARD)
       .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
 
@@ -511,15 +519,17 @@ struct RecordEditorPage {
                 Text(`农历 ${this.lunarDisplay}`)
                   .fontSize(12)
                   .fontColor(ThemeColors.GOLD_DARK)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
               }
+              .layoutWeight(1)
+              .padding({ right: 8 })
               .alignItems(HorizontalAlign.Start)
-
-              Blank()
 
               Text(`${this.eventDate}  更改 >`)
                 .fontSize(14)
                 .fontColor(ThemeColors.VERMILION)
-                .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+                .padding({ left: 10, right: 10, top: 8, bottom: 8 })
                 .backgroundColor(ThemeColors.VERMILION_SOFT)
                 .borderRadius(10)
                 .onClick(() => {
@@ -527,6 +537,7 @@ struct RecordEditorPage {
                 })
             }
             .width('100%')
+            .alignItems(VerticalAlign.Center)
 
             Divider().color(ThemeColors.DIVIDER)
 
@@ -536,7 +547,7 @@ struct RecordEditorPage {
                 .fontWeight(FontWeight.Bold)
                 .fontColor(ThemeColors.INK_PRIMARY)
 
-              Row({ space: 10 }) {
+              Flex({ wrap: FlexWrap.Wrap }) {
                 this.RepayOptionChip('无需标记', RepayStatus.NONE)
                 this.RepayOptionChip('待还礼', RepayStatus.PENDING)
                 this.RepayOptionChip('已还礼', RepayStatus.REPAID)

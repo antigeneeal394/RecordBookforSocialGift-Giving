@@ -72,75 +72,91 @@ export struct PrivacyLockOverlay {
   }
 
   build() {
-    Column() {
-      Column({ space: 12 }) {
-        SealBadge({
-          sealText: '礼',
-          accentColor: ThemeColors.VERMILION,
-          badgeSize: 64,
-          filled: true
+    Stack({ alignContent: Alignment.Top }) {
+      // 全屏不透明底层背景板：拦截空白处触摸，防止穿透到底层页面且不与上层按键形成嵌套点击
+      Column()
+        .width('100%')
+        .height('100%')
+        .backgroundColor(ThemeColors.PAPER_BG)
+        .onClick(() => {
+          // 吞掉背景空白处点击，彻底阻断底层交互穿透
         })
 
-        Text('礼记 · 人情簿')
-          .fontSize(22)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeColors.INK_PRIMARY)
+      Scroll() {
+        Column() {
+          Column({ space: 12 }) {
+            SealBadge({
+              sealText: '礼',
+              accentColor: ThemeColors.VERMILION,
+              badgeSize: 64,
+              filled: true
+            })
 
-        Text('已启用隐私锁，请验证后查看账本')
-          .fontSize(13)
-          .fontColor(ThemeColors.INK_SECONDARY)
+            Text('礼记 · 人情簿')
+              .fontSize(22)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(ThemeColors.INK_PRIMARY)
 
-        Row({ space: 18 }) {
-          ForEach(this.pinSlots, (dotIndex: number) => {
-            Column()
-              .width(14)
-              .height(14)
-              .borderRadius(7)
-              .backgroundColor(dotIndex < this.pinInput.length ? ThemeColors.VERMILION : Color.Transparent)
-              .border({
-                width: 1.5,
-                color: dotIndex < this.pinInput.length ? ThemeColors.VERMILION : ThemeColors.GOLD
-              })
-          }, (dotIndex: number): string => `dot_${dotIndex}`)
-        }
-        .margin({ top: 18 })
+            Text('已启用隐私锁，请验证后查看账本')
+              .fontSize(13)
+              .fontColor(ThemeColors.INK_SECONDARY)
 
-        Text(this.errorMessage.length > 0 ? this.errorMessage : '请输入 4 位隐私密码')
-          .fontSize(13)
-          .fontColor(this.errorMessage.length > 0 ? ThemeColors.VERMILION : ThemeColors.INK_MUTED)
-          .margin({ top: 8 })
-      }
-      .margin({ top: 72 })
-      .alignItems(HorizontalAlign.Center)
+            Row({ space: 18 }) {
+              ForEach(this.pinSlots, (dotIndex: number) => {
+                Column()
+                  .width(14)
+                  .height(14)
+                  .borderRadius(7)
+                  .backgroundColor(dotIndex < this.pinInput.length ? ThemeColors.VERMILION : Color.Transparent)
+                  .border({
+                    width: 1.5,
+                    color: dotIndex < this.pinInput.length ? ThemeColors.VERMILION : ThemeColors.GOLD
+                  })
+              }, (dotIndex: number): string => `dot_${dotIndex}`)
+            }
+            .margin({ top: 18 })
 
-      Blank()
-
-      Column({ space: 14 }) {
-        ForEach(this.keypadRows, (row: string[], rowIndex: number) => {
-          Row({ space: 22 }) {
-            ForEach(row, (key: string) => {
-              Button(key)
-                .width(74)
-                .height(60)
-                .borderRadius(30)
-                .fontSize(key.length > 1 ? 14 : 24)
-                .fontWeight(key.length > 1 ? FontWeight.Medium : FontWeight.Bold)
-                .fontColor(key.length > 1 ? ThemeColors.VERMILION : ThemeColors.INK_PRIMARY)
-                .backgroundColor(key.length > 1 ? ThemeColors.VERMILION_SOFT : ThemeColors.PAPER_CARD)
-                .border({ width: 1, color: ThemeColors.PAPER_BORDER })
-                .onClick(() => {
-                  this.handleKeyPress(key);
-                })
-            }, (key: string): string => `k_${rowIndex}_${key}`)
+            Text(this.errorMessage.length > 0 ? this.errorMessage : '请输入 4 位隐私密码')
+              .fontSize(13)
+              .fontColor(this.errorMessage.length > 0 ? ThemeColors.VERMILION : ThemeColors.INK_MUTED)
+              .margin({ top: 8 })
           }
-          .justifyContent(FlexAlign.Center)
-        }, (row: string[], rowIndex: number): string => `row_${rowIndex}`)
+          .margin({ top: 48 })
+          .alignItems(HorizontalAlign.Center)
+
+          Column({ space: 12 }) {
+            ForEach(this.keypadRows, (row: string[], rowIndex: number) => {
+              Row({ space: 20 }) {
+                ForEach(row, (key: string) => {
+                  Button(key)
+                    .width(74)
+                    .height(56)
+                    .borderRadius(28)
+                    .fontSize(key.length > 1 ? 14 : 23)
+                    .fontWeight(key.length > 1 ? FontWeight.Medium : FontWeight.Bold)
+                    .fontColor(key.length > 1 ? ThemeColors.VERMILION : ThemeColors.INK_PRIMARY)
+                    .backgroundColor(key.length > 1 ? ThemeColors.VERMILION_SOFT : ThemeColors.PAPER_CARD)
+                    .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+                    .onClick(() => {
+                      this.handleKeyPress(key);
+                    })
+                }, (key: string): string => `k_${rowIndex}_${key}`)
+              }
+              .justifyContent(FlexAlign.Center)
+            }, (row: string[], rowIndex: number): string => `row_${rowIndex}`)
+          }
+          .margin({ top: 24, bottom: 36 })
+        }
+        .width('100%')
+        .constraintSize({ minHeight: '100%' })
+        .justifyContent(FlexAlign.SpaceBetween)
+        .alignItems(HorizontalAlign.Center)
       }
-      .margin({ bottom: 48 })
+      .width('100%')
+      .height('100%')
+      .scrollBar(BarState.Off)
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(ThemeColors.PAPER_BG)
-    .alignItems(HorizontalAlign.Center)
   }
 }

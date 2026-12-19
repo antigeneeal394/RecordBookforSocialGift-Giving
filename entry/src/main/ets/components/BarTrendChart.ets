@@ -78,8 +78,8 @@ export struct BarTrendChart {
         this.ctx.fillRect(groupCenter + 1, padTop + chartH - givH, barW, givH);
       }
 
-      // 月份标签（显示 1, 3, 5, 7, 9, 11, 12 防止拥挤）
-      if (i === 0 || i === 2 || i === 4 || i === 6 || i === 8 || i === 10 || i === 11) {
+      // 月份标签（显示 1, 3, 5, 7, 9, 12 月，避免 360vp 屏相邻月份标签重叠）
+      if (i === 0 || i === 2 || i === 4 || i === 6 || i === 8 || i === 11) {
         this.ctx.fillStyle = ThemeColors.INK_MUTED;
         this.ctx.font = '10vp sans-serif';
         this.ctx.textAlign = 'center';

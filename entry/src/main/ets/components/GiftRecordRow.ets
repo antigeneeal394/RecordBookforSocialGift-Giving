@@ -19,115 +19,128 @@ export struct GiftRecordRow {
   }
 
   build() {
-    Row({ space: 12 }) {
-      SealBadge({
-        sealText: this.getCategory().sealChar,
-        accentColor: this.getCategory().color,
-        badgeSize: 42,
-        filled: false
-      })
+    Row({ space: 10 }) {
+      // 左侧印章 + 中间人情信息区（点击进入编辑）
+      Row({ space: 10 }) {
+        SealBadge({
+          sealText: this.getCategory().sealChar,
+          accentColor: this.getCategory().color,
+          badgeSize: 42,
+          filled: false
+        })
 
-      Column({ space: 4 }) {
-        Row({ space: 6 }) {
-          Text(this.record.contactName)
-            .fontSize(15)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(ThemeColors.INK_PRIMARY)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .constraintSize({ maxWidth: 110 })
+        Column({ space: 4 }) {
+          Row({ space: 6 }) {
+            Text(this.record.contactName)
+              .fontSize(15)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(ThemeColors.INK_PRIMARY)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .layoutWeight(1)
 
-          Text(this.record.relationGroup)
-            .fontSize(11)
-            .fontColor(ThemeColors.INK_SECONDARY)
-            .backgroundColor(ThemeColors.PAPER_SURFACE)
-            .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-            .borderRadius(6)
-
-          Text(this.record.category)
-            .fontSize(11)
-            .fontColor(this.getCategory().color)
-            .backgroundColor(ThemeColors.VERMILION_SOFT)
-            .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-            .borderRadius(6)
-        }
-        .alignItems(VerticalAlign.Center)
-
-        Row({ space: 6 }) {
-          Text(`${this.record.eventDate} · ${this.record.lunarDate}`)
-            .fontSize(12)
-            .fontColor(ThemeColors.INK_MUTED)
-            .maxLines(1)
-
-          if (this.bookTitle.length > 0) {
-            Text(`· ${this.bookTitle}`)
+            Text(this.record.relationGroup)
               .fontSize(11)
-              .fontColor(ThemeColors.GOLD_DARK)
+              .fontColor(ThemeColors.INK_SECONDARY)
+              .backgroundColor(ThemeColors.PAPER_SURFACE)
+              .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+              .borderRadius(6)
+              .maxLines(1)
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+
+          Row({ space: 6 }) {
+            Text(this.record.category)
+              .fontSize(11)
+              .fontColor(this.getCategory().color)
+              .backgroundColor(ThemeColors.VERMILION_SOFT)
+              .padding({ left: 6, right: 6, top: 1, bottom: 1 })
+              .borderRadius(5)
+              .maxLines(1)
+
+            Text(`${this.record.eventDate} · ${this.record.lunarDate}`)
+              .fontSize(11)
+              .fontColor(ThemeColors.INK_MUTED)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .layoutWeight(1)
           }
-        }
-        .width('100%')
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
 
-        if (this.record.note.length > 0) {
-          Text(this.record.note)
-            .fontSize(12)
-            .fontColor(ThemeColors.INK_SECONDARY)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
+          if (this.bookTitle.length > 0 || this.record.note.length > 0) {
+            Text(this.bookTitle.length > 0 && this.record.note.length > 0
+              ? `礼簿：${this.bookTitle} · ${this.record.note}`
+              : (this.bookTitle.length > 0 ? `礼簿：${this.bookTitle}` : this.record.note))
+              .fontSize(11)
+              .fontColor(this.bookTitle.length > 0 ? ThemeColors.GOLD_DARK : ThemeColors.INK_SECONDARY)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .width('100%')
+          }
         }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
       }
       .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
+      .alignItems(VerticalAlign.Center)
+      .onClick(() => {
+        this.onRowClick(this.record);
+      })
 
-      Column({ space: 4 }) {
-        PrivacyMaskText({
-          amount: this.record.amount,
-          mode: this.record.direction === GiftDirection.RECEIVE ? 'signed_receive' : 'signed_give',
-          textFontSize: 16,
-          textColor: this.record.direction === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE,
-          textFontWeight: FontWeight.Bold
-        })
+      // 右侧金额与独立还礼操作区（兄弟节点隔离，零嵌套 onClick 冲突）
+      Column({ space: 6 }) {
+        Column({ space: 2 }) {
+          PrivacyMaskText({
+            amount: this.record.amount,
+            mode: this.record.direction === GiftDirection.RECEIVE ? 'signed_receive' : 'signed_give',
+            textFontSize: 16,
+            textColor: this.record.direction === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE,
+            textFontWeight: FontWeight.Bold
+          })
 
-        Row({ space: 4 }) {
           Text(this.record.direction === GiftDirection.RECEIVE ? '收礼' : '随礼')
             .fontSize(11)
             .fontColor(this.record.direction === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
+        }
+        .alignItems(HorizontalAlign.End)
+        .onClick(() => {
+          this.onRowClick(this.record);
+        })
 
-          if (this.record.repayStatus === RepayStatus.PENDING) {
-            Text('待还礼')
-              .fontSize(10)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(ThemeColors.AMBER)
-              .backgroundColor(ThemeColors.AMBER_SOFT)
-              .padding({ left: 5, right: 5, top: 1, bottom: 1 })
-              .borderRadius(4)
-              .onClick(() => {
-                this.onToggleRepay(this.record);
-              })
-          } else if (this.record.repayStatus === RepayStatus.REPAID) {
-            Text('已还礼')
-              .fontSize(10)
-              .fontColor(ThemeColors.JADE)
-              .backgroundColor(ThemeColors.JADE_SOFT)
-              .padding({ left: 5, right: 5, top: 1, bottom: 1 })
-              .borderRadius(4)
-              .onClick(() => {
-                this.onToggleRepay(this.record);
-              })
-          }
+        if (this.record.repayStatus === RepayStatus.PENDING) {
+          Text('待还礼')
+            .fontSize(11)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(ThemeColors.AMBER)
+            .backgroundColor(ThemeColors.AMBER_SOFT)
+            .border({ width: 1, color: '#F0CF9B' })
+            .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+            .borderRadius(8)
+            .onClick(() => {
+              this.onToggleRepay(this.record);
+            })
+        } else if (this.record.repayStatus === RepayStatus.REPAID) {
+          Text('已还礼')
+            .fontSize(11)
+            .fontColor(ThemeColors.JADE)
+            .backgroundColor(ThemeColors.JADE_SOFT)
+            .border({ width: 1, color: '#BFE0D5' })
+            .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+            .borderRadius(8)
+            .onClick(() => {
+              this.onToggleRepay(this.record);
+            })
         }
       }
+      .constraintSize({ minWidth: 74 })
       .alignItems(HorizontalAlign.End)
     }
     .width('100%')
-    .padding({ left: 14, right: 14, top: 12, bottom: 12 })
+    .padding({ left: 12, right: 12, top: 12, bottom: 12 })
     .backgroundColor(ThemeColors.PAPER_CARD)
     .borderRadius(14)
     .border({ width: 1, color: ThemeColors.PAPER_BORDER })
-    .onClick(() => {
-      this.onRowClick(this.record);
-    })
   }
 }

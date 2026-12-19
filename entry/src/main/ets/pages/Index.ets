@@ -80,7 +80,7 @@ struct Index {
   }
 
   build() {
-    Stack({ alignContent: Alignment.Center }) {
+    Stack({ alignContent: Alignment.Bottom }) {
       Column() {
         // 主视图区域
         Stack() {
@@ -97,49 +97,20 @@ struct Index {
         .layoutWeight(1)
         .width('100%')
 
-        // 新中式底部导航栏 + 中央朱砂「记一笔」按钮
+        // 新中式底部导航栏（中央预留 72vp 给上层悬浮「记」按钮，避免负边距导致触控裁切）
         Row() {
           this.NavTabItem(0, '簿', '礼簿')
           this.NavTabItem(1, '友', '亲友')
 
-          Column({ space: 2 }) {
-            Stack({ alignContent: Alignment.Center }) {
-              Column()
-                .width(48)
-                .height(48)
-                .borderRadius(24)
-                .linearGradient({
-                  angle: 135,
-                  colors: [
-                    [ThemeColors.VERMILION, 0.0],
-                    [ThemeColors.VERMILION_DARK, 1.0]
-                  ]
-                })
-                .border({ width: 2, color: '#F2D69B' })
-                .shadow({ radius: 10, color: '#408C1B18', offsetY: 4 })
-
-              Text('记')
-                .fontSize(19)
-                .fontWeight(FontWeight.Bold)
-                .fontColor(ThemeColors.WHITE)
-            }
-            .width(48)
-            .height(48)
-            .margin({ top: -18 })
-          }
-          .width(68)
-          .height('100%')
-          .justifyContent(FlexAlign.Center)
-          .onClick(() => {
-            const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
-            router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
-          })
+          Column()
+            .width(72)
+            .height('100%')
 
           this.NavTabItem(2, '计', '统计')
           this.NavTabItem(3, '历', '日程')
         }
         .width('100%')
-        .height(62)
+        .height(64)
         .backgroundColor(ThemeColors.PAPER_CARD)
         .border({ width: { top: 1 }, color: ThemeColors.PAPER_BORDER })
         .padding({ left: 6, right: 6, bottom: 2 })
@@ -148,7 +119,46 @@ struct Index {
       .height('100%')
       .backgroundColor(ThemeColors.PAPER_BG)
 
-      // 隐私锁全屏拦截层
+      // 中央悬浮朱砂「记一笔」按钮（作为根 Stack 独立兄弟层，整个 54×54 圆形区域 100% 可响应点击）
+      Column({ space: 2 }) {
+        Stack({ alignContent: Alignment.Center }) {
+          Column()
+            .width(52)
+            .height(52)
+            .borderRadius(26)
+            .linearGradient({
+              angle: 135,
+              colors: [
+                [ThemeColors.VERMILION, 0.0],
+                [ThemeColors.VERMILION_DARK, 1.0]
+              ]
+            })
+            .border({ width: 2, color: '#F2D69B' })
+            .shadow({ radius: 10, color: '#408C1B18', offsetY: 4 })
+
+          Text('记')
+            .fontSize(20)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(ThemeColors.WHITE)
+        }
+        .width(52)
+        .height(52)
+
+        Text('记一笔')
+          .fontSize(10)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(ThemeColors.VERMILION)
+      }
+      .width(68)
+      .margin({ bottom: 8 })
+      .alignItems(HorizontalAlign.Center)
+      .zIndex(10)
+      .onClick(() => {
+        const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
+        router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+      })
+
+      // 隐私锁全屏拦截层（最高层级 + 彻底阻断底层触摸穿透）
       if (this.isAppLocked) {
         PrivacyLockOverlay({
           onUnlocked: (): void => {
@@ -156,6 +166,7 @@ struct Index {
             this.consumeWidgetRoute();
           }
         })
+          .zIndex(100)
       }
     }
     .width('100%')

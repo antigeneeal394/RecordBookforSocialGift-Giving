@@ -280,6 +280,200 @@ check('全部 .ets 文件无未使用的命名导入（CodeLinter 零告警）',
   assert.equal(unused.length, 0, `存在未使用导入:\n${unused.join('\n')}`);
 });
 
+const uiDirs = ['components', 'pages', 'views', 'widget'];
+const allUiEtsFiles = uiDirs.flatMap((d) => walkFiles(path.join(ETS_ROOT, d), ['.ets']));
+
+check(`ArkUI 排版安全静态检查（扫描 ${allUiEtsFiles.length} 个 UI 文件：禁止负边距热区裁切、禁止空格占位对齐）`, () => {
+  const issues = [];
+  for (const file of allUiEtsFiles) {
+    const lines = fs.readFileSync(file, 'utf8').split('\n');
+    for (let idx = 0; idx < lines.length; idx++) {
+      const line = lines[idx].replace(/\/\/.*$/, '');
+      if (/\.\s*margin\s*\(\s*-\d+/.test(line) || /\.\s*margin\s*\(\s*\{[^}]*(?:top|bottom|left|right)\s*:\s*-\d+/.test(line)) {
+        issues.push(`${path.relative(ROOT, file)}:${idx + 1} 使用负边距可能导致 ArkUI 触控热区被父容器裁切: ${line.trim()}`);
+      }
+      if (/Text\s*\(\s*['"]\s{3,}['"]\s*\)/.test(line)) {
+        issues.push(`${path.relative(ROOT, file)}:${idx + 1} 使用空白字符串占位对齐顶栏/布局: ${line.trim()}`);
+      }
+    }
+  }
+  assert.equal(issues.length, 0, `发现 ArkUI 排版隐患:\n${issues.join('\n')}`);
+});
+
+check(`ArkUI 点击层级静态审计（扫描 ${allUiEtsFiles.length} 个 UI 文件：全局零嵌套 .onClick 冲突）`, () => {
+  const nestedClicks = [];
+
+  const stripCommentsAndStrings = (src) => {
+    let out = '';
+    let i = 0;
+    while (i < src.length) {
+      const ch = src[i];
+      const next = src[i + 1];
+      if (ch === '/' && next === '/') {
+        while (i < src.length && src[i] !== '\n') {
+          out += ' ';
+          i++;
+        }
+      } else if (ch === '/' && next === '*') {
+        out += '  ';
+        i += 2;
+        while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) {
+          out += src[i] === '\n' ? '\n' : ' ';
+          i++;
+        }
+        if (i < src.length) {
+          out += '  ';
+          i += 2;
+        }
+      } else if (ch === "'" || ch === '"' || ch === '`') {
+        const quote = ch;
+        out += ' ';
+        i++;
+        while (i < src.length && src[i] !== quote) {
+          if (src[i] === '\\' && i + 1 < src.length) {
+            out += '  ';
+            i += 2;
+          } else {
+            out += src[i] === '\n' ? '\n' : ' ';
+            i++;
+          }
+        }
+        if (i < src.length) {
+          out += ' ';
+          i++;
+        }
+      } else {
+        out += ch;
+        i++;
+      }
+    }
+    return out;
+  };
+
+  // Scan chained modifiers right after a closing `}`: `.prop(...).onClick(...)`
+  const scanTrailingChainForOnClick = (code, startIdx) => {
+    let i = startIdx;
+    const len = code.length;
+    while (i < len) {
+      while (i < len && /\s/.test(code[i])) i++;
+      if (code[i] !== '.') break;
+      i++; // skip '.'
+      while (i < len && /\s/.test(code[i])) i++;
+      const identStart = i;
+      while (i < len && /[A-Za-z0-9_$]/.test(code[i])) i++;
+      const ident = code.slice(identStart, i);
+      while (i < len && /\s/.test(code[i])) i++;
+      if (ident === 'onClick' && code[i] === '(') {
+        return { found: true, offset: identStart };
+      }
+      if (code[i] !== '(') break;
+      // Skip balanced (...) for this modifier call
+      let depth = 0;
+      while (i < len) {
+        if (code[i] === '(') depth++;
+        else if (code[i] === ')') {
+          depth--;
+          if (depth === 0) {
+            i++;
+            break;
+          }
+        }
+        i++;
+      }
+    }
+    return { found: false, offset: -1 };
+  };
+
+  for (const file of allUiEtsFiles) {
+    const raw = fs.readFileSync(file, 'utf8');
+    const clean = stripCommentsAndStrings(raw);
+
+    // Pre-scan @Builder methods that contain `.onClick(`
+    const clickableBuilders = new Set();
+    const builderRegex = /@Builder\s+(\w+)\s*\(/g;
+    let bm;
+    while ((bm = builderRegex.exec(clean)) !== null) {
+      const bName = bm[1];
+      let braceIdx = clean.indexOf('{', bm.index);
+      if (braceIdx === -1) continue;
+      let d = 0;
+      let endIdx = braceIdx;
+      for (let k = braceIdx; k < clean.length; k++) {
+        if (clean[k] === '{') d++;
+        else if (clean[k] === '}') {
+          d--;
+          if (d === 0) {
+            endIdx = k;
+            break;
+          }
+        }
+      }
+      if (/\.\s*onClick\s*\(/.test(clean.slice(braceIdx, endIdx + 1))) {
+        clickableBuilders.add(bName);
+      }
+    }
+
+    // Track brace stack across the file to detect container `.onClick(` wrapping inner `.onClick(`
+    const lineOf = (offset) => clean.slice(0, offset).split('\n').length;
+    const stack = [];
+    let i = 0;
+    while (i < clean.length) {
+      const ch = clean[i];
+      if (ch === '{') {
+        stack.push({ hasInnerClick: false, openOffset: i });
+        i++;
+      } else if (ch === '}') {
+        const frame = stack.pop();
+        const chain = scanTrailingChainForOnClick(clean, i + 1);
+        if (frame) {
+          if (chain.found) {
+            if (frame.hasInnerClick) {
+              nestedClicks.push(
+                `${path.relative(ROOT, file)}:${lineOf(chain.offset)} 外层容器绑定了 .onClick()，但其内部子节点已包含独立 .onClick()（起始块第 ${lineOf(frame.openOffset)} 行）`
+              );
+            }
+            if (stack.length > 0) {
+              stack[stack.length - 1].hasInnerClick = true;
+            }
+          } else if (frame.hasInnerClick && stack.length > 0) {
+            stack[stack.length - 1].hasInnerClick = true;
+          }
+        }
+        i++;
+      } else if (ch === '.' && /^\.\s*onClick\s*\(/.test(clean.slice(i, i + 20))) {
+        // Leaf or standalone .onClick() inside current open block
+        if (stack.length > 0) {
+          stack[stack.length - 1].hasInnerClick = true;
+        }
+        i++;
+      } else if (
+        clickableBuilders.size > 0 &&
+        clean.slice(i, i + 5) === 'this.'
+      ) {
+        const callMatch = /^this\.(\w+)\s*\(/.exec(clean.slice(i, i + 64));
+        if (callMatch && clickableBuilders.has(callMatch[1]) && stack.length > 0) {
+          stack[stack.length - 1].hasInnerClick = true;
+        }
+        i++;
+      } else {
+        i++;
+      }
+    }
+  }
+
+  assert.equal(nestedClicks.length, 0, `存在嵌套 .onClick() 点击冲突:\n${nestedClicks.join('\n')}`);
+});
+
+check('主框架悬浮按钮与隐私锁层级配置正确（Stack 独立层 + zIndex + 背景拦截）', () => {
+  const indexSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/Index.ets'), 'utf8');
+  assert.ok(indexSrc.includes('Stack({ alignContent: Alignment.Bottom })'), 'Index 根容器应使用 Stack 承载悬浮记账按钮');
+  assert.ok(/\.zIndex\(\s*10\s*\)/.test(indexSrc), '中央悬浮记一笔按钮应设置独立 zIndex 层级');
+  assert.ok(/\.zIndex\(\s*100\s*\)/.test(indexSrc), 'PrivacyLockOverlay 应置于最高 zIndex(100) 层级');
+
+  const lockSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PrivacyLockOverlay.ets'), 'utf8');
+  assert.ok(lockSrc.includes('.onClick(() => {'), 'PrivacyLockOverlay 应具备底层触摸拦截，防止点击穿透');
+});
+
 console.log('\n=== 3. 核心业务 .ets 模块真实代码单元测试 ===');
 
 const pureModules = [

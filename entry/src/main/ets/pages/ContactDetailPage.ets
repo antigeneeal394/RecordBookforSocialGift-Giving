@@ -111,22 +111,28 @@ struct ContactDetailPage {
       // 顶栏
       Row() {
         Text('< 返回')
+          .width(76)
+          .height(44)
+          .textAlign(TextAlign.Start)
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
           .onClick(() => {
             router.back();
           })
 
-        Blank()
-
         Text('亲友往来详情')
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
           .fontSize(17)
           .fontWeight(FontWeight.Bold)
           .fontColor(ThemeColors.INK_PRIMARY)
 
-        Blank()
-
         Text(this.editingProfile ? '收起' : '编辑资料')
+          .width(76)
+          .height(44)
+          .textAlign(TextAlign.End)
           .fontSize(14)
           .fontColor(ThemeColors.VERMILION)
           .onClick(() => {
@@ -140,6 +146,7 @@ struct ContactDetailPage {
       .width('100%')
       .height(52)
       .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
       .backgroundColor(ThemeColors.PAPER_CARD)
       .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
 
@@ -159,6 +166,8 @@ struct ContactDetailPage {
                   .fontWeight(FontWeight.Bold)
                   .fontColor(ThemeColors.WHITE)
               }
+              .width(52)
+              .height(52)
 
               Column({ space: 4 }) {
                 Row({ space: 8 }) {
@@ -166,23 +175,32 @@ struct ContactDetailPage {
                     .fontSize(20)
                     .fontWeight(FontWeight.Bold)
                     .fontColor(ThemeColors.INK_PRIMARY)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .constraintSize({ maxWidth: 150 })
                   Text(this.contact.relationGroup)
                     .fontSize(12)
                     .fontColor(ThemeColors.VERMILION)
                     .backgroundColor(ThemeColors.VERMILION_SOFT)
                     .padding({ left: 8, right: 8, top: 2, bottom: 2 })
                     .borderRadius(8)
+                    .maxLines(1)
                 }
+                .alignItems(VerticalAlign.Center)
 
                 if (this.contact.phone.length > 0) {
                   Text(`电话：${this.contact.phone}`)
                     .fontSize(12)
                     .fontColor(ThemeColors.INK_SECONDARY)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
                 }
                 if (this.contact.note.length > 0) {
                   Text(this.contact.note)
                     .fontSize(12)
                     .fontColor(ThemeColors.INK_MUTED)
+                    .maxLines(2)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
                 }
               }
               .layoutWeight(1)
@@ -193,46 +211,49 @@ struct ContactDetailPage {
             // 三栏双向统计
             Row() {
               Column({ space: 4 }) {
-                Text('收到TA的礼金').fontSize(11).fontColor(ThemeColors.INK_MUTED)
+                Text('收到TA的礼金').fontSize(11).fontColor(ThemeColors.INK_MUTED).maxLines(1)
                 PrivacyMaskText({
                   amount: this.totalReceived,
                   mode: 'plain',
-                  textFontSize: 17,
+                  textFontSize: 16,
                   textColor: ThemeColors.VERMILION,
                   textFontWeight: FontWeight.Bold
                 })
               }
               .layoutWeight(1)
+              .padding({ left: 2, right: 2 })
               .alignItems(HorizontalAlign.Center)
 
               Column().width(1).height(30).backgroundColor(ThemeColors.DIVIDER)
 
               Column({ space: 4 }) {
-                Text('送给TA的礼金').fontSize(11).fontColor(ThemeColors.INK_MUTED)
+                Text('送给TA的礼金').fontSize(11).fontColor(ThemeColors.INK_MUTED).maxLines(1)
                 PrivacyMaskText({
                   amount: this.totalGiven,
                   mode: 'plain',
-                  textFontSize: 17,
+                  textFontSize: 16,
                   textColor: ThemeColors.JADE,
                   textFontWeight: FontWeight.Bold
                 })
               }
               .layoutWeight(1)
+              .padding({ left: 2, right: 2 })
               .alignItems(HorizontalAlign.Center)
 
               Column().width(1).height(30).backgroundColor(ThemeColors.DIVIDER)
 
               Column({ space: 4 }) {
-                Text('人情净差额').fontSize(11).fontColor(ThemeColors.INK_MUTED)
+                Text('人情净差额').fontSize(11).fontColor(ThemeColors.INK_MUTED).maxLines(1)
                 PrivacyMaskText({
                   amount: this.netBalance,
                   mode: 'net',
-                  textFontSize: 17,
+                  textFontSize: 16,
                   textColor: this.netBalance >= 0 ? ThemeColors.VERMILION : ThemeColors.JADE,
                   textFontWeight: FontWeight.Bold
                 })
               }
               .layoutWeight(1)
+              .padding({ left: 2, right: 2 })
               .alignItems(HorizontalAlign.Center)
             }
             .width('100%')
@@ -243,7 +264,8 @@ struct ContactDetailPage {
             Row({ space: 10 }) {
               Button('给TA随礼 / 回礼')
                 .layoutWeight(1)
-                .height(38)
+                .height(40)
+                .padding({ left: 8, right: 8 })
                 .fontSize(13)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(ThemeColors.WHITE)
@@ -255,7 +277,8 @@ struct ContactDetailPage {
 
               Button('记TA送我的礼')
                 .layoutWeight(1)
-                .height(38)
+                .height(40)
+                .padding({ left: 8, right: 8 })
                 .fontSize(13)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(ThemeColors.WHITE)

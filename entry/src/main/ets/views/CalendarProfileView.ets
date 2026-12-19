@@ -111,19 +111,21 @@ export struct CalendarProfileView {
   build() {
     Column() {
       // 顶栏
-      Row() {
+      Row({ space: 10 }) {
         Column({ space: 2 }) {
           Text('喜事日程与设置')
             .fontSize(20)
             .fontWeight(FontWeight.Bold)
             .fontColor(ThemeColors.INK_PRIMARY)
+            .maxLines(1)
           Text('重要日子不遗漏，人情往来更体面')
             .fontSize(12)
             .fontColor(ThemeColors.INK_MUTED)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
+        .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
-
-        Blank()
 
         Button('+ 新建提醒')
           .height(34)
@@ -158,9 +160,12 @@ export struct CalendarProfileView {
               Text(`农历 ${this.todayLunar.fullText}`)
                 .fontSize(13)
                 .fontColor('#FCE9C2')
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
               Text(`待赴喜事 ${this.upcomingReminders.length} 件 · 待还人情 ${this.pendingRepayRecords.length} 笔`)
                 .fontSize(11)
                 .fontColor(ThemeColors.WHITE_ALPHA_85)
+                .maxLines(1)
             }
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Start)
@@ -191,12 +196,14 @@ export struct CalendarProfileView {
                 Text(this.showCompleted ? '隐藏已完成' : `已完成(${this.completedReminders.length})`)
                   .fontSize(12)
                   .fontColor(ThemeColors.VERMILION)
+                  .padding({ left: 8, top: 6, bottom: 6 })
                   .onClick(() => {
                     this.showCompleted = !this.showCompleted;
                   })
               }
             }
             .width('100%')
+            .alignItems(VerticalAlign.Center)
 
             if (this.upcomingReminders.length === 0) {
               EmptyStateView({
@@ -212,6 +219,7 @@ export struct CalendarProfileView {
               Column({ space: 10 }) {
                 ForEach(this.upcomingReminders, (item: ReminderEvent) => {
                   Column({ space: 10 }) {
+                    // 顶部喜事内容区（独立点击进入编辑，与底部操作栏零嵌套冲突）
                     Row({ space: 12 }) {
                       SealBadge({
                         sealText: this.getCategoryOpt(item.category).sealChar,
@@ -239,28 +247,37 @@ export struct CalendarProfileView {
                               ? ThemeColors.VERMILION : ThemeColors.VERMILION_SOFT)
                             .padding({ left: 8, right: 8, top: 3, bottom: 3 })
                             .borderRadius(10)
+                            .maxLines(1)
                         }
                         .width('100%')
+                        .alignItems(VerticalAlign.Center)
 
                         Text(`${item.eventDate} · 农历${item.lunarDate} · 提前${item.advanceDays}天提醒`)
                           .fontSize(12)
                           .fontColor(ThemeColors.INK_MUTED)
+                          .maxLines(1)
+                          .textOverflow({ overflow: TextOverflow.Ellipsis })
 
                         if (item.note.length > 0) {
                           Text(item.note)
                             .fontSize(12)
                             .fontColor(ThemeColors.INK_SECONDARY)
                             .maxLines(2)
+                            .textOverflow({ overflow: TextOverflow.Ellipsis })
                         }
                       }
                       .layoutWeight(1)
                       .alignItems(HorizontalAlign.Start)
                     }
                     .width('100%')
+                    .onClick(() => {
+                      this.openReminderEditor(item.id);
+                    })
 
+                    // 底部独立操作栏（兄弟节点，互不误触）
                     Row({ space: 8 }) {
-                      if (item.plannedAmount > 0) {
-                        Row({ space: 4 }) {
+                      Row({ space: 4 }) {
+                        if (item.plannedAmount > 0) {
                           Text('预算')
                             .fontSize(12)
                             .fontColor(ThemeColors.INK_MUTED)
@@ -273,27 +290,27 @@ export struct CalendarProfileView {
                           })
                         }
                       }
-
-                      Blank()
+                      .layoutWeight(1)
+                      .alignItems(VerticalAlign.Center)
 
                       Button('标记已办')
-                        .height(30)
+                        .height(32)
                         .padding({ left: 10, right: 10 })
                         .fontSize(12)
                         .fontColor(ThemeColors.INK_SECONDARY)
                         .backgroundColor(ThemeColors.PAPER_SURFACE)
-                        .borderRadius(15)
+                        .borderRadius(16)
                         .onClick(() => {
                           this.handleMarkDone(item);
                         })
 
                       Button('一键转记账')
-                        .height(30)
+                        .height(32)
                         .padding({ left: 12, right: 12 })
                         .fontSize(12)
                         .fontColor(ThemeColors.WHITE)
                         .backgroundColor(ThemeColors.VERMILION)
-                        .borderRadius(15)
+                        .borderRadius(16)
                         .onClick(() => {
                           this.handleConvertToRecord(item);
                         })
@@ -301,15 +318,13 @@ export struct CalendarProfileView {
                     .width('100%')
                     .padding({ top: 8 })
                     .border({ width: { top: 1 }, color: ThemeColors.DIVIDER })
+                    .alignItems(VerticalAlign.Center)
                   }
                   .width('100%')
                   .padding(14)
                   .backgroundColor(ThemeColors.PAPER_CARD)
                   .borderRadius(14)
                   .border({ width: 1, color: ThemeColors.PAPER_BORDER })
-                  .onClick(() => {
-                    this.openReminderEditor(item.id);
-                  })
                 }, (item: ReminderEvent): string => `${item.id}_${item.updatedAt}`)
               }
               .width('100%')
@@ -330,6 +345,7 @@ export struct CalendarProfileView {
                       .fontColor(ThemeColors.INK_MUTED)
                       .layoutWeight(1)
                       .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
                     Text(doneItem.eventDate)
                       .fontSize(12)
                       .fontColor(ThemeColors.INK_MUTED)
@@ -369,51 +385,50 @@ export struct CalendarProfileView {
 
               Column({ space: 8 }) {
                 ForEach(this.pendingRepayRecords, (rec: GiftRecord) => {
-                  Row({ space: 10 }) {
+                  Row({ space: 8 }) {
                     Column({ space: 3 }) {
-                      Row({ space: 6 }) {
-                        Text(rec.contactName)
-                          .fontSize(15)
-                          .fontWeight(FontWeight.Bold)
-                          .fontColor(ThemeColors.INK_PRIMARY)
-                        Text(`${rec.category} · ${rec.eventDate}`)
-                          .fontSize(12)
-                          .fontColor(ThemeColors.INK_MUTED)
-                      }
+                      Text(rec.contactName)
+                        .fontSize(15)
+                        .fontWeight(FontWeight.Bold)
+                        .fontColor(ThemeColors.INK_PRIMARY)
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
                       Row({ space: 4 }) {
-                        Text('曾收礼')
-                          .fontSize(12)
-                          .fontColor(ThemeColors.INK_SECONDARY)
+                        Text(`${rec.category} · ${rec.eventDate} · 曾收`)
+                          .fontSize(11)
+                          .fontColor(ThemeColors.INK_MUTED)
+                          .maxLines(1)
                         PrivacyMaskText({
                           amount: rec.amount,
                           mode: 'plain',
-                          textFontSize: 13,
+                          textFontSize: 12,
                           textColor: ThemeColors.VERMILION,
                           textFontWeight: FontWeight.Bold
                         })
                       }
+                      .alignItems(VerticalAlign.Center)
                     }
                     .layoutWeight(1)
                     .alignItems(HorizontalAlign.Start)
 
                     Button('已还')
-                      .height(30)
+                      .height(32)
                       .padding({ left: 10, right: 10 })
                       .fontSize(12)
                       .fontColor(ThemeColors.JADE)
                       .backgroundColor(ThemeColors.JADE_SOFT)
-                      .borderRadius(15)
+                      .borderRadius(16)
                       .onClick(() => {
                         this.handleMarkRepaid(rec);
                       })
 
                     Button('去回礼')
-                      .height(30)
+                      .height(32)
                       .padding({ left: 10, right: 10 })
                       .fontSize(12)
                       .fontColor(ThemeColors.WHITE)
                       .backgroundColor(ThemeColors.AMBER)
-                      .borderRadius(15)
+                      .borderRadius(16)
                       .onClick(() => {
                         this.handleQuickRepay(rec);
                       })
@@ -423,6 +438,7 @@ export struct CalendarProfileView {
                   .backgroundColor(ThemeColors.PAPER_CARD)
                   .borderRadius(12)
                   .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+                  .alignItems(VerticalAlign.Center)
                 }, (rec: GiftRecord): string => `pend_${rec.id}_${rec.updatedAt}`)
               }
               .width('100%')
@@ -443,6 +459,7 @@ export struct CalendarProfileView {
                   .fontColor(ThemeColors.INK_MUTED)
               }
               .layoutWeight(1)
+              .padding({ right: 8 })
               .alignItems(HorizontalAlign.Start)
 
               Toggle({ type: ToggleType.Switch, isOn: this.amountMasked })
@@ -467,6 +484,7 @@ export struct CalendarProfileView {
                   .fontColor(ThemeColors.INK_MUTED)
               }
               .layoutWeight(1)
+              .padding({ right: 8 })
               .alignItems(HorizontalAlign.Start)
 
               Text('进入 >')
@@ -492,6 +510,7 @@ export struct CalendarProfileView {
                   .fontColor(ThemeColors.INK_MUTED)
               }
               .layoutWeight(1)
+              .padding({ right: 8 })
               .alignItems(HorizontalAlign.Start)
 
               Text('查看 >')
@@ -537,7 +556,7 @@ export struct CalendarProfileView {
           .backgroundColor(ThemeColors.GOLD_SOFT)
           .borderRadius(14)
           .border({ width: 1, color: '#E8D5AE' })
-          .margin({ bottom: 28 })
+          .margin({ bottom: 38 })
         }
         .width('100%')
         .padding({ left: 16, right: 16 })

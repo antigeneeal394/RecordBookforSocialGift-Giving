@@ -123,23 +123,29 @@ struct ReminderEditorPage {
     Column() {
       Row() {
         Text('取消')
+          .width(68)
+          .height(44)
+          .textAlign(TextAlign.Start)
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
           .onClick(() => {
             router.back();
           })
 
-        Blank()
-
         Text(this.editingId.length > 0 ? '编辑喜事提醒' : '新建喜事提醒')
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
           .fontSize(17)
           .fontWeight(FontWeight.Bold)
           .fontColor(ThemeColors.INK_PRIMARY)
 
-        Blank()
-
         if (this.editingId.length > 0) {
           Text('删除')
+            .width(68)
+            .height(44)
+            .textAlign(TextAlign.End)
             .fontSize(15)
             .fontColor(ThemeColors.VERMILION)
             .onClick(() => {
@@ -147,6 +153,9 @@ struct ReminderEditorPage {
             })
         } else {
           Text('保存')
+            .width(68)
+            .height(44)
+            .textAlign(TextAlign.End)
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
             .fontColor(ThemeColors.VERMILION)
@@ -158,6 +167,7 @@ struct ReminderEditorPage {
       .width('100%')
       .height(52)
       .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
       .backgroundColor(ThemeColors.PAPER_CARD)
       .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
 
@@ -257,22 +267,25 @@ struct ReminderEditorPage {
                 Text(`农历 ${this.lunarDisplay} · ${DateUtil.formatCountdownLabel(DateUtil.daysFromToday(this.eventDate))}`)
                   .fontSize(12)
                   .fontColor(ThemeColors.GOLD_DARK)
+                  .maxLines(2)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
               }
+              .layoutWeight(1)
+              .padding({ right: 8 })
               .alignItems(HorizontalAlign.Start)
-
-              Blank()
 
               Text(`${this.eventDate} >`)
                 .fontSize(14)
                 .fontColor(ThemeColors.VERMILION)
                 .backgroundColor(ThemeColors.VERMILION_SOFT)
-                .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+                .padding({ left: 10, right: 10, top: 8, bottom: 8 })
                 .borderRadius(10)
                 .onClick(() => {
                   this.pickDate();
                 })
             }
             .width('100%')
+            .alignItems(VerticalAlign.Center)
 
             Divider().color(ThemeColors.DIVIDER)
 
@@ -282,20 +295,22 @@ struct ReminderEditorPage {
                 .fontWeight(FontWeight.Bold)
                 .fontColor(ThemeColors.INK_PRIMARY)
 
-              Row({ space: 8 }) {
+              Flex({ wrap: FlexWrap.Wrap }) {
                 ForEach(this.advanceOptions, (d: number) => {
                   Text(d === 0 ? '当天' : `提前${d}天`)
                     .fontSize(12)
                     .fontWeight(this.advanceDays === d ? FontWeight.Bold : FontWeight.Normal)
                     .fontColor(this.advanceDays === d ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
                     .backgroundColor(this.advanceDays === d ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
-                    .padding({ left: 11, right: 11, top: 6, bottom: 6 })
+                    .padding({ left: 12, right: 12, top: 7, bottom: 7 })
                     .borderRadius(14)
+                    .margin({ right: 8, bottom: 8 })
                     .onClick(() => {
                       this.advanceDays = d;
                     })
                 }, (d: number): string => `adv_${d}`)
               }
+              .width('100%')
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)
@@ -325,19 +340,22 @@ struct ReminderEditorPage {
                 this.plannedAmountText = v;
               })
 
-            Row({ space: 8 }) {
+            Flex({ wrap: FlexWrap.Wrap }) {
               ForEach(this.budgetPresets, (amt: number) => {
                 Text(`¥${amt}`)
                   .fontSize(12)
-                  .fontColor(ThemeColors.INK_SECONDARY)
-                  .backgroundColor(ThemeColors.PAPER_SURFACE)
-                  .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+                  .fontWeight(this.plannedAmountText === amt.toString() ? FontWeight.Bold : FontWeight.Normal)
+                  .fontColor(this.plannedAmountText === amt.toString() ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
+                  .backgroundColor(this.plannedAmountText === amt.toString() ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
+                  .padding({ left: 11, right: 11, top: 6, bottom: 6 })
                   .borderRadius(12)
+                  .margin({ right: 8, bottom: 8 })
                   .onClick(() => {
                     this.plannedAmountText = amt.toString();
                   })
               }, (amt: number): string => `bp_${amt}`)
             }
+            .width('100%')
 
             TextArea({ placeholder: '备注（如酒店地址、回礼参考金额、礼物建议）', text: this.note })
               .height(80)

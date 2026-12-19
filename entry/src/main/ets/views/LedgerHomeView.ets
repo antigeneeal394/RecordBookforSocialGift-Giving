@@ -217,8 +217,8 @@ export struct LedgerHomeView {
       .width('100%')
       .height('100%')
     }
-    .width(206)
-    .height(126)
+    .width(210)
+    .height(134)
     .borderRadius(14)
     .clip(true)
     .linearGradient({
@@ -247,7 +247,7 @@ export struct LedgerHomeView {
   build() {
     Column() {
       // 顶部栏
-      Row() {
+      Row({ space: 8 }) {
         Row({ space: 10 }) {
           SealBadge({
             sealText: '礼',
@@ -258,24 +258,29 @@ export struct LedgerHomeView {
 
           Column({ space: 1 }) {
             Text('礼记 · 人情簿')
-              .fontSize(19)
+              .fontSize(18)
               .fontWeight(FontWeight.Bold)
               .fontColor(ThemeColors.INK_PRIMARY)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
             Text(DateUtil.solarToLunar(DateUtil.todayStr()).fullText)
               .fontSize(11)
               .fontColor(ThemeColors.INK_MUTED)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
+          .layoutWeight(1)
           .alignItems(HorizontalAlign.Start)
         }
-
-        Blank()
+        .layoutWeight(1)
+        .alignItems(VerticalAlign.Center)
 
         Row({ space: 8 }) {
           Text(this.amountMasked ? '已脱敏' : '脱敏')
             .fontSize(12)
             .fontColor(this.amountMasked ? ThemeColors.WHITE : ThemeColors.VERMILION)
             .backgroundColor(this.amountMasked ? ThemeColors.VERMILION : ThemeColors.VERMILION_SOFT)
-            .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+            .padding({ left: 10, right: 10, top: 7, bottom: 7 })
             .borderRadius(14)
             .onClick(() => {
               this.toggleMask();
@@ -286,7 +291,7 @@ export struct LedgerHomeView {
             .fontColor(ThemeColors.INK_SECONDARY)
             .backgroundColor(ThemeColors.PAPER_CARD)
             .border({ width: 1, color: ThemeColors.PAPER_BORDER })
-            .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+            .padding({ left: 10, right: 10, top: 7, bottom: 7 })
             .borderRadius(14)
             .onClick(() => {
               router.pushUrl({ url: 'pages/BackupPrivacyPage' });
@@ -300,11 +305,12 @@ export struct LedgerHomeView {
         Column({ space: 16 }) {
           // 朱砂红主账本汇总卡片
           Column({ space: 14 }) {
-            Row({ space: 8 }) {
+            Row({ space: 10 }) {
               Text('人情总账')
                 .fontSize(13)
                 .fontColor(ThemeColors.WHITE_ALPHA_85)
-              Blank()
+                .maxLines(1)
+
               Scroll() {
                 Row({ space: 6 }) {
                   this.YearPill('全部', 0)
@@ -313,11 +319,13 @@ export struct LedgerHomeView {
                   }, (y: number): string => `yr_${y}`)
                 }
               }
+              .layoutWeight(1)
               .scrollable(ScrollDirection.Horizontal)
               .scrollBar(BarState.Off)
-              .constraintSize({ maxWidth: 210 })
+              .align(Alignment.End)
             }
             .width('100%')
+            .alignItems(VerticalAlign.Center)
 
             Column({ space: 4 }) {
               Text('人情净结余（收礼 - 随礼）')
@@ -340,6 +348,7 @@ export struct LedgerHomeView {
                 Text(`收礼 · ${this.overview.receiveCount}笔`)
                   .fontSize(11)
                   .fontColor(ThemeColors.WHITE_ALPHA_65)
+                  .maxLines(1)
                 PrivacyMaskText({
                   amount: this.overview.totalReceived,
                   mode: 'plain',
@@ -357,6 +366,7 @@ export struct LedgerHomeView {
                 Text(`随礼 · ${this.overview.giveCount}笔`)
                   .fontSize(11)
                   .fontColor(ThemeColors.WHITE_ALPHA_65)
+                  .maxLines(1)
                 PrivacyMaskText({
                   amount: this.overview.totalGiven,
                   mode: 'plain',
@@ -366,7 +376,7 @@ export struct LedgerHomeView {
                 })
               }
               .layoutWeight(1)
-              .padding({ left: 12 })
+              .padding({ left: 10 })
               .alignItems(HorizontalAlign.Start)
 
               Column().width(1).height(28).backgroundColor(ThemeColors.WHITE_ALPHA_20)
@@ -375,6 +385,7 @@ export struct LedgerHomeView {
                 Text(`待还礼 · ${this.overview.pendingRepayCount}笔`)
                   .fontSize(11)
                   .fontColor('#FCE9C2')
+                  .maxLines(1)
                 PrivacyMaskText({
                   amount: this.overview.pendingRepayAmount,
                   mode: 'plain',
@@ -384,7 +395,7 @@ export struct LedgerHomeView {
                 })
               }
               .layoutWeight(1)
-              .padding({ left: 12 })
+              .padding({ left: 10 })
               .alignItems(HorizontalAlign.Start)
               .onClick(() => {
                 this.directionFilter = 'PENDING';
@@ -456,11 +467,13 @@ export struct LedgerHomeView {
               Text('管理礼簿 >')
                 .fontSize(13)
                 .fontColor(ThemeColors.VERMILION)
+                .padding({ left: 8, top: 6, bottom: 6 })
                 .onClick(() => {
                   this.openBookList(false);
                 })
             }
             .width('100%')
+            .alignItems(VerticalAlign.Center)
 
             Scroll() {
               Row({ space: 12 }) {
@@ -482,7 +495,7 @@ export struct LedgerHomeView {
                     .fontColor(ThemeColors.INK_MUTED)
                 }
                 .width(136)
-                .height(126)
+                .height(134)
                 .justifyContent(FlexAlign.Center)
                 .alignItems(HorizontalAlign.Center)
                 .backgroundColor(ThemeColors.PAPER_CARD)
@@ -531,14 +544,18 @@ export struct LedgerHomeView {
                 this.refreshData();
               })
 
-            // 筛选胶囊
-            Row({ space: 8 }) {
-              this.FilterChip('全部', 'ALL')
-              this.FilterChip('收礼', GiftDirection.RECEIVE)
-              this.FilterChip('随礼', GiftDirection.GIVE)
-              this.FilterChip('待还礼', 'PENDING')
+            // 筛选胶囊（支持窄屏/大字号横向滑动不溢出）
+            Scroll() {
+              Row({ space: 8 }) {
+                this.FilterChip('全部', 'ALL')
+                this.FilterChip('收礼', GiftDirection.RECEIVE)
+                this.FilterChip('随礼', GiftDirection.GIVE)
+                this.FilterChip('待还礼', 'PENDING')
+              }
             }
             .width('100%')
+            .scrollable(ScrollDirection.Horizontal)
+            .scrollBar(BarState.Off)
 
             if (this.filteredRecords.length === 0) {
               EmptyStateView({
@@ -571,7 +588,7 @@ export struct LedgerHomeView {
             }
           }
           .width('100%')
-          .padding({ bottom: 28 })
+          .padding({ bottom: 38 })
         }
         .width('100%')
         .padding({ left: 16, right: 16, top: 4 })

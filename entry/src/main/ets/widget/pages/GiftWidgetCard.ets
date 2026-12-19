@@ -120,53 +120,69 @@ struct GiftWidgetCard {
           this.openAppPage('home');
         })
 
-        // 右栏：近期喜事倒计时 + 一键记账入口
-        Column({ space: 6 }) {
+        // 右栏：近期喜事倒计时 + 一键记账入口（各触控区独立兄弟节点，零嵌套点击冲突）
+        Column({ space: 4 }) {
           Row() {
             Text(this.nextEventDaysText)
               .fontSize(10)
               .fontWeight(FontWeight.Bold)
               .fontColor('#B82925')
               .backgroundColor('#FDF0EE')
-              .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+              .padding({ left: 6, right: 6, top: 3, bottom: 3 })
               .borderRadius(6)
+              .onClick(() => {
+                this.openAppPage('calendar');
+              })
 
             Blank()
 
             Text('刷新')
-              .fontSize(10)
-              .fontColor('#9C8D84')
+              .fontSize(11)
+              .fontColor('#6B5B53')
+              .backgroundColor('#F3ECE0')
+              .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+              .borderRadius(8)
               .onClick(() => {
                 this.triggerRefresh();
               })
           }
           .width('100%')
+          .alignItems(VerticalAlign.Center)
 
-          Text(this.nextEventTitle)
-            .fontSize(13)
-            .fontWeight(FontWeight.Bold)
-            .fontColor('#231A17')
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
+          // 中间喜事详情区域（点击跳转日程 Tab）
+          Column({ space: 3 }) {
+            Text(this.nextEventTitle)
+              .fontSize(13)
+              .fontWeight(FontWeight.Bold)
+              .fontColor('#231A17')
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-          Text(this.nextEventDate)
-            .fontSize(11)
-            .fontColor('#6B5B53')
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            Text(this.nextEventDate)
+              .fontSize(11)
+              .fontColor('#6B5B53')
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-          if (this.pendingCount > 0) {
-            Text(`待还人情 ${this.pendingCount} 笔`)
-              .fontSize(10)
-              .fontColor('#C87A19')
+            if (this.pendingCount > 0) {
+              Text(`待还人情 ${this.pendingCount} 笔`)
+                .fontSize(10)
+                .fontColor('#C87A19')
+                .maxLines(1)
+            }
           }
-
-          Blank()
+          .width('100%')
+          .layoutWeight(1)
+          .justifyContent(FlexAlign.Center)
+          .alignItems(HorizontalAlign.Start)
+          .onClick(() => {
+            this.openAppPage('calendar');
+          })
 
           Row({ space: 6 }) {
             Text('记随礼')
               .layoutWeight(1)
-              .height(26)
+              .height(28)
               .textAlign(TextAlign.Center)
               .fontSize(11)
               .fontWeight(FontWeight.Bold)
@@ -179,7 +195,7 @@ struct GiftWidgetCard {
 
             Text('记收礼')
               .layoutWeight(1)
-              .height(26)
+              .height(28)
               .textAlign(TextAlign.Center)
               .fontSize(11)
               .fontWeight(FontWeight.Bold)
@@ -199,56 +215,61 @@ struct GiftWidgetCard {
         .borderRadius(14)
         .border({ width: 1, color: '#EAE1D3' })
         .alignItems(HorizontalAlign.Start)
-        .onClick(() => {
-          this.openAppPage('calendar');
-        })
       }
       .width('100%')
       .height('100%')
       .padding(8)
       .backgroundColor('#F8F4EC')
     } else {
-      // 2×2 紧凑新中式服务卡片
+      // 2×2 紧凑新中式服务卡片（概览区与快捷记账按钮独立兄弟节点，零嵌套点击冲突）
       Column({ space: 6 }) {
-        Row() {
-          Text('礼记')
-            .fontSize(12)
-            .fontWeight(FontWeight.Bold)
-            .fontColor('#FCE9C2')
-          Blank()
-          Text(this.nextEventDaysText)
-            .fontSize(10)
-            .fontColor('#FFFFFF')
-            .backgroundColor('#33FFFFFF')
-            .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-            .borderRadius(6)
+        Column({ space: 6 }) {
+          Row() {
+            Text('礼记')
+              .fontSize(12)
+              .fontWeight(FontWeight.Bold)
+              .fontColor('#FCE9C2')
+            Blank()
+            Text(this.nextEventDaysText)
+              .fontSize(10)
+              .fontColor('#FFFFFF')
+              .backgroundColor('#33FFFFFF')
+              .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+              .borderRadius(6)
+              .maxLines(1)
+          }
+          .width('100%')
+
+          Column({ space: 2 }) {
+            Text('本年净结余')
+              .fontSize(10)
+              .fontColor('#B8FFFFFF')
+            Text(this.netText)
+              .fontSize(20)
+              .fontWeight(FontWeight.Bold)
+              .fontColor('#FFF7E6')
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+          .alignItems(HorizontalAlign.Start)
+
+          Text(this.nextEventTitle)
+            .fontSize(11)
+            .fontColor('#E6FFFFFF')
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
         .width('100%')
-
-        Column({ space: 2 }) {
-          Text('本年净结余')
-            .fontSize(10)
-            .fontColor('#B8FFFFFF')
-          Text(this.netText)
-            .fontSize(20)
-            .fontWeight(FontWeight.Bold)
-            .fontColor('#FFF7E6')
-            .maxLines(1)
-        }
+        .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
-
-        Text(this.nextEventTitle)
-          .fontSize(11)
-          .fontColor('#E6FFFFFF')
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-
-        Blank()
+        .onClick(() => {
+          this.openAppPage('home');
+        })
 
         Row({ space: 6 }) {
           Text('+ 记一笔')
             .layoutWeight(1)
-            .height(26)
+            .height(28)
             .textAlign(TextAlign.Center)
             .fontSize(11)
             .fontWeight(FontWeight.Bold)
@@ -272,9 +293,6 @@ struct GiftWidgetCard {
         ]
       })
       .alignItems(HorizontalAlign.Start)
-      .onClick(() => {
-        this.openAppPage('home');
-      })
     }
   }
 }

@@ -84,19 +84,21 @@ export struct ContactsView {
   build() {
     Column() {
       // 顶栏
-      Row() {
+      Row({ space: 10 }) {
         Column({ space: 2 }) {
           Text('亲友往来档案')
             .fontSize(20)
             .fontWeight(FontWeight.Bold)
             .fontColor(ThemeColors.INK_PRIMARY)
+            .maxLines(1)
           Text(`共 ${this.allSummaries.length} 位亲友 · ${this.totalPendingContacts} 位有待还人情`)
             .fontSize(12)
             .fontColor(ThemeColors.INK_MUTED)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
+        .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
-
-        Blank()
 
         Button('+ 记往来')
           .height(34)
@@ -196,24 +198,31 @@ export struct ContactsView {
                         .fontSize(16)
                         .fontWeight(FontWeight.Bold)
                         .fontColor(ThemeColors.INK_PRIMARY)
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                        .constraintSize({ maxWidth: 104 })
 
                       Text(item.contact.relationGroup)
                         .fontSize(11)
                         .fontColor(ThemeColors.INK_SECONDARY)
                         .backgroundColor(ThemeColors.PAPER_SURFACE)
-                        .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+                        .padding({ left: 6, right: 6, top: 2, bottom: 2 })
                         .borderRadius(6)
+                        .maxLines(1)
 
                       if (item.pendingRepayCount > 0) {
-                        Text(`待还 ${item.pendingRepayCount}`)
+                        Text(`待还${item.pendingRepayCount}`)
                           .fontSize(10)
                           .fontWeight(FontWeight.Medium)
                           .fontColor(ThemeColors.AMBER)
                           .backgroundColor(ThemeColors.AMBER_SOFT)
                           .padding({ left: 6, right: 6, top: 2, bottom: 2 })
                           .borderRadius(6)
+                          .maxLines(1)
                       }
                     }
+                    .width('100%')
+                    .alignItems(VerticalAlign.Center)
 
                     Text(item.lastEventDate.length > 0
                       ? `最近：${item.lastEventDate} · ${item.lastCategory}（共 ${item.recordCount} 笔）`
@@ -292,7 +301,7 @@ export struct ContactsView {
           }
         }
         .width('100%')
-        .padding({ left: 16, right: 16, bottom: 28 })
+        .padding({ left: 16, right: 16, bottom: 38 })
       }
       .layoutWeight(1)
       .scrollBar(BarState.Off)

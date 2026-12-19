@@ -113,27 +113,38 @@ struct GiftBookListPage {
     return AppConstants.getCoverOption(color).secondaryColor;
   }
 
+  private openBookDetail(bookId: string): void {
+    const params: BookDetailParams = { bookId: bookId };
+    router.pushUrl({ url: 'pages/GiftBookDetailPage', params: params });
+  }
+
   build() {
     Column() {
       // 顶栏
       Row() {
         Text('< 返回')
+          .width(72)
+          .height(44)
+          .textAlign(TextAlign.Start)
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
           .onClick(() => {
             router.back();
           })
 
-        Blank()
-
         Text('我的收礼礼簿')
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
           .fontSize(17)
           .fontWeight(FontWeight.Bold)
           .fontColor(ThemeColors.INK_PRIMARY)
 
-        Blank()
-
         Text(this.showFormPanel ? '收起' : '+ 新建')
+          .width(72)
+          .height(44)
+          .textAlign(TextAlign.End)
           .fontSize(15)
           .fontWeight(FontWeight.Bold)
           .fontColor(ThemeColors.VERMILION)
@@ -148,6 +159,7 @@ struct GiftBookListPage {
       .width('100%')
       .height(52)
       .padding({ left: 16, right: 16 })
+      .alignItems(VerticalAlign.Center)
       .backgroundColor(ThemeColors.PAPER_CARD)
       .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
 
@@ -199,9 +211,9 @@ struct GiftBookListPage {
                 ForEach(AppConstants.BOOK_COVERS, (cov: BookCoverOption) => {
                   Stack({ alignContent: Alignment.Center }) {
                     Column()
-                      .width(28)
-                      .height(28)
-                      .borderRadius(14)
+                      .width(30)
+                      .height(30)
+                      .borderRadius(15)
                       .backgroundColor(cov.primaryColor)
                       .border({
                         width: this.formCoverColor === cov.primaryColor ? 2.5 : 1,
@@ -214,26 +226,36 @@ struct GiftBookListPage {
                         .fontColor(ThemeColors.WHITE)
                     }
                   }
+                  .width(32)
+                  .height(32)
                   .onClick(() => {
                     this.formCoverColor = cov.primaryColor;
                   })
                 }, (cov: BookCoverOption): string => `cov_${cov.id}`)
               }
               .width('100%')
+              .alignItems(VerticalAlign.Center)
 
               Row() {
                 Text(`日期：${this.formDate}（农历${DateUtil.toLunarText(this.formDate)}）`)
+                  .layoutWeight(1)
+                  .padding({ right: 8 })
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
                   .fontSize(13)
                   .fontColor(ThemeColors.INK_PRIMARY)
-                Blank()
                 Text('更改日期 >')
                   .fontSize(13)
                   .fontColor(ThemeColors.VERMILION)
+                  .backgroundColor(ThemeColors.VERMILION_SOFT)
+                  .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+                  .borderRadius(10)
                   .onClick(() => {
                     this.pickDate();
                   })
               }
               .width('100%')
+              .alignItems(VerticalAlign.Center)
               .padding({ top: 4, bottom: 4 })
 
               TextInput({ placeholder: '地点或备注（选填）', text: this.formNote })
@@ -300,9 +322,12 @@ struct GiftBookListPage {
                 .height('100%')
                 .justifyContent(FlexAlign.Center)
                 .backgroundColor('#26000000')
+                .onClick(() => {
+                  this.openBookDetail(item.book.id);
+                })
 
-                Column({ space: 6 }) {
-                  Row() {
+                Column({ space: 4 }) {
+                  Row({ space: 8 }) {
                     Text(item.book.title)
                       .fontSize(17)
                       .fontWeight(FontWeight.Bold)
@@ -310,54 +335,75 @@ struct GiftBookListPage {
                       .layoutWeight(1)
                       .maxLines(1)
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      .padding({ top: 3, bottom: 3 })
+                      .onClick(() => {
+                        this.openBookDetail(item.book.id);
+                      })
 
                     Text('编辑')
                       .fontSize(12)
                       .fontColor('#FCE9C2')
                       .backgroundColor(ThemeColors.WHITE_ALPHA_20)
-                      .padding({ left: 10, right: 10, top: 3, bottom: 3 })
+                      .padding({ left: 12, right: 12, top: 5, bottom: 5 })
                       .borderRadius(10)
                       .onClick(() => {
                         this.openEditForm(item.book);
                       })
                   }
                   .width('100%')
+                  .alignItems(VerticalAlign.Center)
 
-                  Text(`${item.book.category} · ${item.book.eventDate} · 农历${item.book.lunarDate}`)
-                    .fontSize(12)
-                    .fontColor(ThemeColors.WHITE_ALPHA_85)
-
-                  if (item.book.note.length > 0) {
-                    Text(item.book.note)
-                      .fontSize(12)
-                      .fontColor(ThemeColors.WHITE_ALPHA_65)
-                      .maxLines(1)
-                  }
-
-                  Row() {
-                    Text(`共 ${item.recordCount} 位宾客 · 均额 ${FormatUtil.formatAmount(Math.round(item.avgAmount), this.amountMasked)}`)
+                  Column({ space: 4 }) {
+                    Text(`${item.book.category} · ${item.book.eventDate} · 农历${item.book.lunarDate}`)
                       .fontSize(12)
                       .fontColor(ThemeColors.WHITE_ALPHA_85)
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+                    if (item.book.note.length > 0) {
+                      Text(item.book.note)
+                        .fontSize(12)
+                        .fontColor(ThemeColors.WHITE_ALPHA_65)
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    }
 
                     Blank()
 
-                    PrivacyMaskText({
-                      amount: item.totalAmount,
-                      mode: 'plain',
-                      textFontSize: 20,
-                      textColor: '#FCE9C2',
-                      textFontWeight: FontWeight.Bold
-                    })
+                    Row() {
+                      Text(`共 ${item.recordCount} 位宾客 · 均额 ${FormatUtil.formatAmount(Math.round(item.avgAmount), this.amountMasked)}`)
+                        .layoutWeight(1)
+                        .padding({ right: 8 })
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                        .fontSize(12)
+                        .fontColor(ThemeColors.WHITE_ALPHA_85)
+
+                      PrivacyMaskText({
+                        amount: item.totalAmount,
+                        mode: 'plain',
+                        textFontSize: 20,
+                        textColor: '#FCE9C2',
+                        textFontWeight: FontWeight.Bold
+                      })
+                    }
+                    .width('100%')
+                    .alignItems(VerticalAlign.Bottom)
                   }
                   .width('100%')
-                  .margin({ top: 6 })
+                  .layoutWeight(1)
+                  .alignItems(HorizontalAlign.Start)
+                  .onClick(() => {
+                    this.openBookDetail(item.book.id);
+                  })
                 }
                 .layoutWeight(1)
+                .height('100%')
                 .padding(14)
                 .alignItems(HorizontalAlign.Start)
               }
               .width('100%')
-              .height(124)
+              .height(144)
               .borderRadius(16)
               .clip(true)
               .linearGradient({
@@ -366,10 +412,6 @@ struct GiftBookListPage {
                   [this.getCoverPrimary(item.book.coverColor), 0.0],
                   [this.getCoverSecondary(item.book.coverColor), 1.0]
                 ]
-              })
-              .onClick(() => {
-                const params: BookDetailParams = { bookId: item.book.id };
-                router.pushUrl({ url: 'pages/GiftBookDetailPage', params: params });
               })
             }, (item: GiftBookSummary): string => `${item.book.id}_${item.totalAmount}_${item.recordCount}`)
           }
