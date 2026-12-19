@@ -358,7 +358,12 @@ export struct LedgerHomeView {
                 })
               }
               .layoutWeight(1)
+              .padding({ right: 6 })
               .alignItems(HorizontalAlign.Start)
+              .onClick(() => {
+                this.directionFilter = GiftDirection.RECEIVE;
+                this.refreshData();
+              })
 
               Column().width(1).height(28).backgroundColor(ThemeColors.WHITE_ALPHA_20)
 
@@ -376,13 +381,17 @@ export struct LedgerHomeView {
                 })
               }
               .layoutWeight(1)
-              .padding({ left: 10 })
+              .padding({ left: 8, right: 6 })
               .alignItems(HorizontalAlign.Start)
+              .onClick(() => {
+                this.directionFilter = GiftDirection.GIVE;
+                this.refreshData();
+              })
 
               Column().width(1).height(28).backgroundColor(ThemeColors.WHITE_ALPHA_20)
 
               Column({ space: 4 }) {
-                Text(`待还礼 · ${this.overview.pendingRepayCount}笔`)
+                Text(`待还 · ${this.overview.pendingRepayCount}笔 >`)
                   .fontSize(11)
                   .fontColor('#FCE9C2')
                   .maxLines(1)
@@ -395,7 +404,7 @@ export struct LedgerHomeView {
                 })
               }
               .layoutWeight(1)
-              .padding({ left: 10 })
+              .padding({ left: 8 })
               .alignItems(HorizontalAlign.Start)
               .onClick(() => {
                 this.directionFilter = 'PENDING';

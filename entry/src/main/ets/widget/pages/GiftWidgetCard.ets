@@ -130,6 +130,9 @@ struct GiftWidgetCard {
               .backgroundColor('#FDF0EE')
               .padding({ left: 6, right: 6, top: 3, bottom: 3 })
               .borderRadius(6)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .constraintSize({ maxWidth: 92 })
               .onClick(() => {
                 this.openAppPage('calendar');
               })
@@ -237,6 +240,8 @@ struct GiftWidgetCard {
               .padding({ left: 6, right: 6, top: 2, bottom: 2 })
               .borderRadius(6)
               .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .constraintSize({ maxWidth: 88 })
           }
           .width('100%')
 

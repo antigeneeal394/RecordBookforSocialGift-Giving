@@ -33,6 +33,15 @@ struct GiftBookListPage {
   @State formNote: string = '';
 
   private editingCreatedAt: number = 0;
+  private listScroller: Scroller = new Scroller();
+
+  private scrollToTop(): void {
+    try {
+      this.listScroller.scrollEdge(Edge.Top);
+    } catch (_err) {
+      // 首次渲染前尚未挂载 Scroller 时安全忽略
+    }
+  }
 
   aboutToAppear(): void {
     this.refreshData();
@@ -59,6 +68,7 @@ struct GiftBookListPage {
     this.formCoverColor = '#B82925';
     this.formNote = '';
     this.showFormPanel = true;
+    this.scrollToTop();
   }
 
   private openEditForm(book: GiftBook): void {
@@ -70,6 +80,7 @@ struct GiftBookListPage {
     this.formCoverColor = book.coverColor;
     this.formNote = book.note;
     this.showFormPanel = true;
+    this.scrollToTop();
   }
 
   private pickDate(): void {
@@ -163,7 +174,7 @@ struct GiftBookListPage {
       .backgroundColor(ThemeColors.PAPER_CARD)
       .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
 
-      Scroll() {
+      Scroll(this.listScroller) {
         Column({ space: 14 }) {
           if (this.showFormPanel) {
             Column({ space: 12 }) {

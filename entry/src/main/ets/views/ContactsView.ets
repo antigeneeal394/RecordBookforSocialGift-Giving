@@ -252,11 +252,12 @@ export struct ContactsView {
                 .width('100%')
 
                 // 双向收礼 / 随礼明细栏
-                Row() {
+                Row({ space: 4 }) {
                   Row({ space: 4 }) {
                     Text('收TA礼')
                       .fontSize(12)
                       .fontColor(ThemeColors.INK_MUTED)
+                      .maxLines(1)
                     PrivacyMaskText({
                       amount: item.totalReceived,
                       mode: 'plain',
@@ -264,13 +265,17 @@ export struct ContactsView {
                       textColor: ThemeColors.VERMILION,
                       textFontWeight: FontWeight.Medium
                     })
+                      .constraintSize({ maxWidth: 74 })
                   }
                   .layoutWeight(1)
+                  .padding({ right: 4 })
+                  .alignItems(VerticalAlign.Center)
 
                   Row({ space: 4 }) {
                     Text('送TA礼')
                       .fontSize(12)
                       .fontColor(ThemeColors.INK_MUTED)
+                      .maxLines(1)
                     PrivacyMaskText({
                       amount: item.totalGiven,
                       mode: 'plain',
@@ -278,14 +283,19 @@ export struct ContactsView {
                       textColor: ThemeColors.JADE,
                       textFontWeight: FontWeight.Medium
                     })
+                      .constraintSize({ maxWidth: 74 })
                   }
                   .layoutWeight(1)
+                  .padding({ right: 4 })
+                  .alignItems(VerticalAlign.Center)
 
                   Text('查看详情 >')
                     .fontSize(12)
                     .fontColor(ThemeColors.GOLD_DARK)
+                    .maxLines(1)
                 }
                 .width('100%')
+                .alignItems(VerticalAlign.Center)
                 .padding({ top: 8 })
                 .border({ width: { top: 1 }, color: ThemeColors.DIVIDER })
               }

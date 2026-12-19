@@ -31,6 +31,8 @@ struct ContactDetailPage {
   @State editPhone: string = '';
   @State editNote: string = '';
 
+  private pageScroller: Scroller = new Scroller();
+
   aboutToAppear(): void {
     const rawParams: Object | undefined = router.getParams();
     if (rawParams !== undefined && rawParams !== null) {
@@ -77,6 +79,11 @@ struct ContactDetailPage {
     this.editPhone = this.contact.phone;
     this.editNote = this.contact.note;
     this.editingProfile = true;
+    try {
+      this.pageScroller.scrollEdge(Edge.Top);
+    } catch (_err) {
+      // 忽略尚未挂载时的滚动调用
+    }
   }
 
   private saveProfile(): void {
@@ -150,7 +157,7 @@ struct ContactDetailPage {
       .backgroundColor(ThemeColors.PAPER_CARD)
       .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
 
-      Scroll() {
+      Scroll(this.pageScroller) {
         Column({ space: 14 }) {
           // 亲友主资料卡
           Column({ space: 14 }) {

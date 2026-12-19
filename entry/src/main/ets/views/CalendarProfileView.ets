@@ -291,7 +291,11 @@ export struct CalendarProfileView {
                         }
                       }
                       .layoutWeight(1)
+                      .height(32)
                       .alignItems(VerticalAlign.Center)
+                      .onClick(() => {
+                        this.openReminderEditor(item.id);
+                      })
 
                       Button('标记已办')
                         .height(32)
@@ -387,29 +391,37 @@ export struct CalendarProfileView {
                 ForEach(this.pendingRepayRecords, (rec: GiftRecord) => {
                   Row({ space: 8 }) {
                     Column({ space: 3 }) {
-                      Text(rec.contactName)
-                        .fontSize(15)
-                        .fontWeight(FontWeight.Bold)
-                        .fontColor(ThemeColors.INK_PRIMARY)
-                        .maxLines(1)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                      Row({ space: 4 }) {
-                        Text(`${rec.category} · ${rec.eventDate} · 曾收`)
-                          .fontSize(11)
-                          .fontColor(ThemeColors.INK_MUTED)
+                      Row({ space: 6 }) {
+                        Text(rec.contactName)
+                          .fontSize(15)
+                          .fontWeight(FontWeight.Bold)
+                          .fontColor(ThemeColors.INK_PRIMARY)
                           .maxLines(1)
+                          .textOverflow({ overflow: TextOverflow.Ellipsis })
+                          .constraintSize({ maxWidth: 100 })
                         PrivacyMaskText({
                           amount: rec.amount,
                           mode: 'plain',
-                          textFontSize: 12,
+                          textFontSize: 13,
                           textColor: ThemeColors.VERMILION,
                           textFontWeight: FontWeight.Bold
                         })
                       }
+                      .width('100%')
                       .alignItems(VerticalAlign.Center)
+
+                      Text(`${rec.category} · ${rec.eventDate}`)
+                        .fontSize(11)
+                        .fontColor(ThemeColors.INK_MUTED)
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
                     }
                     .layoutWeight(1)
                     .alignItems(HorizontalAlign.Start)
+                    .onClick(() => {
+                      const params: RecordEditorParams = { recordId: rec.id };
+                      router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+                    })
 
                     Button('已还')
                       .height(32)

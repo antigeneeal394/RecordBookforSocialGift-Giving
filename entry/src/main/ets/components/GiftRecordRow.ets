@@ -19,8 +19,8 @@ export struct GiftRecordRow {
   }
 
   build() {
-    Row({ space: 10 }) {
-      // 左侧印章 + 中间人情信息区（点击进入编辑）
+    Row() {
+      // 左侧印章 + 中间人情信息区（含卡片左/上下内边距，消除热区死角）
       Row({ space: 10 }) {
         SealBadge({
           sealText: this.getCategory().sealChar,
@@ -37,7 +37,7 @@ export struct GiftRecordRow {
               .fontColor(ThemeColors.INK_PRIMARY)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .layoutWeight(1)
+              .constraintSize({ maxWidth: 112 })
 
             Text(this.record.relationGroup)
               .fontSize(11)
@@ -84,6 +84,7 @@ export struct GiftRecordRow {
         .alignItems(HorizontalAlign.Start)
       }
       .layoutWeight(1)
+      .padding({ left: 12, right: 6, top: 12, bottom: 12 })
       .alignItems(VerticalAlign.Center)
       .onClick(() => {
         this.onRowClick(this.record);
@@ -104,6 +105,12 @@ export struct GiftRecordRow {
             .fontSize(11)
             .fontColor(this.record.direction === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
         }
+        .padding({
+          left: 6,
+          right: 12,
+          top: 12,
+          bottom: this.record.repayStatus === RepayStatus.NONE ? 12 : 2
+        })
         .alignItems(HorizontalAlign.End)
         .onClick(() => {
           this.onRowClick(this.record);
@@ -117,6 +124,7 @@ export struct GiftRecordRow {
             .backgroundColor(ThemeColors.AMBER_SOFT)
             .border({ width: 1, color: '#F0CF9B' })
             .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+            .margin({ right: 12, bottom: 10 })
             .borderRadius(8)
             .onClick(() => {
               this.onToggleRepay(this.record);
@@ -128,17 +136,18 @@ export struct GiftRecordRow {
             .backgroundColor(ThemeColors.JADE_SOFT)
             .border({ width: 1, color: '#BFE0D5' })
             .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+            .margin({ right: 12, bottom: 10 })
             .borderRadius(8)
             .onClick(() => {
               this.onToggleRepay(this.record);
             })
         }
       }
-      .constraintSize({ minWidth: 74 })
+      .constraintSize({ minWidth: 86 })
       .alignItems(HorizontalAlign.End)
     }
     .width('100%')
-    .padding({ left: 12, right: 12, top: 12, bottom: 12 })
+    .alignItems(VerticalAlign.Center)
     .backgroundColor(ThemeColors.PAPER_CARD)
     .borderRadius(14)
     .border({ width: 1, color: ThemeColors.PAPER_BORDER })
