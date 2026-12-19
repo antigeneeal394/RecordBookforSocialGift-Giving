@@ -6,6 +6,7 @@
     "pages/GiftBookDetailPage",
     "pages/ContactDetailPage",
     "pages/ReminderEditorPage",
-    "pages/BackupPrivacyPage"
+    "pages/BackupPrivacyPage",
+    "pages/PendingRepayPage"
   ]
 }

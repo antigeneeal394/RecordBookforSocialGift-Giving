@@ -611,10 +611,22 @@ async function main(): Promise<void> {
     // 切换还礼状态: PENDING -> REPAID -> NONE -> PENDING
     const s1 = await app.toggleRepayStatus(linkedRecs[0].id);
     assert.equal(s1, RepayStatus.REPAID);
+    const afterRepaidSum = AnalyticsEngine.computePendingRepaySummary(app.getRecords());
     const s2 = await app.toggleRepayStatus(linkedRecs[0].id);
     assert.equal(s2, RepayStatus.NONE);
     const s3 = await app.toggleRepayStatus(linkedRecs[0].id);
     assert.equal(s3, RepayStatus.PENDING);
+
+    // 验证待还人情清单专页的汇总、搜索、动态事由筛选与排序
+    const pendingSum = AnalyticsEngine.computePendingRepaySummary(app.getRecords());
+    assert.equal(pendingSum.count, afterRepaidSum.count + 1);
+    assert.equal(Math.round((pendingSum.totalAmount - afterRepaidSum.totalAmount) * 100) / 100, 666);
+    const chips = AnalyticsEngine.buildPendingCategoryChips(app.getRecords());
+    assert.equal(chips[0].key, 'ALL');
+    assert.equal(chips[0].count, pendingSum.count);
+    const luSearch = AnalyticsEngine.filterAndSortPendingRepay(app.getRecords(), '大学班长', '满月', 'amount_desc');
+    assert.equal(luSearch.length, 1);
+    assert.equal(luSearch[0].amount, 666);
   });
 
   await test('模块3 - 年度统计看板、事由圆环占比、12月趋势与 Top 排行一致性', async () => {

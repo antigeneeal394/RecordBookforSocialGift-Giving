@@ -347,4 +347,114 @@ export class AnalyticsEngine {
     }
     return snapshot;
   }
+
+  static computePendingRepaySummary(pendingRecords: GiftRecord[]): PendingRepaySummary {
+    const summary: PendingRepaySummary = new PendingRepaySummary();
+    let total: number = 0;
+    for (let i: number = 0; i < pendingRecords.length; i++) {
+      const r: GiftRecord = pendingRecords[i];
+      if (r.repayStatus === RepayStatus.PENDING) {
+        summary.count += 1;
+        total += r.amount;
+      }
+    }
+    summary.totalAmount = Math.round(total * 100) / 100;
+    return summary;
+  }
+
+  static buildPendingCategoryChips(pendingRecords: GiftRecord[]): PendingCategoryChip[] {
+    const countMap: Map<string, number> = new Map<string, number>();
+    let totalPending: number = 0;
+    for (let i: number = 0; i < pendingRecords.length; i++) {
+      const r: GiftRecord = pendingRecords[i];
+      if (r.repayStatus !== RepayStatus.PENDING) {
+        continue;
+      }
+      totalPending += 1;
+      const cat: string = r.category.length > 0 ? r.category : '其他';
+      countMap.set(cat, (countMap.get(cat) ?? 0) + 1);
+    }
+    const chips: PendingCategoryChip[] = [];
+    chips.push(new PendingCategoryChip('ALL', '全部', totalPending));
+
+    const categoryItems: PendingCategoryChip[] = [];
+    countMap.forEach((cnt: number, catName: string) => {
+      categoryItems.push(new PendingCategoryChip(catName, catName, cnt));
+    });
+    categoryItems.sort((a: PendingCategoryChip, b: PendingCategoryChip): number => {
+      if (b.count !== a.count) {
+        return b.count - a.count;
+      }
+      return a.label.localeCompare(b.label);
+    });
+    for (let i: number = 0; i < categoryItems.length; i++) {
+      chips.push(categoryItems[i]);
+    }
+    return chips;
+  }
+
+  static filterAndSortPendingRepay(
+    records: GiftRecord[],
+    keyword: string,
+    category: string,
+    sortMode: string
+  ): GiftRecord[] {
+    const kw: string = keyword.trim().toLowerCase();
+    const list: GiftRecord[] = [];
+    for (let i: number = 0; i < records.length; i++) {
+      const r: GiftRecord = records[i];
+      if (r.repayStatus !== RepayStatus.PENDING) {
+        continue;
+      }
+      if (category !== 'ALL' && category.length > 0 && r.category !== category) {
+        continue;
+      }
+      if (kw.length > 0) {
+        const hay: string = `${r.contactName} ${r.relationGroup} ${r.category} ${r.note} ${r.eventDate}`.toLowerCase();
+        if (!hay.includes(kw)) {
+          continue;
+        }
+      }
+      list.push(r);
+    }
+
+    list.sort((a: GiftRecord, b: GiftRecord): number => {
+      if (sortMode === 'amount_desc') {
+        if (b.amount !== a.amount) {
+          return b.amount - a.amount;
+        }
+        return b.eventDate.localeCompare(a.eventDate);
+      }
+      if (sortMode === 'date_asc') {
+        const cmpAsc: number = a.eventDate.localeCompare(b.eventDate);
+        if (cmpAsc !== 0) {
+          return cmpAsc;
+        }
+        return b.amount - a.amount;
+      }
+      const cmpDesc: number = b.eventDate.localeCompare(a.eventDate);
+      if (cmpDesc !== 0) {
+        return cmpDesc;
+      }
+      return b.createdAt - a.createdAt;
+    });
+    return list;
+  }
+}
+
+export class PendingRepaySummary {
+  count: number = 0;
+  totalAmount: number = 0;
+}
+
+export class PendingCategoryChip {
+  key: string = 'ALL';
+  label: string = '全部';
+  count: number = 0;
+
+  constructor(key: string, label: string, count: number) {
+    this.key = key;
+    this.label = label;
+    this.count = count;
+  }
 }

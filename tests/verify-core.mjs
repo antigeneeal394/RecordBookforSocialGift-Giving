@@ -1005,6 +1005,49 @@ run('CalendarHelper 月历翻月、月末日期对齐、农历节日与有事日
   assert.equal(CalendarHelper.filterRecordsByDate([rec1], '2026-02-17').length, 1);
   assert.equal(CalendarHelper.filterBooksByDate([bk1], '2026-02-25').length, 1);
 });
+
+run('大数据量待还人情备忘筛选、动态事由分组、多维排序与汇总准确', () => {
+  const bulk = [];
+  const cats = ['婚礼', '婚礼', '乔迁', '满月'];
+  for (let i = 0; i < 40; i++) {
+    const r = new GiftRecord();
+    r.id = 'bp_' + i;
+    r.direction = GiftDirection.RECEIVE;
+    r.contactName = i === 15 ? '张大伟' : ('宾客' + i);
+    r.relationGroup = i % 2 === 0 ? '亲戚' : '同事';
+    r.category = cats[i % cats.length];
+    r.amount = (i + 1) * 100;
+    r.eventDate = DateUtil.addDays('2026-01-01', i * 3);
+    r.repayStatus = i < 36 ? RepayStatus.PENDING : RepayStatus.REPAID;
+    r.note = i === 15 ? '婚礼主桌随礼' : '';
+    bulk.push(r);
+  }
+
+  const summary = AnalyticsEngine.computePendingRepaySummary(bulk);
+  assert.equal(summary.count, 36);
+  assert.equal(summary.totalAmount, (36 * 37 / 2) * 100);
+
+  const chips = AnalyticsEngine.buildPendingCategoryChips(bulk);
+  assert.equal(chips[0].key, 'ALL');
+  assert.equal(chips[0].count, 36);
+  assert.equal(chips[1].key, '婚礼');
+  assert.equal(chips[1].count, 18);
+
+  const byAmount = AnalyticsEngine.filterAndSortPendingRepay(bulk, '', 'ALL', 'amount_desc');
+  assert.equal(byAmount.length, 36);
+  assert.equal(byAmount[0].amount, 3600);
+  assert.equal(byAmount[35].amount, 100);
+
+  const byOldest = AnalyticsEngine.filterAndSortPendingRepay(bulk, '', 'ALL', 'date_asc');
+  assert.equal(byOldest[0].eventDate, '2026-01-01');
+
+  const onlyWedding = AnalyticsEngine.filterAndSortPendingRepay(bulk, '', '婚礼', 'date_desc');
+  assert.equal(onlyWedding.length, 18);
+
+  const searchHit = AnalyticsEngine.filterAndSortPendingRepay(bulk, '主桌', 'ALL', 'date_desc');
+  assert.equal(searchHit.length, 1);
+  assert.equal(searchHit[0].contactName, '张大伟');
+});
 `;
 
   const runnerPath = path.join(tmpDir, 'run-tests.ts');
@@ -1017,7 +1060,7 @@ run('CalendarHelper 月历翻月、月末日期对齐、农历节日与有事日
       stdio: ['ignore', 'pipe', 'pipe']
     });
     process.stdout.write(out);
-    passedChecks += 6;
+    passedChecks += 7;
   } catch (err) {
     const stderr = err.stderr ? err.stderr.toString() : '';
     const stdout = err.stdout ? err.stdout.toString() : '';

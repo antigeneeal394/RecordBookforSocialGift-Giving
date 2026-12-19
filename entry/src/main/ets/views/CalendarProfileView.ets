@@ -1,4 +1,4 @@
-import { AppConstants, CategoryOption, GiftDirection, ReminderStatus, RepayStatus } from '../constants/AppConstants';
+import { AppConstants, CategoryOption, GiftDirection, ReminderStatus } from '../constants/AppConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { PrivacyMaskText } from '../components/PrivacyMaskText';
@@ -13,10 +13,14 @@ import {
   AppStateService
 } from '../service/AppStateService';
 import { APP_STORAGE_APP_LOCK_ENABLED } from '../service/PrivacyService';
+import { AnalyticsEngine, PendingRepaySummary } from '../utils/AnalyticsEngine';
 import { CalendarDayCell, CalendarHelper, MonthEventSummary } from '../utils/CalendarHelper';
 import { DateParts, DateUtil, LunarInfo } from '../utils/DateUtil';
 import { FormatUtil } from '../utils/FormatUtil';
 import { UiHelper } from '../utils/UiHelper';
+
+const MAX_INLINE_UPCOMING_REMINDERS: number = 3;
+const MAX_INLINE_PENDING_REPAY: number = 4;
 
 /**
  * Tab 4：人情提醒、可翻动喜事月历、待还礼清单与隐私/备份中心
@@ -30,7 +34,9 @@ export struct CalendarProfileView {
   @State upcomingReminders: ReminderEvent[] = [];
   @State completedReminders: ReminderEvent[] = [];
   @State pendingRepayRecords: GiftRecord[] = [];
+  @State pendingRepaySummary: PendingRepaySummary = new PendingRepaySummary();
   @State showCompleted: boolean = false;
+  @State showAllUpcoming: boolean = false;
 
   @State todayStr: string = '';
   @State selectedDate: string = '';
@@ -82,16 +88,30 @@ export struct CalendarProfileView {
     this.completedReminders = done;
 
     const allRecords: GiftRecord[] = service.getRecords();
-    const pending: GiftRecord[] = [];
-    for (let i: number = 0; i < allRecords.length; i++) {
-      if (allRecords[i].repayStatus === RepayStatus.PENDING) {
-        pending.push(allRecords[i]);
-      }
-    }
+    const pending: GiftRecord[] = AnalyticsEngine.filterAndSortPendingRepay(allRecords, '', 'ALL', 'date_desc');
     this.pendingRepayRecords = pending;
+    this.pendingRepaySummary = AnalyticsEngine.computePendingRepaySummary(pending);
 
     const allBooks: GiftBook[] = service.getBooks();
     this.rebuildCalendarState(allReminders, allRecords, allBooks);
+  }
+
+  private getVisibleUpcomingReminders(): ReminderEvent[] {
+    if (this.showAllUpcoming || this.upcomingReminders.length <= MAX_INLINE_UPCOMING_REMINDERS) {
+      return this.upcomingReminders;
+    }
+    return this.upcomingReminders.slice(0, MAX_INLINE_UPCOMING_REMINDERS);
+  }
+
+  private getPreviewPendingRepay(): GiftRecord[] {
+    if (this.pendingRepayRecords.length <= MAX_INLINE_PENDING_REPAY) {
+      return this.pendingRepayRecords;
+    }
+    return this.pendingRepayRecords.slice(0, MAX_INLINE_PENDING_REPAY);
+  }
+
+  private openPendingRepayPage(): void {
+    UiHelper.pushUrl(this.getUIContext(), 'pages/PendingRepayPage');
   }
 
   private rebuildCalendarState(
@@ -789,7 +809,7 @@ export struct CalendarProfileView {
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
           .alignItems(HorizontalAlign.Start)
 
-          // 即将到来的喜事提醒
+          // 即将到来的喜事提醒（默认精选前 3 条，超出自动折叠以保持页面紧凑）
           Column({ space: 10 }) {
             Row() {
               Row({ space: 6 }) {
@@ -798,7 +818,17 @@ export struct CalendarProfileView {
                   .fontSize(16)
                   .fontWeight(FontWeight.Bold)
                   .fontColor(ThemeColors.INK_PRIMARY)
+                if (this.upcomingReminders.length > 0) {
+                  Text(`${this.upcomingReminders.length}`)
+                    .fontSize(11)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor(ThemeColors.VERMILION)
+                    .backgroundColor(ThemeColors.VERMILION_SOFT)
+                    .padding({ left: 6, right: 6, top: 1, bottom: 1 })
+                    .borderRadius(8)
+                }
               }
+              .alignItems(VerticalAlign.Center)
               Blank()
               if (this.completedReminders.length > 0) {
                 Text(this.showCompleted ? '隐藏已完成' : `已完成(${this.completedReminders.length})`)
@@ -825,7 +855,7 @@ export struct CalendarProfileView {
               })
             } else {
               Column({ space: 10 }) {
-                ForEach(this.upcomingReminders, (item: ReminderEvent) => {
+                ForEach(this.getVisibleUpcomingReminders(), (item: ReminderEvent) => {
                   Column({ space: 10 }) {
                     // 顶部喜事内容区（独立点击进入编辑，与底部操作栏零嵌套冲突）
                     Row({ space: 12 }) {
@@ -938,46 +968,73 @@ export struct CalendarProfileView {
                   .borderRadius(14)
                   .border({ width: 1, color: ThemeColors.PAPER_BORDER })
                 }, (item: ReminderEvent): string => `${item.id}_${item.updatedAt}`)
+
+                if (this.upcomingReminders.length > MAX_INLINE_UPCOMING_REMINDERS) {
+                  Row() {
+                    Text(this.showAllUpcoming
+                      ? '收起部分喜事 ▴'
+                      : `展开其余 ${this.upcomingReminders.length - MAX_INLINE_UPCOMING_REMINDERS} 条喜事 ▾`)
+                      .fontSize(12)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(ThemeColors.VERMILION)
+                  }
+                  .width('100%')
+                  .height(38)
+                  .justifyContent(FlexAlign.Center)
+                  .alignItems(VerticalAlign.Center)
+                  .backgroundColor(ThemeColors.PAPER_CARD)
+                  .borderRadius(12)
+                  .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+                  .onClick(() => {
+                    this.showAllUpcoming = !this.showAllUpcoming;
+                  })
+                }
               }
               .width('100%')
             }
 
             if (this.showCompleted && this.completedReminders.length > 0) {
-              Column({ space: 8 }) {
-                ForEach(this.completedReminders, (doneItem: ReminderEvent) => {
-                  Row({ space: 10 }) {
-                    Text('已办')
-                      .fontSize(11)
-                      .fontColor(ThemeColors.JADE)
-                      .backgroundColor(ThemeColors.JADE_SOFT)
-                      .padding({ left: 7, right: 7, top: 2, bottom: 2 })
-                      .borderRadius(6)
-                    Text(doneItem.title)
-                      .fontSize(14)
-                      .fontColor(ThemeColors.INK_MUTED)
-                      .layoutWeight(1)
-                      .maxLines(1)
-                      .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    Text(doneItem.eventDate)
-                      .fontSize(12)
-                      .fontColor(ThemeColors.INK_MUTED)
+              Column() {
+                ForEach(this.completedReminders, (doneItem: ReminderEvent, doneIdx: number) => {
+                  Column() {
+                    if (doneIdx > 0) {
+                      Divider().color(ThemeColors.DIVIDER).margin({ left: 12, right: 12 })
+                    }
+                    Row({ space: 10 }) {
+                      Text('已办')
+                        .fontSize(11)
+                        .fontColor(ThemeColors.JADE)
+                        .backgroundColor(ThemeColors.JADE_SOFT)
+                        .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+                        .borderRadius(6)
+                      Text(doneItem.title)
+                        .fontSize(13)
+                        .fontColor(ThemeColors.INK_MUTED)
+                        .layoutWeight(1)
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      Text(doneItem.eventDate)
+                        .fontSize(12)
+                        .fontColor(ThemeColors.INK_MUTED)
+                    }
+                    .width('100%')
+                    .padding({ left: 12, right: 12, top: 10, bottom: 10 })
+                    .onClick(() => {
+                      this.openReminderEditor(doneItem.id);
+                    })
                   }
                   .width('100%')
-                  .padding(12)
-                  .backgroundColor(ThemeColors.PAPER_CARD)
-                  .borderRadius(12)
-                  .border({ width: 1, color: ThemeColors.PAPER_BORDER })
-                  .onClick(() => {
-                    this.openReminderEditor(doneItem.id);
-                  })
-                }, (doneItem: ReminderEvent): string => `done_${doneItem.id}`)
+                }, (doneItem: ReminderEvent, doneIdx: number): string => `done_${doneIdx}_${doneItem.id}_${doneItem.updatedAt}`)
               }
               .width('100%')
+              .backgroundColor(ThemeColors.PAPER_CARD)
+              .borderRadius(12)
+              .border({ width: 1, color: ThemeColors.PAPER_BORDER })
             }
           }
           .width('100%')
 
-          // 待还人情备忘清单
+          // 待还人情备忘（紧凑分组卡片：汇总总览 + 最多预览 4 笔 + 直达独立搜索筛选专页）
           if (this.pendingRepayRecords.length > 0) {
             Column({ space: 10 }) {
               Row() {
@@ -988,80 +1045,144 @@ export struct CalendarProfileView {
                     .fontWeight(FontWeight.Bold)
                     .fontColor(ThemeColors.INK_PRIMARY)
                 }
+                .alignItems(VerticalAlign.Center)
                 Blank()
-                Text(`${this.pendingRepayRecords.length} 笔待回礼`)
+                Text('管理全部 >')
                   .fontSize(12)
+                  .fontWeight(FontWeight.Medium)
                   .fontColor(ThemeColors.AMBER)
+                  .padding({ left: 8, top: 4, bottom: 4 })
+                  .onClick(() => {
+                    this.openPendingRepayPage();
+                  })
               }
               .width('100%')
+              .alignItems(VerticalAlign.Center)
 
-              Column({ space: 8 }) {
-                ForEach(this.pendingRepayRecords, (rec: GiftRecord) => {
-                  Row({ space: 8 }) {
-                    Column({ space: 3 }) {
-                      Row({ space: 6 }) {
-                        Text(rec.contactName)
-                          .fontSize(15)
-                          .fontWeight(FontWeight.Bold)
-                          .fontColor(ThemeColors.INK_PRIMARY)
+              Column() {
+                // 顶部琥珀色汇总条（点击直达全量清单专页，支持搜索/按事由筛选/排序）
+                Row({ space: 6 }) {
+                  Row({ space: 4 }) {
+                    Text(`共 ${this.pendingRepaySummary.count} 笔 · 合计`)
+                      .fontSize(12)
+                      .fontColor(ThemeColors.INK_SECONDARY)
+                      .maxLines(1)
+                    PrivacyMaskText({
+                      amount: this.pendingRepaySummary.totalAmount,
+                      mode: 'plain',
+                      textFontSize: 14,
+                      textColor: ThemeColors.VERMILION,
+                      textFontWeight: FontWeight.Bold
+                    })
+                  }
+                  .layoutWeight(1)
+                  .alignItems(VerticalAlign.Center)
+
+                  Text('搜索 / 筛选 >')
+                    .fontSize(12)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(ThemeColors.AMBER)
+                }
+                .width('100%')
+                .padding({ left: 14, right: 14, top: 10, bottom: 10 })
+                .backgroundColor(ThemeColors.AMBER_SOFT)
+                .alignItems(VerticalAlign.Center)
+                .onClick(() => {
+                  this.openPendingRepayPage();
+                })
+
+                // 紧凑分组预览行（最多展示前 4 笔，内部以细分割线串联，避免数十条卡片撑爆主页）
+                ForEach(this.getPreviewPendingRepay(), (rec: GiftRecord, recIdx: number) => {
+                  Column() {
+                    if (recIdx > 0) {
+                      Divider().color(ThemeColors.DIVIDER).margin({ left: 14, right: 14 })
+                    }
+                    Row({ space: 6 }) {
+                      Column({ space: 2 }) {
+                        Row({ space: 6 }) {
+                          Text(rec.contactName)
+                            .fontSize(14)
+                            .fontWeight(FontWeight.Bold)
+                            .fontColor(ThemeColors.INK_PRIMARY)
+                            .maxLines(1)
+                            .textOverflow({ overflow: TextOverflow.Ellipsis })
+                            .layoutWeight(1)
+
+                          PrivacyMaskText({
+                            amount: rec.amount,
+                            mode: 'plain',
+                            textFontSize: 14,
+                            textColor: ThemeColors.VERMILION,
+                            textFontWeight: FontWeight.Bold
+                          })
+                        }
+                        .width('100%')
+                        .alignItems(VerticalAlign.Center)
+
+                        Text(`${rec.relationGroup} · ${rec.category} · ${rec.eventDate}`)
+                          .fontSize(11)
+                          .fontColor(ThemeColors.INK_MUTED)
                           .maxLines(1)
                           .textOverflow({ overflow: TextOverflow.Ellipsis })
-                          .constraintSize({ maxWidth: 100 })
-                        PrivacyMaskText({
-                          amount: rec.amount,
-                          mode: 'plain',
-                          textFontSize: 13,
-                          textColor: ThemeColors.VERMILION,
-                          textFontWeight: FontWeight.Bold
-                        })
                       }
-                      .width('100%')
-                      .alignItems(VerticalAlign.Center)
+                      .layoutWeight(1)
+                      .alignItems(HorizontalAlign.Start)
+                      .onClick(() => {
+                        this.openRecordDetail(rec.id);
+                      })
 
-                      Text(`${rec.category} · ${rec.eventDate}`)
-                        .fontSize(11)
-                        .fontColor(ThemeColors.INK_MUTED)
-                        .maxLines(1)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      Button('已还')
+                        .height(30)
+                        .padding({ left: 10, right: 10 })
+                        .fontSize(12)
+                        .fontColor(ThemeColors.JADE)
+                        .backgroundColor(ThemeColors.JADE_SOFT)
+                        .borderRadius(15)
+                        .onClick(() => {
+                          this.handleMarkRepaid(rec);
+                        })
+
+                      Button('去回礼')
+                        .height(30)
+                        .padding({ left: 10, right: 10 })
+                        .fontSize(12)
+                        .fontColor(ThemeColors.WHITE)
+                        .backgroundColor(ThemeColors.AMBER)
+                        .borderRadius(15)
+                        .onClick(() => {
+                          this.handleQuickRepay(rec);
+                        })
                     }
-                    .layoutWeight(1)
-                    .alignItems(HorizontalAlign.Start)
-                    .onClick(() => {
-                      const params: RecordEditorParams = { recordId: rec.id };
-                      UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
-                    })
-
-                    Button('已还')
-                      .height(32)
-                      .padding({ left: 10, right: 10 })
-                      .fontSize(12)
-                      .fontColor(ThemeColors.JADE)
-                      .backgroundColor(ThemeColors.JADE_SOFT)
-                      .borderRadius(16)
-                      .onClick(() => {
-                        this.handleMarkRepaid(rec);
-                      })
-
-                    Button('去回礼')
-                      .height(32)
-                      .padding({ left: 10, right: 10 })
-                      .fontSize(12)
-                      .fontColor(ThemeColors.WHITE)
-                      .backgroundColor(ThemeColors.AMBER)
-                      .borderRadius(16)
-                      .onClick(() => {
-                        this.handleQuickRepay(rec);
-                      })
+                    .width('100%')
+                    .padding({ left: 14, right: 14, top: 10, bottom: 10 })
+                    .alignItems(VerticalAlign.Center)
                   }
                   .width('100%')
-                  .padding(12)
-                  .backgroundColor(ThemeColors.PAPER_CARD)
-                  .borderRadius(12)
-                  .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+                }, (rec: GiftRecord, recIdx: number): string => `pend_${recIdx}_${rec.id}_${rec.updatedAt}_${this.amountMasked ? 1 : 0}`)
+
+                if (this.pendingRepayRecords.length > MAX_INLINE_PENDING_REPAY) {
+                  Divider().color(ThemeColors.DIVIDER)
+                  Row() {
+                    Text(`查看全部 ${this.pendingRepayRecords.length} 笔待还人情（还有 ${this.pendingRepayRecords.length - MAX_INLINE_PENDING_REPAY} 笔） >`)
+                      .fontSize(12)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(ThemeColors.AMBER)
+                  }
+                  .width('100%')
+                  .height(42)
+                  .justifyContent(FlexAlign.Center)
                   .alignItems(VerticalAlign.Center)
-                }, (rec: GiftRecord): string => `pend_${rec.id}_${rec.updatedAt}`)
+                  .backgroundColor('#FFFBF5')
+                  .onClick(() => {
+                    this.openPendingRepayPage();
+                  })
+                }
               }
               .width('100%')
+              .backgroundColor(ThemeColors.PAPER_CARD)
+              .borderRadius(16)
+              .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+              .clip(true)
             }
             .width('100%')
           }
