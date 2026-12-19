@@ -24,7 +24,7 @@ const CALENDAR_MIN_YEAR: number = 1950;
 const CALENDAR_MAX_YEAR: number = 2050;
 
 /**
- * Tab 3：日程与待办中心（顶部双分段：「人情日历」与「待还备忘」平级切换，涵盖红白事提醒与待还备忘）
+ * Tab 2：日程与待办中心（顶部双分段：「人情日历」与「待还备忘」平级切换，涵盖红白事提醒与待还备忘）
  */
 @Component
 export struct CalendarProfileView {

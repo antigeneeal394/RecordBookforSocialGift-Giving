@@ -7,8 +7,8 @@ import {
   APP_STORAGE_WIDGET_ROUTE
 } from '../service/AppStateService';
 import { UiHelper } from '../utils/UiHelper';
+import { AnalyticsView } from '../views/AnalyticsView';
 import { CalendarProfileView } from '../views/CalendarProfileView';
-import { ContactsView } from '../views/ContactsView';
 import { LedgerHomeView } from '../views/LedgerHomeView';
 import { MineProfileView } from '../views/MineProfileView';
 
@@ -49,11 +49,11 @@ struct Index {
       const params: RecordEditorParams = { presetDirection: GiftDirection.RECEIVE };
       UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
     } else if (target === 'calendar') {
+      this.currentTab = 1;
+    } else if (target === 'analytics') {
       this.currentTab = 2;
     } else if (target === 'mine') {
       this.currentTab = 3;
-    } else if (target === 'analytics') {
-      UiHelper.pushUrl(this.getUIContext(), 'pages/AnalyticsPage');
     }
   }
 
@@ -90,36 +90,36 @@ struct Index {
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
-        // 主视图区域
+        // 主视图区域：礼簿（往来/礼簿管理/亲友） | 日程（日历/待还） | 统计 | 我的
         Stack() {
           if (this.currentTab === 0) {
             LedgerHomeView()
           } else if (this.currentTab === 1) {
-            ContactsView()
-          } else if (this.currentTab === 2) {
             CalendarProfileView()
+          } else if (this.currentTab === 2) {
+            AnalyticsView({
+              showTitleHeader: true,
+              bottomSafePadding: 42
+            })
           } else {
             MineProfileView({
-              refreshTick: this.pageShowTick,
-              onSwitchTab: (tabIndex: number): void => {
-                this.currentTab = tabIndex;
-              }
+              refreshTick: this.pageShowTick
             })
           }
         }
         .layoutWeight(1)
         .width('100%')
 
-        // 新中式底部导航栏：经典「礼簿 / 亲友 / 日程 / 我的」（中央预留 72vp 给悬浮「记一笔」按钮）
+        // 新中式底部导航栏：「礼簿 / 日程 / 〔记一笔〕 / 统计 / 我的」
         Row() {
           this.NavTabItem(0, '簿', '礼簿')
-          this.NavTabItem(1, '友', '亲友')
+          this.NavTabItem(1, '历', '日程')
 
           Column()
             .width(72)
             .height('100%')
 
-          this.NavTabItem(2, '历', '日程')
+          this.NavTabItem(2, '计', '统计')
           this.NavTabItem(3, '我', '我的')
         }
         .width('100%')

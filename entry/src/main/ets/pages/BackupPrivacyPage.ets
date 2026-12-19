@@ -1,7 +1,6 @@
 import { common } from '@kit.AbilityKit';
-import { SealBadge } from '../components/SealBadge';
 import { ThemeColors } from '../constants/ThemeConstants';
-import { BackupImportSummary, BackupPayload, PrivacySettings } from '../model/SettingsModel';
+import { BackupImportSummary, BackupPayload, LatestBackupInfo, PrivacySettings } from '../model/SettingsModel';
 import {
   APP_STORAGE_AMOUNT_MASKED,
   APP_STORAGE_DATA_VERSION,
@@ -27,15 +26,13 @@ struct BackupPrivacyPage {
   @State hasPin: boolean = false;
   @State lastSystemBackupAt: number = 0;
   @State lastSystemRestoreAt: number = 0;
+  @State latestBackup: LatestBackupInfo = new LatestBackupInfo();
 
   @State showPinSetup: boolean = false;
   @State newPin: string = '';
   @State confirmPin: string = '';
 
-  @State bookCount: number = 0;
-  @State contactCount: number = 0;
   @State recordCount: number = 0;
-  @State reminderCount: number = 0;
   @State statusBanner: string = '';
 
   aboutToAppear(): void {
@@ -46,11 +43,7 @@ struct BackupPrivacyPage {
   }
 
   refreshCounts(): void {
-    const app: AppStateService = AppStateService.getInstance();
-    this.bookCount = app.getBooks().length;
-    this.contactCount = app.getContacts().length;
-    this.recordCount = app.getRecords().length;
-    this.reminderCount = app.getReminders().length;
+    this.recordCount = AppStateService.getInstance().getRecords().length;
   }
 
   private refreshState(): void {
@@ -62,6 +55,7 @@ struct BackupPrivacyPage {
     this.biometricSupported = privacy.isBiometricSupported();
     this.lastSystemBackupAt = settings.lastSystemBackupAt;
     this.lastSystemRestoreAt = settings.lastSystemRestoreAt;
+    this.latestBackup = LatestBackupInfo.resolve(settings);
     this.refreshCounts();
   }
 
@@ -156,6 +150,9 @@ struct BackupPrivacyPage {
     AppStorage.setOrCreate('suppress_next_relock', true);
     BackupService.exportJsonBackup(context, payload).then((uri: string) => {
       if (uri.length > 0) {
+        PrivacyService.getInstance().recordManualBackup('JSON').then(() => {
+          this.refreshState();
+        });
         this.statusBanner = `JSON 全量备份已导出（${payload.books.length} 个礼簿，${payload.records.length} 笔往来）`;
         UiHelper.showToast(this.getUIContext(), 'JSON 备份导出成功');
       }
@@ -199,6 +196,9 @@ struct BackupPrivacyPage {
     AppStorage.setOrCreate('suppress_next_relock', true);
     BackupService.exportCsvRecords(context, app.getRecords(), app.getBooks()).then((uri: string) => {
       if (uri.length > 0) {
+        PrivacyService.getInstance().recordManualBackup('CSV').then(() => {
+          this.refreshState();
+        });
         this.statusBanner = `CSV 礼金明细已导出（共 ${this.recordCount} 笔，UTF-8 BOM 编码可直接用 Excel/WPS 打开）`;
         UiHelper.showToast(this.getUIContext(), 'CSV 表格导出成功');
       }
@@ -288,33 +288,45 @@ struct BackupPrivacyPage {
 
       Scroll() {
         Column({ space: 14 }) {
-          // 本地账本数据统计摘要
-          Row() {
-            Column({ space: 2 }) {
-              Text(`${this.bookCount}`).fontSize(18).fontWeight(FontWeight.Bold).fontColor(ThemeColors.VERMILION)
-              Text('收礼礼簿').fontSize(11).fontColor(ThemeColors.INK_MUTED)
-            }.layoutWeight(1)
+          // 最新一次备份日期总览卡
+          Row({ space: 10 }) {
+            Column({ space: 3 }) {
+              Text('最新一次备份')
+                .fontSize(12)
+                .fontColor(ThemeColors.INK_MUTED)
+              Text(this.latestBackup.hasBackup
+                ? DateUtil.formatTimestamp(this.latestBackup.timestamp)
+                : '尚未备份')
+                .fontSize(16)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(this.latestBackup.hasBackup ? ThemeColors.JADE_DARK : ThemeColors.AMBER)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+              Text(this.latestBackup.hasBackup
+                ? `备份方式：${this.latestBackup.channelLabel}`
+                : '建议开启系统云备份或立即导出 JSON 离线备份')
+                .fontSize(12)
+                .fontColor(ThemeColors.INK_SECONDARY)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+            }
+            .layoutWeight(1)
+            .alignItems(HorizontalAlign.Start)
 
-            Column({ space: 2 }) {
-              Text(`${this.contactCount}`).fontSize(18).fontWeight(FontWeight.Bold).fontColor(ThemeColors.INK_PRIMARY)
-              Text('亲友档案').fontSize(11).fontColor(ThemeColors.INK_MUTED)
-            }.layoutWeight(1)
-
-            Column({ space: 2 }) {
-              Text(`${this.recordCount}`).fontSize(18).fontWeight(FontWeight.Bold).fontColor(ThemeColors.JADE)
-              Text('礼金明细').fontSize(11).fontColor(ThemeColors.INK_MUTED)
-            }.layoutWeight(1)
-
-            Column({ space: 2 }) {
-              Text(`${this.reminderCount}`).fontSize(18).fontWeight(FontWeight.Bold).fontColor(ThemeColors.GOLD_DARK)
-              Text('日程提醒').fontSize(11).fontColor(ThemeColors.INK_MUTED)
-            }.layoutWeight(1)
+            Text(this.latestBackup.hasBackup ? '已保护' : '待备份')
+              .fontSize(11)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(this.latestBackup.hasBackup ? ThemeColors.JADE : ThemeColors.AMBER)
+              .backgroundColor(this.latestBackup.hasBackup ? ThemeColors.JADE_SOFT : ThemeColors.AMBER_SOFT)
+              .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+              .borderRadius(999)
           }
           .width('100%')
           .padding(14)
           .backgroundColor(ThemeColors.PAPER_CARD)
           .borderRadius(14)
-          .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .border({ width: 1, color: this.latestBackup.hasBackup ? ThemeColors.JADE_BORDER : ThemeColors.PAPER_BORDER })
+          .alignItems(VerticalAlign.Center)
 
           if (this.statusBanner.length > 0) {
             Text(this.statusBanner)
@@ -683,33 +695,6 @@ struct BackupPrivacyPage {
           .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
           .alignItems(HorizontalAlign.Start)
-
-          // 鸿蒙桌面服务卡片引导卡（统一归入设置中心）
-          Row({ space: 12 }) {
-            SealBadge({
-              sealText: '卡',
-              accentColor: ThemeColors.GOLD_DARK,
-              badgeSize: 38,
-              filled: false
-            })
-            Column({ space: 3 }) {
-              Text('鸿蒙桌面服务卡片已就绪')
-                .fontSize(14)
-                .fontWeight(FontWeight.Bold)
-                .fontColor(ThemeColors.INK_PRIMARY)
-              Text('长按桌面图标 → 服务卡片，添加 2×2 或 2×4「礼记·人情概览」卡片，实时查看本年收支与近期人情日程倒计时。')
-                .fontSize(12)
-                .fontColor(ThemeColors.INK_SECONDARY)
-                .lineHeight(18)
-            }
-            .layoutWeight(1)
-            .alignItems(HorizontalAlign.Start)
-          }
-          .width('100%')
-          .padding(14)
-          .backgroundColor(ThemeColors.GOLD_SOFT)
-          .borderRadius(14)
-          .border({ width: 1, color: '#E8D5AE' })
 
           // 示例数据与重置区
           Column({ space: 10 }) {

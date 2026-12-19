@@ -7,7 +7,6 @@
     "pages/ContactDetailPage",
     "pages/ReminderEditorPage",
     "pages/BackupPrivacyPage",
-    "pages/PendingRepayPage",
-    "pages/AnalyticsPage"
+    "pages/PendingRepayPage"
   ]
 }

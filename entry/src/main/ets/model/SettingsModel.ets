@@ -12,6 +12,32 @@ export class PrivacySettings {
   sampleSeeded: boolean = false;
   lastSystemBackupAt: number = 0;
   lastSystemRestoreAt: number = 0;
+  lastManualBackupAt: number = 0;
+  lastManualBackupType: string = '';
+}
+
+export class LatestBackupInfo {
+  hasBackup: boolean = false;
+  timestamp: number = 0;
+  channelLabel: string = '';
+
+  static resolve(settings: PrivacySettings): LatestBackupInfo {
+    const info: LatestBackupInfo = new LatestBackupInfo();
+    const sysTs: number = settings.lastSystemBackupAt > 0 ? settings.lastSystemBackupAt : 0;
+    const manTs: number = settings.lastManualBackupAt > 0 ? settings.lastManualBackupAt : 0;
+    if (sysTs <= 0 && manTs <= 0) {
+      return info;
+    }
+    info.hasBackup = true;
+    if (sysTs >= manTs) {
+      info.timestamp = sysTs;
+      info.channelLabel = '系统云备份 / 手机克隆';
+    } else {
+      info.timestamp = manTs;
+      info.channelLabel = settings.lastManualBackupType === 'CSV' ? 'CSV 表格导出' : 'JSON 离线备份';
+    }
+    return info;
+  }
 }
 
 export class BackupPayload {

@@ -11,11 +11,13 @@ import { FormatUtil } from '../utils/FormatUtil';
 import { UiHelper } from '../utils/UiHelper';
 
 /**
- * Tab 2：亲友往来档案（关系分组、双向收/送聚合、净差额与待还标注）
+ * 亲友往来档案视图（关系分组、双向收/送聚合、净差额与待还标注，嵌入合并后的「礼簿」页）
  */
 @Component
 export struct ContactsView {
   @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
+  @Prop showTitleHeader: boolean = true;
+  @Prop bottomSafePadding: number = 38;
 
   @State selectedRelation: string = '全部';
   @State searchKeyword: string = '';
@@ -80,37 +82,50 @@ export struct ContactsView {
 
   build() {
     Column() {
-      // 顶栏
-      Row({ space: 10 }) {
-        Column({ space: 2 }) {
-          Text('亲友往来档案')
-            .fontSize(20)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(ThemeColors.INK_PRIMARY)
-            .maxLines(1)
+      if (this.showTitleHeader) {
+        // 独立模式顶栏
+        Row({ space: 10 }) {
+          Column({ space: 2 }) {
+            Text('亲友往来档案')
+              .fontSize(20)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(ThemeColors.INK_PRIMARY)
+              .maxLines(1)
+            Text(`共 ${this.allSummaries.length} 位亲友 · ${this.totalPendingContacts} 位有待还人情`)
+              .fontSize(12)
+              .fontColor(ThemeColors.INK_MUTED)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start)
+
+          Button('+ 记往来')
+            .height(34)
+            .padding({ left: 14, right: 14 })
+            .fontSize(13)
+            .fontColor(ThemeColors.WHITE)
+            .backgroundColor(ThemeColors.VERMILION)
+            .borderRadius(17)
+            .onClick(() => {
+              const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
+              UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
+            })
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 14, bottom: 10 })
+      } else {
+        // 嵌入礼簿页时的紧凑统计提示行
+        Row() {
           Text(`共 ${this.allSummaries.length} 位亲友 · ${this.totalPendingContacts} 位有待还人情`)
             .fontSize(12)
             .fontColor(ThemeColors.INK_MUTED)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
-        .layoutWeight(1)
-        .alignItems(HorizontalAlign.Start)
-
-        Button('+ 记往来')
-          .height(34)
-          .padding({ left: 14, right: 14 })
-          .fontSize(13)
-          .fontColor(ThemeColors.WHITE)
-          .backgroundColor(ThemeColors.VERMILION)
-          .borderRadius(17)
-          .onClick(() => {
-            const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
-            UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
-          })
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 2, bottom: 8 })
       }
-      .width('100%')
-      .padding({ left: 16, right: 16, top: 14, bottom: 10 })
 
       // 搜索与关系分组胶囊
       Column({ space: 10 }) {
@@ -308,7 +323,7 @@ export struct ContactsView {
           }
         }
         .width('100%')
-        .padding({ left: 16, right: 16, bottom: 38 })
+        .padding({ left: 16, right: 16, bottom: this.bottomSafePadding })
       }
       .layoutWeight(1)
       .scrollBar(BarState.Off)

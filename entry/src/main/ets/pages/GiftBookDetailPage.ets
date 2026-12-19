@@ -13,6 +13,7 @@ import {
   AppStateService
 } from '../service/AppStateService';
 import { BackupService } from '../service/BackupService';
+import { PrivacyService } from '../service/PrivacyService';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
 import { FormatUtil } from '../utils/FormatUtil';
 import { UiHelper } from '../utils/UiHelper';
@@ -97,6 +98,7 @@ struct GiftBookDetailPage {
     BackupService.exportCsvRecords(context, this.allBookRecordsCache, [this.book], this.book.title)
       .then((uri: string) => {
         if (uri.length > 0) {
+          PrivacyService.getInstance().recordManualBackup('CSV');
           UiHelper.showToast(this.getUIContext(), `已导出「${this.book.title}」完整 CSV 礼单`);
         }
       })

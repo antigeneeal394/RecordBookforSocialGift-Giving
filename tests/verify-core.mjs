@@ -619,7 +619,7 @@ check('主框架悬浮按钮与隐私锁层级配置正确（Stack 独立层 + z
   assert.ok(lockSrc.includes('.onClick(() => {'), 'PrivacyLockOverlay 应具备底层触摸拦截，防止点击穿透');
 });
 
-check('自定义组件入参属性校验（PrivacyMaskText / SealBadge / EmptyStateView / PendingRepayListView / CategoryGridSelector / LunarDatePickerDialog / AnalyticsView / MineProfileView 零非法属性）', () => {
+check('自定义组件入参属性校验（全量自定义组件零非法属性）', () => {
   const allowedProps = {
     PrivacyMaskText: new Set(['amount', 'mode', 'textFontSize', 'textColor', 'textFontWeight']),
     SealBadge: new Set(['sealText', 'accentColor', 'badgeSize', 'filled']),
@@ -627,8 +627,10 @@ check('自定义组件入参属性校验（PrivacyMaskText / SealBadge / EmptySt
     PendingRepayListView: new Set(['showEmptyBackAction', 'bottomSafePadding']),
     CategoryGridSelector: new Set(['selectedCategory', 'onSelect']),
     LunarDatePickerDialog: new Set(['dialogTitle', 'minYear', 'maxYear', 'seedDate', 'openTick', 'onConfirm']),
+    GiftBookManagerView: new Set(['toggleFormTick', 'autoCreateOnAppear', 'bottomSafePadding', 'onFormVisibleChange']),
+    ContactsView: new Set(['showTitleHeader', 'bottomSafePadding']),
     AnalyticsView: new Set(['showTitleHeader', 'bottomSafePadding']),
-    MineProfileView: new Set(['refreshTick', 'onSwitchTab'])
+    MineProfileView: new Set(['refreshTick'])
   };
   const badProps = [];
   for (const file of allUiEtsFiles) {
@@ -651,7 +653,7 @@ check('自定义组件入参属性校验（PrivacyMaskText / SealBadge / EmptySt
   assert.equal(badProps.length, 0, `自定义组件入参属性不合法:\n${badProps.join('\n')}`);
 });
 
-check('表单排版、卡片日期选择、方案 B 导航架构（礼簿/亲友/日程/我的）与红白事包容文案校验', () => {
+check('表单排版、卡片日期选择、四栏导航（礼簿/日程/统计/我的）、去重与最新备份展示校验', () => {
   const recordSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/RecordEditorPage.ets'), 'utf8');
   assert.ok(!recordSrc.includes('recentContacts'), 'RecordEditorPage 应已移除往来亲友常用名条');
   assert.ok(recordSrc.includes('CategoryGridSelector'), 'RecordEditorPage 人情事由应使用自适应 CategoryGridSelector');
@@ -659,7 +661,7 @@ check('表单排版、卡片日期选择、方案 B 导航架构（礼簿/亲友
   const datePickerHosts = [
     'pages/RecordEditorPage.ets',
     'pages/ReminderEditorPage.ets',
-    'pages/GiftBookListPage.ets'
+    'components/GiftBookManagerView.ets'
   ];
   for (const rel of datePickerHosts) {
     const src = fs.readFileSync(path.join(ETS_ROOT, rel), 'utf8');
@@ -692,28 +694,31 @@ check('表单排版、卡片日期选择、方案 B 导航架构（礼簿/亲友
 
   const indexSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/Index.ets'), 'utf8');
   const homeNavIdx = indexSrc.indexOf("this.NavTabItem(0, '簿', '礼簿')");
-  const contactsNavIdx = indexSrc.indexOf("this.NavTabItem(1, '友', '亲友')");
-  const calendarNavIdx = indexSrc.indexOf("this.NavTabItem(2, '历', '日程')");
+  const calendarNavIdx = indexSrc.indexOf("this.NavTabItem(1, '历', '日程')");
+  const analyticsNavIdx = indexSrc.indexOf("this.NavTabItem(2, '计', '统计')");
   const mineNavIdx = indexSrc.indexOf("this.NavTabItem(3, '我', '我的')");
   assert.ok(
-    homeNavIdx > 0 && contactsNavIdx > homeNavIdx && calendarNavIdx > contactsNavIdx && mineNavIdx > calendarNavIdx,
-    'Index 底部导航应按方案 B 顺序排列：「礼簿 / 亲友 / 日程 / 我的」'
+    homeNavIdx > 0 && calendarNavIdx > homeNavIdx && analyticsNavIdx > calendarNavIdx && mineNavIdx > analyticsNavIdx,
+    'Index 底部导航应为「礼簿 / 日程 / 统计 / 我的」（统计恢复独立导航，且日程在统计之前）'
   );
-  assert.ok(/target === 'calendar'\)\s*\{\s*this\.currentTab = 2;/.test(indexSrc), '服务卡片 calendar 路由应指向 tab 2（日程）');
+  assert.ok(/target === 'calendar'\)\s*\{\s*this\.currentTab = 1;/.test(indexSrc), '服务卡片 calendar 路由应指向 tab 1（日程）');
+  assert.ok(/target === 'analytics'\)\s*\{\s*this\.currentTab = 2;/.test(indexSrc), '服务卡片 analytics 路由应指向 tab 2（统计）');
   assert.ok(/target === 'mine'\)\s*\{\s*this\.currentTab = 3;/.test(indexSrc), 'mine 路由应指向 tab 3（我的）');
-  assert.ok(indexSrc.includes("'pages/AnalyticsPage'"), 'Index 应支持将 analytics 深链跳转至独立统计页 pages/AnalyticsPage');
 
   const homeSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/LedgerHomeView.ets'), 'utf8');
-  assert.ok(homeSrc.includes("'pages/AnalyticsPage'"), 'LedgerHomeView 顶栏应提供人情统计看板快捷入口');
+  assert.ok(
+    homeSrc.includes('GiftBookManagerView') && homeSrc.includes('ContactsView'),
+    'LedgerHomeView 应合并「往来明细 / 礼簿管理 / 亲友档案」并内置礼簿管理组件'
+  );
+  assert.ok(!homeSrc.includes('pages/AnalyticsPage') && !homeSrc.includes('pages/BackupPrivacyPage'), 'LedgerHomeView 顶栏不应包含与底部导航重复的统计/设置入口');
 
   const mineSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/MineProfileView.ets'), 'utf8');
-  assert.ok(
-    mineSrc.includes("'pages/AnalyticsPage'") &&
-    mineSrc.includes("'pages/GiftBookListPage'") &&
-    mineSrc.includes("'pages/PendingRepayPage'") &&
-    mineSrc.includes("'pages/BackupPrivacyPage'"),
-    'MineProfileView 应串联人情统计、礼簿管理、待还清单与隐私备份中心'
-  );
+  assert.ok(!mineSrc.includes('账本与统计') && !mineSrc.includes('收礼礼簿管理') && !mineSrc.includes('人情统计看板'), 'MineProfileView 应已彻底移除截图中的重复「账本与统计」模块');
+  assert.ok(mineSrc.includes('LatestBackupInfo') && mineSrc.includes('最新备份'), 'MineProfileView 应醒目展示最新一次备份日期');
+
+  const backupPageSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/BackupPrivacyPage.ets'), 'utf8');
+  assert.ok(backupPageSrc.includes('LatestBackupInfo') && backupPageSrc.includes('recordManualBackup'), 'BackupPrivacyPage 应记录手动导出备份时间并展示最新一次备份日期');
+  assert.ok(!backupPageSrc.includes('鸿蒙桌面服务卡片已就绪'), 'BackupPrivacyPage 不应重复展示已归入「我的」页的桌面卡片说明');
 
   const wordingHits = [];
   for (const file of allEtsFiles) {
@@ -767,7 +772,7 @@ import { Contact } from './model/Contact.ts';
 import { GiftBook } from './model/GiftBook.ts';
 import { GiftRecord, RecordFilter } from './model/GiftRecord.ts';
 import { ReminderEvent } from './model/ReminderEvent.ts';
-import { BackupPayload } from './model/SettingsModel.ts';
+import { BackupPayload, LatestBackupInfo, PrivacySettings } from './model/SettingsModel.ts';
 import { AnalyticsEngine } from './utils/AnalyticsEngine.ts';
 import { BackupCodec } from './utils/BackupCodec.ts';
 import { CalendarHelper } from './utils/CalendarHelper.ts';
@@ -1185,6 +1190,37 @@ run('响应式网格分行工具与红白事默认文案断言正确', () => {
   assert.equal(AppConstants.getCategoryOption('奠仪').softBg, '#EEF0F2');
   assert.notEqual(AppConstants.getCategoryOption('奠仪').softBg, AppConstants.getCategoryOption('婚礼').softBg);
 });
+
+run('LatestBackupInfo 准确解析系统云备份与手动 JSON/CSV 备份的最新时间与渠道', () => {
+  const emptySettings = new PrivacySettings();
+  const noneInfo = LatestBackupInfo.resolve(emptySettings);
+  assert.equal(noneInfo.hasBackup, false);
+  assert.equal(noneInfo.timestamp, 0);
+
+  const sysOnly = new PrivacySettings();
+  sysOnly.lastSystemBackupAt = 1766000000000;
+  const sysInfo = LatestBackupInfo.resolve(sysOnly);
+  assert.equal(sysInfo.hasBackup, true);
+  assert.equal(sysInfo.timestamp, 1766000000000);
+  assert.equal(sysInfo.channelLabel, '系统云备份 / 手机克隆');
+
+  const jsonNewer = new PrivacySettings();
+  jsonNewer.lastSystemBackupAt = 1766000000000;
+  jsonNewer.lastManualBackupAt = 1766100000000;
+  jsonNewer.lastManualBackupType = 'JSON';
+  const jsonInfo = LatestBackupInfo.resolve(jsonNewer);
+  assert.equal(jsonInfo.hasBackup, true);
+  assert.equal(jsonInfo.timestamp, 1766100000000);
+  assert.equal(jsonInfo.channelLabel, 'JSON 离线备份');
+
+  const csvNewer = new PrivacySettings();
+  csvNewer.lastManualBackupAt = 1766200000000;
+  csvNewer.lastManualBackupType = 'CSV';
+  const csvInfo = LatestBackupInfo.resolve(csvNewer);
+  assert.equal(csvInfo.hasBackup, true);
+  assert.equal(csvInfo.timestamp, 1766200000000);
+  assert.equal(csvInfo.channelLabel, 'CSV 表格导出');
+});
 `;
 
   const runnerPath = path.join(tmpDir, 'run-tests.ts');
@@ -1197,7 +1233,7 @@ run('响应式网格分行工具与红白事默认文案断言正确', () => {
       stdio: ['ignore', 'pipe', 'pipe']
     });
     process.stdout.write(out);
-    passedChecks += 8;
+    passedChecks += 9;
   } catch (err) {
     const stderr = err.stderr ? err.stderr.toString() : '';
     const stdout = err.stdout ? err.stdout.toString() : '';

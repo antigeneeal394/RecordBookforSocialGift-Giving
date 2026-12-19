@@ -756,6 +756,11 @@ async function main(): Promise<void> {
     const jsonUri = await BackupService.exportJsonBackup(ctx, app.buildBackupPayload());
     assert.equal(jsonUri, mockHarness.pickerSaveTarget);
     assert.ok(fs.existsSync(jsonUri));
+    const jsonBackupTs = Date.now();
+    await privacy.recordManualBackup('JSON', jsonBackupTs);
+    await privacy.reloadSettings();
+    assert.equal(privacy.getSettings().lastManualBackupAt, jsonBackupTs);
+    assert.equal(privacy.getSettings().lastManualBackupType, 'JSON');
 
     await app.clearAllDataWithoutSeed();
     assert.equal(app.getRecords().length, 0);
@@ -775,6 +780,11 @@ async function main(): Promise<void> {
     const csvUri = await BackupService.exportCsvRecords(ctx, app.getRecords(), app.getBooks());
     const csvContent = fs.readFileSync(csvUri, 'utf8');
     assert.ok(csvContent.startsWith('\\uFEFF'));
+    const csvBackupTs = jsonBackupTs + 1000;
+    await privacy.recordManualBackup('CSV', csvBackupTs);
+    await privacy.reloadSettings();
+    assert.equal(privacy.getSettings().lastManualBackupAt, csvBackupTs);
+    assert.equal(privacy.getSettings().lastManualBackupType, 'CSV');
 
     await app.clearAllDataWithoutSeed();
     mockHarness.pickerSelectTarget = csvUri;

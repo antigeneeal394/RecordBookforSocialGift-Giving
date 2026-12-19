@@ -76,6 +76,8 @@ export class PrivacyService {
       settings.sampleSeeded = await this.prefs.get(AppConstants.PREF_KEY_SAMPLE_SEEDED, false) as boolean;
       settings.lastSystemBackupAt = await this.prefs.get(AppConstants.PREF_KEY_LAST_SYSTEM_BACKUP_AT, 0) as number;
       settings.lastSystemRestoreAt = await this.prefs.get(AppConstants.PREF_KEY_LAST_SYSTEM_RESTORE_AT, 0) as number;
+      settings.lastManualBackupAt = await this.prefs.get(AppConstants.PREF_KEY_LAST_MANUAL_BACKUP_AT, 0) as number;
+      settings.lastManualBackupType = await this.prefs.get(AppConstants.PREF_KEY_LAST_MANUAL_BACKUP_TYPE, '') as string;
       this.cachedSettings = settings;
       AppStorage.setOrCreate(APP_STORAGE_APP_LOCK_ENABLED, settings.appLockEnabled);
       return settings;
@@ -88,6 +90,21 @@ export class PrivacyService {
 
   getSettings(): PrivacySettings {
     return this.cachedSettings;
+  }
+
+  async recordManualBackup(backupType: string, timestamp: number = Date.now()): Promise<void> {
+    this.cachedSettings.lastManualBackupAt = timestamp;
+    this.cachedSettings.lastManualBackupType = backupType;
+    if (this.prefs !== null) {
+      try {
+        await this.prefs.put(AppConstants.PREF_KEY_LAST_MANUAL_BACKUP_AT, timestamp);
+        await this.prefs.put(AppConstants.PREF_KEY_LAST_MANUAL_BACKUP_TYPE, backupType);
+        await this.prefs.flush();
+      } catch (e) {
+        const err: BusinessError = e as BusinessError;
+        Logger.warn('PrivacyService', `recordManualBackup flush failed: code=${err.code}`);
+      }
+    }
   }
 
   async setAmountMasked(masked: boolean): Promise<void> {

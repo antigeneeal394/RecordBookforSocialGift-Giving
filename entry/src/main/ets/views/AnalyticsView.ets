@@ -15,7 +15,7 @@ import { FormatUtil } from '../utils/FormatUtil';
 import { UiHelper } from '../utils/UiHelper';
 
 /**
- * 人情统计看板视图（年度/月度收支趋势、事由圆环占比、亲友往来排行）
+ * Tab 3：统计分析看板（年度/月度收支趋势、事由圆环占比、亲友往来排行）
  */
 @Component
 export struct AnalyticsView {
