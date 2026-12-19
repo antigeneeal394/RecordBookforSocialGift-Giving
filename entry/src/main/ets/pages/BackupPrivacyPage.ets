@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { SealBadge } from '../components/SealBadge';
 import { ThemeColors } from '../constants/ThemeConstants';
 import { BackupImportSummary, BackupPayload, PrivacySettings } from '../model/SettingsModel';
 import {
@@ -265,7 +266,7 @@ struct BackupPrivacyPage {
             UiHelper.back(this.getUIContext());
           })
 
-        Text('隐私保护与数据备份')
+        Text('设置与安全备份')
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
           .maxLines(1)
@@ -681,6 +682,33 @@ struct BackupPrivacyPage {
           .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
           .alignItems(HorizontalAlign.Start)
+
+          // 鸿蒙桌面服务卡片引导卡（统一归入设置中心）
+          Row({ space: 12 }) {
+            SealBadge({
+              sealText: '卡',
+              accentColor: ThemeColors.GOLD_DARK,
+              badgeSize: 38,
+              filled: false
+            })
+            Column({ space: 3 }) {
+              Text('鸿蒙桌面服务卡片已就绪')
+                .fontSize(14)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(ThemeColors.INK_PRIMARY)
+              Text('长按桌面图标 → 服务卡片，添加 2×2 或 2×4「礼记·人情概览」卡片，实时查看本年收支与近期喜事倒计时。')
+                .fontSize(12)
+                .fontColor(ThemeColors.INK_SECONDARY)
+                .lineHeight(18)
+            }
+            .layoutWeight(1)
+            .alignItems(HorizontalAlign.Start)
+          }
+          .width('100%')
+          .padding(14)
+          .backgroundColor(ThemeColors.GOLD_SOFT)
+          .borderRadius(14)
+          .border({ width: 1, color: '#E8D5AE' })
 
           // 示例数据与重置区
           Column({ space: 10 }) {

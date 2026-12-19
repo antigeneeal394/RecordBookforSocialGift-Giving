@@ -619,11 +619,12 @@ check('主框架悬浮按钮与隐私锁层级配置正确（Stack 独立层 + z
   assert.ok(lockSrc.includes('.onClick(() => {'), 'PrivacyLockOverlay 应具备底层触摸拦截，防止点击穿透');
 });
 
-check('自定义组件入参属性校验（PrivacyMaskText / SealBadge / EmptyStateView 零非法属性）', () => {
+check('自定义组件入参属性校验（PrivacyMaskText / SealBadge / EmptyStateView / PendingRepayListView 零非法属性）', () => {
   const allowedProps = {
     PrivacyMaskText: new Set(['amount', 'mode', 'textFontSize', 'textColor', 'textFontWeight']),
     SealBadge: new Set(['sealText', 'accentColor', 'badgeSize', 'filled']),
-    EmptyStateView: new Set(['sealChar', 'title', 'subtitle', 'actionLabel', 'onAction'])
+    EmptyStateView: new Set(['sealChar', 'title', 'subtitle', 'actionLabel', 'onAction']),
+    PendingRepayListView: new Set(['showEmptyBackAction', 'bottomSafePadding'])
   };
   const badProps = [];
   for (const file of allUiEtsFiles) {

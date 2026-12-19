@@ -1,120 +1,32 @@
-import { AppConstants, CategoryOption, GiftDirection, RepayStatus } from '../constants/AppConstants';
+import { RepayStatus } from '../constants/AppConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
-import { EmptyStateView } from '../components/EmptyStateView';
-import { PrivacyMaskText } from '../components/PrivacyMaskText';
-import { SealBadge } from '../components/SealBadge';
+import { PendingRepayListView } from '../components/PendingRepayListView';
 import { GiftRecord } from '../model/GiftRecord';
-import { RecordEditorParams } from '../model/RouteParams';
-import {
-  APP_STORAGE_AMOUNT_MASKED,
-  APP_STORAGE_DATA_VERSION,
-  AppStateService
-} from '../service/AppStateService';
-import {
-  AnalyticsEngine,
-  PendingCategoryChip,
-  PendingRepaySummary
-} from '../utils/AnalyticsEngine';
+import { APP_STORAGE_DATA_VERSION, AppStateService } from '../service/AppStateService';
 import { UiHelper } from '../utils/UiHelper';
 
-class SortOptionItem {
-  key: string = 'date_desc';
-  label: string = '最新优先';
-
-  constructor(key: string, label: string) {
-    this.key = key;
-    this.label = label;
-  }
-}
-
 /**
- * 待还人情清单专页（基于虚拟化 List，专为数十至上百笔待回礼记录设计：支持搜索、按事由筛选、多维排序与一键还礼）
+ * 待还人情清单独立专页（从首页总账卡「待还 >」快捷直达，复用 PendingRepayListView）
  */
 @Entry
 @Component
 struct PendingRepayPage {
-  @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
-  @StorageProp(APP_STORAGE_AMOUNT_MASKED) amountMasked: boolean = false;
-
+  @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshCount') dataVersion: number = 0;
   @State allPendingCount: number = 0;
-  @State filteredRecords: GiftRecord[] = [];
-  @State filteredSummary: PendingRepaySummary = new PendingRepaySummary();
-  @State categoryChips: PendingCategoryChip[] = [];
-  @State searchKeyword: string = '';
-  @State selectedCategory: string = 'ALL';
-  @State sortMode: string = 'date_desc';
-
-  private readonly sortOptions: SortOptionItem[] = [
-    new SortOptionItem('date_desc', '最新优先'),
-    new SortOptionItem('date_asc', '最早优先'),
-    new SortOptionItem('amount_desc', '金额高到低')
-  ];
 
   aboutToAppear(): void {
-    this.refreshData();
+    this.refreshCount();
   }
 
-  refreshData(): void {
-    const allRecords: GiftRecord[] = AppStateService.getInstance().getRecords();
-    const allPending: GiftRecord[] = [];
-    for (let i: number = 0; i < allRecords.length; i++) {
-      if (allRecords[i].repayStatus === RepayStatus.PENDING) {
-        allPending.push(allRecords[i]);
+  refreshCount(): void {
+    const records: GiftRecord[] = AppStateService.getInstance().getRecords();
+    let count: number = 0;
+    for (let i: number = 0; i < records.length; i++) {
+      if (records[i].repayStatus === RepayStatus.PENDING) {
+        count += 1;
       }
     }
-    this.allPendingCount = allPending.length;
-    const chips: PendingCategoryChip[] = AnalyticsEngine.buildPendingCategoryChips(allPending);
-    this.categoryChips = chips;
-
-    // 若当前选中的事由已全部还清，自动切回“全部”
-    if (this.selectedCategory !== 'ALL') {
-      let exists: boolean = false;
-      for (let i: number = 0; i < chips.length; i++) {
-        if (chips[i].key === this.selectedCategory) {
-          exists = true;
-          break;
-        }
-      }
-      if (!exists) {
-        this.selectedCategory = 'ALL';
-      }
-    }
-
-    const filtered: GiftRecord[] = AnalyticsEngine.filterAndSortPendingRepay(
-      allPending,
-      this.searchKeyword,
-      this.selectedCategory,
-      this.sortMode
-    );
-    this.filteredRecords = filtered;
-    this.filteredSummary = AnalyticsEngine.computePendingRepaySummary(filtered);
-  }
-
-  private getCategoryOpt(cat: string): CategoryOption {
-    return AppConstants.getCategoryOption(cat);
-  }
-
-  private handleMarkRepaid(rec: GiftRecord): void {
-    AppStateService.getInstance().toggleRepayStatus(rec.id).then(() => {
-      UiHelper.showToast(this.getUIContext(), `已将「${rec.contactName}」标记为已还礼`);
-    });
-  }
-
-  private handleQuickRepay(rec: GiftRecord): void {
-    const params: RecordEditorParams = {
-      presetDirection: GiftDirection.GIVE,
-      presetContactId: rec.contactId,
-      presetContactName: rec.contactName,
-      presetRelationGroup: rec.relationGroup,
-      presetCategory: rec.category,
-      presetAmount: rec.amount
-    };
-    UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
-  }
-
-  private openRecordDetail(recordId: string): void {
-    const params: RecordEditorParams = { recordId: recordId };
-    UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
+    this.allPendingCount = count;
   }
 
   build() {
@@ -150,263 +62,14 @@ struct PendingRepayPage {
       .width('100%')
       .padding({ left: 16, right: 16, top: 8, bottom: 4 })
 
-      // 顶部固定筛选工具区（汇总横幅 + 搜索 + 动态事由标签 + 排序）
-      Column({ space: 10 }) {
-        // 待还汇总横幅
-        Row({ space: 10 }) {
-          Column({ space: 2 }) {
-            Text(this.selectedCategory === 'ALL' && this.searchKeyword.trim().length === 0
-              ? '当前待还人情总计'
-              : '当前筛选结果小计')
-              .fontSize(12)
-              .fontColor(ThemeColors.INK_SECONDARY)
-            Text(`共 ${this.filteredSummary.count} 笔待回礼`)
-              .fontSize(14)
-              .fontWeight(FontWeight.Bold)
-              .fontColor(ThemeColors.INK_PRIMARY)
-          }
-          .layoutWeight(1)
-          .alignItems(HorizontalAlign.Start)
-
-          Column({ space: 2 }) {
-            Text('待还参考总额')
-              .fontSize(11)
-              .fontColor(ThemeColors.INK_MUTED)
-            PrivacyMaskText({
-              amount: this.filteredSummary.totalAmount,
-              mode: 'plain',
-              textFontSize: 18,
-              textColor: ThemeColors.VERMILION,
-              textFontWeight: FontWeight.Bold
-            })
-          }
-          .alignItems(HorizontalAlign.End)
-        }
-        .width('100%')
-        .padding({ left: 14, right: 14, top: 12, bottom: 12 })
-        .backgroundColor(ThemeColors.AMBER_SOFT)
-        .borderRadius(14)
-        .border({ width: 1, color: '#EEDAB5' })
-        .alignItems(VerticalAlign.Center)
-
-        // 搜索框
-        Row({ space: 8 }) {
-          TextInput({ placeholder: '搜索亲友姓名、事由、关系或备注', text: this.searchKeyword })
-            .layoutWeight(1)
-            .height(38)
-            .fontSize(13)
-            .fontColor(ThemeColors.INK_PRIMARY)
-            .placeholderColor(ThemeColors.INK_MUTED)
-            .backgroundColor(Color.Transparent)
-            .padding({ left: 4, right: 4 })
-            .onChange((val: string) => {
-              this.searchKeyword = val;
-              this.refreshData();
-            })
-
-          if (this.searchKeyword.length > 0) {
-            Text('清空')
-              .height(34)
-              .textAlign(TextAlign.Center)
-              .fontSize(12)
-              .fontColor(ThemeColors.INK_MUTED)
-              .padding({ left: 10, right: 8 })
-              .onClick(() => {
-                this.searchKeyword = '';
-                this.refreshData();
-              })
-          }
-        }
-        .width('100%')
-        .padding({ left: 10, right: 10 })
-        .backgroundColor(ThemeColors.PAPER_CARD)
-        .borderRadius(12)
-        .border({ width: 1, color: ThemeColors.PAPER_BORDER })
-        .alignItems(VerticalAlign.Center)
-
-        // 按事由动态筛选（仅显示存在待还记录的事由与笔数）
-        if (this.categoryChips.length > 1) {
-          Scroll() {
-            Row({ space: 8 }) {
-              ForEach(this.categoryChips, (chip: PendingCategoryChip) => {
-                Text(`${chip.label}(${chip.count})`)
-                  .height(30)
-                  .padding({ left: 12, right: 12 })
-                  .textAlign(TextAlign.Center)
-                  .fontSize(12)
-                  .fontWeight(this.selectedCategory === chip.key ? FontWeight.Medium : FontWeight.Regular)
-                  .fontColor(this.selectedCategory === chip.key ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-                  .backgroundColor(this.selectedCategory === chip.key ? ThemeColors.AMBER : ThemeColors.PAPER_CARD)
-                  .borderRadius(15)
-                  .border({
-                    width: this.selectedCategory === chip.key ? 0 : 1,
-                    color: ThemeColors.PAPER_BORDER
-                  })
-                  .onClick(() => {
-                    this.selectedCategory = chip.key;
-                    this.refreshData();
-                  })
-              }, (chip: PendingCategoryChip): string => `cat_${chip.key}_${chip.count}_${this.selectedCategory === chip.key ? 1 : 0}`)
-            }
-          }
-          .scrollable(ScrollDirection.Horizontal)
-          .scrollBar(BarState.Off)
-          .width('100%')
-        }
-
-        // 排序切换栏（横向滚动兜底，防止大字号下右侧裁切）
-        Row({ space: 6 }) {
-          Text('排序')
-            .fontSize(12)
-            .fontColor(ThemeColors.INK_MUTED)
-
-          Scroll() {
-            Row({ space: 6 }) {
-              ForEach(this.sortOptions, (opt: SortOptionItem) => {
-                Text(opt.label)
-                  .height(28)
-                  .padding({ left: 10, right: 10 })
-                  .textAlign(TextAlign.Center)
-                  .fontSize(11)
-                  .fontWeight(this.sortMode === opt.key ? FontWeight.Medium : FontWeight.Regular)
-                  .fontColor(this.sortMode === opt.key ? ThemeColors.VERMILION : ThemeColors.INK_SECONDARY)
-                  .backgroundColor(this.sortMode === opt.key ? ThemeColors.VERMILION_SOFT : ThemeColors.PAPER_SURFACE)
-                  .borderRadius(14)
-                  .onClick(() => {
-                    this.sortMode = opt.key;
-                    this.refreshData();
-                  })
-              }, (opt: SortOptionItem): string => `sort_${opt.key}_${this.sortMode === opt.key ? 1 : 0}`)
-            }
-          }
-          .scrollable(ScrollDirection.Horizontal)
-          .scrollBar(BarState.Off)
-          .layoutWeight(1)
-        }
-        .width('100%')
-        .alignItems(VerticalAlign.Center)
+      Column() {
+        PendingRepayListView({
+          showEmptyBackAction: true,
+          bottomSafePadding: 20
+        })
       }
       .width('100%')
-      .padding({ left: 16, right: 16, top: 6, bottom: 10 })
-
-      // 虚拟化滚动列表（支持上百条待还人情流畅滚动）
-      if (this.filteredRecords.length === 0) {
-        Column() {
-          EmptyStateView({
-            sealChar: '清',
-            title: this.allPendingCount === 0 ? '暂无待还人情' : '未找到匹配的待还记录',
-            subtitle: this.allPendingCount === 0
-              ? '所有人情往来均已妥帖回礼，记收礼时可勾选「待还礼」加入此清单'
-              : '请尝试更换搜索关键词或切换事由筛选',
-            actionLabel: this.allPendingCount === 0 ? '返回日程页' : '重置筛选条件',
-            onAction: (): void => {
-              if (this.allPendingCount === 0) {
-                UiHelper.back(this.getUIContext());
-              } else {
-                this.searchKeyword = '';
-                this.selectedCategory = 'ALL';
-                this.refreshData();
-              }
-            }
-          })
-        }
-        .width('100%')
-        .layoutWeight(1)
-        .padding({ left: 16, right: 16, top: 12 })
-      } else {
-        List({ space: 8 }) {
-          ForEach(this.filteredRecords, (rec: GiftRecord) => {
-            ListItem() {
-              Row({ space: 6 }) {
-                // 左侧信息点击区（独立跳转记录编辑，与右侧操作按钮零嵌套冲突）
-                Row({ space: 8 }) {
-                  SealBadge({
-                    sealText: this.getCategoryOpt(rec.category).sealChar,
-                    accentColor: this.getCategoryOpt(rec.category).color,
-                    badgeSize: 32,
-                    filled: false
-                  })
-
-                  Column({ space: 3 }) {
-                    Row({ space: 6 }) {
-                      Text(rec.contactName)
-                        .fontSize(14)
-                        .fontWeight(FontWeight.Bold)
-                        .fontColor(ThemeColors.INK_PRIMARY)
-                        .maxLines(1)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                        .layoutWeight(1)
-
-                      PrivacyMaskText({
-                        amount: rec.amount,
-                        mode: 'plain',
-                        textFontSize: 14,
-                        textColor: ThemeColors.VERMILION,
-                        textFontWeight: FontWeight.Bold
-                      })
-                    }
-                    .width('100%')
-                    .alignItems(VerticalAlign.Center)
-
-                    Text(`${rec.relationGroup} · ${rec.category} · ${rec.eventDate}`)
-                      .fontSize(11)
-                      .fontColor(ThemeColors.INK_MUTED)
-                      .maxLines(1)
-                      .textOverflow({ overflow: TextOverflow.Ellipsis })
-
-                    if (rec.note.length > 0) {
-                      Text(rec.note)
-                        .fontSize(11)
-                        .fontColor(ThemeColors.INK_SECONDARY)
-                        .maxLines(1)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    }
-                  }
-                  .layoutWeight(1)
-                  .alignItems(HorizontalAlign.Start)
-                }
-                .layoutWeight(1)
-                .alignItems(VerticalAlign.Center)
-                .onClick(() => {
-                  this.openRecordDetail(rec.id);
-                })
-
-                Button('已还')
-                  .height(30)
-                  .padding({ left: 10, right: 10 })
-                  .fontSize(12)
-                  .fontColor(ThemeColors.JADE)
-                  .backgroundColor(ThemeColors.JADE_SOFT)
-                  .borderRadius(15)
-                  .onClick(() => {
-                    this.handleMarkRepaid(rec);
-                  })
-
-                Button('去回礼')
-                  .height(30)
-                  .padding({ left: 10, right: 10 })
-                  .fontSize(12)
-                  .fontColor(ThemeColors.WHITE)
-                  .backgroundColor(ThemeColors.AMBER)
-                  .borderRadius(15)
-                  .onClick(() => {
-                    this.handleQuickRepay(rec);
-                  })
-              }
-              .width('100%')
-              .padding({ left: 12, right: 12, top: 10, bottom: 10 })
-              .backgroundColor(ThemeColors.PAPER_CARD)
-              .borderRadius(12)
-              .border({ width: 1, color: ThemeColors.PAPER_BORDER })
-              .alignItems(VerticalAlign.Center)
-            }
-          }, (rec: GiftRecord): string => `page_pend_${rec.id}_${rec.updatedAt}_${this.amountMasked ? 1 : 0}`)
-        }
-        .width('100%')
-        .layoutWeight(1)
-        .padding({ left: 16, right: 16, bottom: 20 })
-        .scrollBar(BarState.Off)
-      }
+      .layoutWeight(1)
     }
     .width('100%')
     .height('100%')

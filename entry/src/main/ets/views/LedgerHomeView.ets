@@ -17,6 +17,8 @@ import { AnalyticsEngine } from '../utils/AnalyticsEngine';
 import { DateUtil } from '../utils/DateUtil';
 import { UiHelper } from '../utils/UiHelper';
 
+const HOME_RECORDS_PAGE_SIZE: number = 20;
+
 /**
  * Tab 1：礼簿首页（朱砂总览卡 + 我的礼簿横滑 + 往来筛选流水）
  */
@@ -29,6 +31,7 @@ export struct LedgerHomeView {
   @State availableYears: number[] = [];
   @State directionFilter: string = 'ALL'; // 'ALL' | 'RECEIVE' | 'GIVE' | 'PENDING'
   @State searchKeyword: string = '';
+  @State visibleRecordLimit: number = HOME_RECORDS_PAGE_SIZE;
 
   @State overview: OverviewStats = new OverviewStats();
   @State bookSummaries: GiftBookSummary[] = [];
@@ -62,6 +65,13 @@ export struct LedgerHomeView {
       filter.direction = this.directionFilter;
     }
     this.filteredRecords = AnalyticsEngine.filterRecords(allRecords, filter);
+  }
+
+  private getVisibleRecords(): GiftRecord[] {
+    if (this.filteredRecords.length <= this.visibleRecordLimit) {
+      return this.filteredRecords;
+    }
+    return this.filteredRecords.slice(0, this.visibleRecordLimit);
   }
 
   private openRecordEditor(params: RecordEditorParams): void {
@@ -110,6 +120,7 @@ export struct LedgerHomeView {
       .borderRadius(12)
       .onClick(() => {
         this.selectedYear = yearVal;
+        this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
         this.refreshData();
       })
   }
@@ -129,6 +140,7 @@ export struct LedgerHomeView {
       .borderRadius(16)
       .onClick(() => {
         this.directionFilter = key;
+        this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
         this.refreshData();
       })
   }
@@ -266,22 +278,27 @@ export struct LedgerHomeView {
 
         Row({ space: 8 }) {
           Text(this.amountMasked ? '已脱敏' : '脱敏')
+            .height(32)
+            .textAlign(TextAlign.Center)
             .fontSize(12)
             .fontColor(this.amountMasked ? ThemeColors.WHITE : ThemeColors.VERMILION)
             .backgroundColor(this.amountMasked ? ThemeColors.VERMILION : ThemeColors.VERMILION_SOFT)
-            .padding({ left: 10, right: 10, top: 7, bottom: 7 })
-            .borderRadius(14)
+            .padding({ left: 10, right: 10 })
+            .borderRadius(16)
             .onClick(() => {
               this.toggleMask();
             })
 
-          Text('安全备份')
+          Text('设置')
+            .height(32)
+            .textAlign(TextAlign.Center)
             .fontSize(12)
+            .fontWeight(FontWeight.Medium)
             .fontColor(ThemeColors.INK_SECONDARY)
             .backgroundColor(ThemeColors.PAPER_CARD)
             .border({ width: 1, color: ThemeColors.PAPER_BORDER })
-            .padding({ left: 10, right: 10, top: 7, bottom: 7 })
-            .borderRadius(14)
+            .padding({ left: 12, right: 12 })
+            .borderRadius(16)
             .onClick(() => {
               UiHelper.pushUrl(this.getUIContext(), 'pages/BackupPrivacyPage');
             })
@@ -351,6 +368,7 @@ export struct LedgerHomeView {
               .alignItems(HorizontalAlign.Start)
               .onClick(() => {
                 this.directionFilter = GiftDirection.RECEIVE;
+                this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
                 this.refreshData();
               })
 
@@ -374,6 +392,7 @@ export struct LedgerHomeView {
               .alignItems(HorizontalAlign.Start)
               .onClick(() => {
                 this.directionFilter = GiftDirection.GIVE;
+                this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
                 this.refreshData();
               })
 
@@ -396,8 +415,7 @@ export struct LedgerHomeView {
               .padding({ left: 8 })
               .alignItems(HorizontalAlign.Start)
               .onClick(() => {
-                this.directionFilter = 'PENDING';
-                this.refreshData();
+                UiHelper.pushUrl(this.getUIContext(), 'pages/PendingRepayPage');
               })
             }
             .width('100%')
@@ -539,6 +557,7 @@ export struct LedgerHomeView {
               .padding({ left: 14, right: 14 })
               .onChange((val: string) => {
                 this.searchKeyword = val;
+                this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
                 this.refreshData();
               })
 
@@ -568,7 +587,7 @@ export struct LedgerHomeView {
               })
             } else {
               Column({ space: 10 }) {
-                ForEach(this.filteredRecords, (rec: GiftRecord) => {
+                ForEach(this.getVisibleRecords(), (rec: GiftRecord) => {
                   GiftRecordRow({
                     record: rec,
                     bookTitle: rec.bookId.length > 0 ? (this.bookTitleMap.get(rec.bookId) ?? '') : '',
@@ -581,6 +600,25 @@ export struct LedgerHomeView {
                     }
                   })
                 }, (rec: GiftRecord): string => `${rec.id}_${rec.updatedAt}_${rec.repayStatus}`)
+
+                if (this.filteredRecords.length > this.visibleRecordLimit) {
+                  Row() {
+                    Text(`加载更多（剩余 ${this.filteredRecords.length - this.visibleRecordLimit} 笔）`)
+                      .fontSize(13)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(ThemeColors.VERMILION)
+                  }
+                  .width('100%')
+                  .height(40)
+                  .justifyContent(FlexAlign.Center)
+                  .alignItems(VerticalAlign.Center)
+                  .backgroundColor(ThemeColors.PAPER_CARD)
+                  .borderRadius(12)
+                  .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+                  .onClick(() => {
+                    this.visibleRecordLimit += HOME_RECORDS_PAGE_SIZE;
+                  })
+                }
               }
               .width('100%')
             }
