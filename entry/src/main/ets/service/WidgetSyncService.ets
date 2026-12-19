@@ -38,8 +38,8 @@ export class WidgetSyncService {
       snapshot.updatedAtText = baseSnapshot.updatedAtText;
       snapshot.isWide = isWide;
 
-      const bindingData: formBindingData.FormBindingData = formBindingData.createFormBindingData(snapshot);
       try {
+        const bindingData: formBindingData.FormBindingData = formBindingData.createFormBindingData(snapshot);
         await formProvider.updateForm(formId, bindingData);
         Logger.info('WidgetSyncService', `Updated desktop widget formId=${formId}, isWide=${isWide}`);
       } catch (e) {

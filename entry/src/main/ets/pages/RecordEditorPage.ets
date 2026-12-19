@@ -1,4 +1,3 @@
-import { promptAction, router } from '@kit.ArkUI';
 import {
   AppConstants,
   CategoryOption,
@@ -13,6 +12,7 @@ import { RecordEditorParams } from '../model/RouteParams';
 import { AppStateService } from '../service/AppStateService';
 import { DateParts, DateUtil } from '../utils/DateUtil';
 import { FormatUtil } from '../utils/FormatUtil';
+import { UiHelper } from '../utils/UiHelper';
 
 /**
  * 记一笔 / 编辑礼金页（支持收礼与随礼、快捷吉利金额、中文大写实时预览、农历换算、绑定礼簿、待还标记）
@@ -44,7 +44,7 @@ struct RecordEditorPage {
     this.books = service.getBooks();
     this.recentContacts = service.getContacts().slice(0, 10);
 
-    const rawParams: Object | undefined = router.getParams();
+    const rawParams: Object | undefined | null = UiHelper.getParams();
     if (rawParams !== undefined && rawParams !== null) {
       const params: RecordEditorParams = rawParams as RecordEditorParams;
       if (params.recordId !== undefined && params.recordId.length > 0) {
@@ -121,11 +121,11 @@ struct RecordEditorPage {
     const cleanName: string = this.contactName.trim();
     const amountVal: number = this.getParsedAmount();
     if (cleanName.length === 0) {
-      promptAction.showToast({ message: '请填写亲友姓名' });
+      UiHelper.showToast('请填写亲友姓名');
       return;
     }
     if (amountVal <= 0) {
-      promptAction.showToast({ message: '请输入有效的礼金金额' });
+      UiHelper.showToast('请输入有效的礼金金额');
       return;
     }
 
@@ -146,11 +146,11 @@ struct RecordEditorPage {
 
     AppStateService.getInstance().saveRecord(rec).then(() => {
       this.saving = false;
-      promptAction.showToast({ message: this.editingId.length > 0 ? '礼金记录已更新' : '已记入礼簿' });
-      router.back();
+      UiHelper.showToast(this.editingId.length > 0 ? '礼金记录已更新' : '已记入礼簿');
+      UiHelper.back();
     }).catch((err: Error) => {
       this.saving = false;
-      promptAction.showToast({ message: `保存失败：${err.message}` });
+      UiHelper.showToast(`保存失败：${err.message}`);
     });
   }
 
@@ -171,8 +171,8 @@ struct RecordEditorPage {
         fontColor: ThemeColors.VERMILION,
         action: () => {
           AppStateService.getInstance().deleteRecord(this.editingId).then(() => {
-            promptAction.showToast({ message: '已删除该记录' });
-            router.back();
+            UiHelper.showToast('已删除该记录');
+            UiHelper.back();
           });
         }
       }
@@ -205,7 +205,7 @@ struct RecordEditorPage {
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
           .onClick(() => {
-            router.back();
+            UiHelper.back();
           })
 
         Text(this.editingId.length > 0 ? '编辑礼金记录' : '记一笔人情')

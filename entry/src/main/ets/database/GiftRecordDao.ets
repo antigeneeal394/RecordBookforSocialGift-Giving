@@ -1,130 +1,198 @@
 import { relationalStore } from '@kit.ArkData';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { AppConstants, GiftDirection, RepayStatus } from '../constants/AppConstants';
 import { GiftRecord } from '../model/GiftRecord';
+import { Logger } from '../utils/Logger';
 import { RdbHelper } from './RdbHelper';
 
 export class GiftRecordDao {
   async queryAll(): Promise<GiftRecord[]> {
-    const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
-    const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
-    predicates.orderByDesc('event_date').orderByDesc('created_at');
-    const resultSet: relationalStore.ResultSet = await store.query(predicates);
-    const list: GiftRecord[] = [];
+    let resultSet: relationalStore.ResultSet | null = null;
     try {
+      const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
+      predicates.orderByDesc('event_date').orderByDesc('created_at');
+      resultSet = await store.query(predicates);
+      const list: GiftRecord[] = [];
       while (resultSet.goToNextRow()) {
         list.push(this.readRow(resultSet));
       }
+      return list;
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.error('GiftRecordDao', `queryAll failed: code=${err.code}, msg=${err.message}`);
+      throw new Error(`查询礼金记录失败: ${err.message}`);
     } finally {
-      resultSet.close();
+      this.closeResultSet(resultSet);
     }
-    return list;
   }
 
   async queryById(id: string): Promise<GiftRecord | null> {
-    const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
-    const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
-    predicates.equalTo('id', id);
-    const resultSet: relationalStore.ResultSet = await store.query(predicates);
+    let resultSet: relationalStore.ResultSet | null = null;
     try {
+      const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
+      predicates.equalTo('id', id);
+      resultSet = await store.query(predicates);
       if (resultSet.goToNextRow()) {
         return this.readRow(resultSet);
       }
+      return null;
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.error('GiftRecordDao', `queryById failed: code=${err.code}, msg=${err.message}`);
+      throw new Error(`查询单笔礼金失败: ${err.message}`);
     } finally {
-      resultSet.close();
+      this.closeResultSet(resultSet);
     }
-    return null;
   }
 
   async queryByBookId(bookId: string): Promise<GiftRecord[]> {
-    const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
-    const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
-    predicates.equalTo('book_id', bookId).orderByDesc('event_date').orderByDesc('created_at');
-    const resultSet: relationalStore.ResultSet = await store.query(predicates);
-    const list: GiftRecord[] = [];
+    let resultSet: relationalStore.ResultSet | null = null;
     try {
+      const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
+      predicates.equalTo('book_id', bookId).orderByDesc('event_date').orderByDesc('created_at');
+      resultSet = await store.query(predicates);
+      const list: GiftRecord[] = [];
       while (resultSet.goToNextRow()) {
         list.push(this.readRow(resultSet));
       }
+      return list;
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.error('GiftRecordDao', `queryByBookId failed: code=${err.code}, msg=${err.message}`);
+      throw new Error(`查询礼簿明细失败: ${err.message}`);
     } finally {
-      resultSet.close();
+      this.closeResultSet(resultSet);
     }
-    return list;
   }
 
   async queryByContactId(contactId: string): Promise<GiftRecord[]> {
-    const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
-    const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
-    predicates.equalTo('contact_id', contactId).orderByDesc('event_date').orderByDesc('created_at');
-    const resultSet: relationalStore.ResultSet = await store.query(predicates);
-    const list: GiftRecord[] = [];
+    let resultSet: relationalStore.ResultSet | null = null;
     try {
+      const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
+      predicates.equalTo('contact_id', contactId).orderByDesc('event_date').orderByDesc('created_at');
+      resultSet = await store.query(predicates);
+      const list: GiftRecord[] = [];
       while (resultSet.goToNextRow()) {
         list.push(this.readRow(resultSet));
       }
+      return list;
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.error('GiftRecordDao', `queryByContactId failed: code=${err.code}, msg=${err.message}`);
+      throw new Error(`查询亲友往来失败: ${err.message}`);
     } finally {
-      resultSet.close();
+      this.closeResultSet(resultSet);
     }
-    return list;
   }
 
   async upsert(record: GiftRecord): Promise<void> {
-    const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
-    const existing: GiftRecord | null = await this.queryById(record.id);
-    const bucket: relationalStore.ValuesBucket = this.toValuesBucket(record);
-    if (existing !== null) {
-      const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
-      predicates.equalTo('id', record.id);
-      await store.update(bucket, predicates);
-    } else {
-      await store.insert(AppConstants.TABLE_RECORDS, bucket);
+    try {
+      const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      const existing: GiftRecord | null = await this.queryById(record.id);
+      const bucket: relationalStore.ValuesBucket = this.toValuesBucket(record);
+      if (existing !== null) {
+        const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
+        predicates.equalTo('id', record.id);
+        await store.update(bucket, predicates);
+      } else {
+        await store.insert(AppConstants.TABLE_RECORDS, bucket);
+      }
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.error('GiftRecordDao', `upsert failed: code=${err.code}, msg=${err.message}`);
+      throw new Error(`保存礼金记录失败: ${err.message}`);
     }
   }
 
   async updateRepayStatus(id: string, status: RepayStatus): Promise<void> {
-    const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
-    const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
-    predicates.equalTo('id', id);
-    const bucket: relationalStore.ValuesBucket = {
-      repay_status: status,
-      updated_at: Date.now()
-    };
-    await store.update(bucket, predicates);
+    try {
+      const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
+      predicates.equalTo('id', id);
+      const bucket: relationalStore.ValuesBucket = {
+        repay_status: status,
+        updated_at: Date.now()
+      };
+      await store.update(bucket, predicates);
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.error('GiftRecordDao', `updateRepayStatus failed: code=${err.code}, msg=${err.message}`);
+      throw new Error(`更新还礼状态失败: ${err.message}`);
+    }
   }
 
   async syncContactMeta(contactId: string, contactName: string, relationGroup: string): Promise<void> {
-    const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
-    const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
-    predicates.equalTo('contact_id', contactId);
-    const bucket: relationalStore.ValuesBucket = {
-      contact_name: contactName,
-      relation_group: relationGroup,
-      updated_at: Date.now()
-    };
-    await store.update(bucket, predicates);
+    try {
+      const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
+      predicates.equalTo('contact_id', contactId);
+      const bucket: relationalStore.ValuesBucket = {
+        contact_name: contactName,
+        relation_group: relationGroup,
+        updated_at: Date.now()
+      };
+      await store.update(bucket, predicates);
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.error('GiftRecordDao', `syncContactMeta failed: code=${err.code}, msg=${err.message}`);
+      throw new Error(`同步亲友记录信息失败: ${err.message}`);
+    }
   }
 
   async detachBook(bookId: string): Promise<void> {
-    const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
-    const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
-    predicates.equalTo('book_id', bookId);
-    const bucket: relationalStore.ValuesBucket = {
-      book_id: '',
-      updated_at: Date.now()
-    };
-    await store.update(bucket, predicates);
+    try {
+      const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
+      predicates.equalTo('book_id', bookId);
+      const bucket: relationalStore.ValuesBucket = {
+        book_id: '',
+        updated_at: Date.now()
+      };
+      await store.update(bucket, predicates);
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.error('GiftRecordDao', `detachBook failed: code=${err.code}, msg=${err.message}`);
+      throw new Error(`解除礼簿关联失败: ${err.message}`);
+    }
   }
 
   async deleteById(id: string): Promise<void> {
-    const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
-    const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
-    predicates.equalTo('id', id);
-    await store.delete(predicates);
+    try {
+      const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
+      predicates.equalTo('id', id);
+      await store.delete(predicates);
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.error('GiftRecordDao', `deleteById failed: code=${err.code}, msg=${err.message}`);
+      throw new Error(`删除礼金记录失败: ${err.message}`);
+    }
   }
 
   async clearAll(): Promise<void> {
-    const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
-    const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
-    await store.delete(predicates);
+    try {
+      const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
+      await store.delete(predicates);
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.error('GiftRecordDao', `clearAll failed: code=${err.code}, msg=${err.message}`);
+      throw new Error(`清空礼金记录失败: ${err.message}`);
+    }
+  }
+
+  private closeResultSet(resultSet: relationalStore.ResultSet | null): void {
+    if (resultSet !== null) {
+      try {
+        resultSet.close();
+      } catch (_closeErr) {
+        Logger.warn('GiftRecordDao', 'Failed to close ResultSet');
+      }
+    }
   }
 
   private toValuesBucket(record: GiftRecord): relationalStore.ValuesBucket {
@@ -148,29 +216,35 @@ export class GiftRecordDao {
   }
 
   private readRow(rs: relationalStore.ResultSet): GiftRecord {
-    const record: GiftRecord = new GiftRecord();
-    record.id = rs.getString(rs.getColumnIndex('id'));
-    const dirRaw: string = rs.getString(rs.getColumnIndex('direction'));
-    record.direction = dirRaw === GiftDirection.RECEIVE ? GiftDirection.RECEIVE : GiftDirection.GIVE;
-    record.bookId = rs.getString(rs.getColumnIndex('book_id'));
-    record.contactId = rs.getString(rs.getColumnIndex('contact_id'));
-    record.contactName = rs.getString(rs.getColumnIndex('contact_name'));
-    record.relationGroup = rs.getString(rs.getColumnIndex('relation_group'));
-    record.category = rs.getString(rs.getColumnIndex('category'));
-    record.amount = rs.getDouble(rs.getColumnIndex('amount'));
-    record.eventDate = rs.getString(rs.getColumnIndex('event_date'));
-    record.lunarDate = rs.getString(rs.getColumnIndex('lunar_date'));
-    const repayRaw: string = rs.getString(rs.getColumnIndex('repay_status'));
-    if (repayRaw === RepayStatus.PENDING) {
-      record.repayStatus = RepayStatus.PENDING;
-    } else if (repayRaw === RepayStatus.REPAID) {
-      record.repayStatus = RepayStatus.REPAID;
-    } else {
-      record.repayStatus = RepayStatus.NONE;
+    try {
+      const record: GiftRecord = new GiftRecord();
+      record.id = rs.getString(rs.getColumnIndex('id'));
+      const dirRaw: string = rs.getString(rs.getColumnIndex('direction'));
+      record.direction = dirRaw === GiftDirection.RECEIVE ? GiftDirection.RECEIVE : GiftDirection.GIVE;
+      record.bookId = rs.getString(rs.getColumnIndex('book_id'));
+      record.contactId = rs.getString(rs.getColumnIndex('contact_id'));
+      record.contactName = rs.getString(rs.getColumnIndex('contact_name'));
+      record.relationGroup = rs.getString(rs.getColumnIndex('relation_group'));
+      record.category = rs.getString(rs.getColumnIndex('category'));
+      record.amount = rs.getDouble(rs.getColumnIndex('amount'));
+      record.eventDate = rs.getString(rs.getColumnIndex('event_date'));
+      record.lunarDate = rs.getString(rs.getColumnIndex('lunar_date'));
+      const repayRaw: string = rs.getString(rs.getColumnIndex('repay_status'));
+      if (repayRaw === RepayStatus.PENDING) {
+        record.repayStatus = RepayStatus.PENDING;
+      } else if (repayRaw === RepayStatus.REPAID) {
+        record.repayStatus = RepayStatus.REPAID;
+      } else {
+        record.repayStatus = RepayStatus.NONE;
+      }
+      record.note = rs.getString(rs.getColumnIndex('note'));
+      record.createdAt = rs.getLong(rs.getColumnIndex('created_at'));
+      record.updatedAt = rs.getLong(rs.getColumnIndex('updated_at'));
+      return record;
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.error('GiftRecordDao', `readRow failed: code=${err.code}, msg=${err.message}`);
+      throw new Error(`读取礼金记录失败: ${err.message}`);
     }
-    record.note = rs.getString(rs.getColumnIndex('note'));
-    record.createdAt = rs.getLong(rs.getColumnIndex('created_at'));
-    record.updatedAt = rs.getLong(rs.getColumnIndex('updated_at'));
-    return record;
   }
 }

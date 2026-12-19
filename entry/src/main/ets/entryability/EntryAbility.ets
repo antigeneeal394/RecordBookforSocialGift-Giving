@@ -75,33 +75,56 @@ export default class EntryAbility extends UIAbility {
   private extractWidgetRoute(want: Want): void {
     if (want.parameters !== undefined) {
       const params: Record<string, Object> = want.parameters as Record<string, Object>;
-      const target: Object | undefined = params['targetPage'];
-      if (typeof target === 'string' && target.length > 0) {
-        this.pendingWidgetRoute = target;
+      const directTarget: Object | undefined = params['targetPage'];
+      if (typeof directTarget === 'string' && directTarget.length > 0) {
+        this.pendingWidgetRoute = directTarget;
+        return;
+      }
+      const nestedRaw: Object | undefined = params['params'];
+      if (typeof nestedRaw === 'string' && nestedRaw.length > 0) {
+        try {
+          const parsed: Object | null = JSON.parse(nestedRaw) as Object | null;
+          if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            const nestedObj: Record<string, Object | null> = parsed as Record<string, Object | null>;
+            const nestedTarget: Object | null | undefined = nestedObj['targetPage'];
+            if (typeof nestedTarget === 'string' && nestedTarget.length > 0) {
+              this.pendingWidgetRoute = nestedTarget;
+            }
+          }
+        } catch (_parseErr) {
+          Logger.warn('EntryAbility', 'Failed to parse widget router params JSON');
+        }
       }
     }
   }
 
   private loadMainPage(windowStage: window.WindowStage): void {
-    windowStage.loadContent('pages/Index', (err: BusinessError) => {
-      if (err.code) {
-        Logger.error('EntryAbility', `loadContent failed: code=${err.code}, msg=${err.message}`);
-        return;
-      }
-      try {
-        const mainWindow: window.Window = windowStage.getMainWindowSync();
-        const barProps: window.SystemBarProperties = {
-          statusBarColor: '#F8F4EC',
-          statusBarContentColor: '#231A17',
-          navigationBarColor: '#FFFFFF',
-          navigationBarContentColor: '#231A17'
-        };
-        mainWindow.setWindowSystemBarProperties(barProps);
-      } catch (barErr) {
-        const bErr: BusinessError = barErr as BusinessError;
-        Logger.warn('EntryAbility', `setWindowSystemBarProperties ignored: code=${bErr.code}`);
-      }
-      Logger.info('EntryAbility', 'Loaded pages/Index successfully');
-    });
+    try {
+      windowStage.loadContent('pages/Index', (err: BusinessError) => {
+        if (err.code) {
+          Logger.error('EntryAbility', `loadContent failed: code=${err.code}, msg=${err.message}`);
+          return;
+        }
+        try {
+          const mainWindow: window.Window = windowStage.getMainWindowSync();
+          const barProps: window.SystemBarProperties = {
+            statusBarColor: '#F8F4EC',
+            statusBarContentColor: '#231A17',
+            navigationBarColor: '#FFFFFF',
+            navigationBarContentColor: '#231A17'
+          };
+          mainWindow.setWindowSystemBarProperties(barProps).catch((barReject: BusinessError) => {
+            Logger.warn('EntryAbility', `setWindowSystemBarProperties rejected: code=${barReject.code}`);
+          });
+        } catch (barErr) {
+          const bErr: BusinessError = barErr as BusinessError;
+          Logger.warn('EntryAbility', `setWindowSystemBarProperties ignored: code=${bErr.code}`);
+        }
+        Logger.info('EntryAbility', 'Loaded pages/Index successfully');
+      });
+    } catch (loadErr) {
+      const lErr: BusinessError = loadErr as BusinessError;
+      Logger.error('EntryAbility', `loadContent threw: code=${lErr.code}, msg=${lErr.message}`);
+    }
   }
 }

@@ -148,7 +148,7 @@ export namespace window {
     navigationBarContentColor?: string;
   }
   export interface Window {
-    setWindowSystemBarProperties(props: SystemBarProperties): void;
+    setWindowSystemBarProperties(props: SystemBarProperties): Promise<void>;
   }
   export interface WindowStage {
     loadContent(page: string, cb: (err: BusinessError) => void): void;
@@ -757,11 +757,33 @@ async function main(): Promise<void> {
     assert.equal((await privacy.getFormIds()).includes('form_2x4'), false);
   });
 
-  await test('生命周期 - EntryAbility 卡片深链路由与后台自动落锁/Picker防误锁', async () => {
+  await test('生命周期 - EntryAbility 卡片深链路由（含 postCardAction JSON params）、窗口加载与防误锁', async () => {
     const ability = new EntryAbility();
     ability.onCreate({ parameters: { targetPage: 'quick_give' } }, { launchReason: 1 });
     ability.onNewWant({ parameters: { targetPage: 'calendar' } }, { launchReason: 1 });
     assert.equal(AppStorage.get<string>(APP_STORAGE_WIDGET_ROUTE), 'calendar');
+
+    // 验证真实 HarmonyOS postCardAction router 事件传入的 JSON 字符串 params 解析
+    ability.onNewWant({ parameters: { params: '{"targetPage":"quick_receive"}' } }, { launchReason: 1 });
+    assert.equal(AppStorage.get<string>(APP_STORAGE_WIDGET_ROUTE), 'quick_receive');
+
+    // 验证 onWindowStageCreate 加载首页并设置系统栏（Promise 返回安全捕获）
+    mockHarness.loadedPages.length = 0;
+    mockHarness.statusBarProps = null;
+    ability.onWindowStageCreate({
+      loadContent: (page: string, cb: (err: any) => void) => {
+        mockHarness.loadedPages.push(page);
+        cb({ code: 0, message: '' });
+      },
+      getMainWindowSync: () => ({
+        setWindowSystemBarProperties: async (props: any) => {
+          mockHarness.statusBarProps = props;
+        }
+      })
+    });
+    await new Promise((r) => setTimeout(r, 40));
+    assert.deepEqual(mockHarness.loadedPages, ['pages/Index']);
+    assert.equal(mockHarness.statusBarProps?.statusBarColor, '#F8F4EC');
 
     // 已启用 PIN 锁，进入后台应自动落锁
     AppStorage.setOrCreate(APP_STORAGE_APP_LOCKED, false);

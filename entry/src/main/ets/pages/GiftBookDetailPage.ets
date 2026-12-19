@@ -1,5 +1,4 @@
 import { common } from '@kit.AbilityKit';
-import { promptAction, router } from '@kit.ArkUI';
 import { AppConstants, GiftDirection } from '../constants/AppConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
@@ -16,6 +15,7 @@ import {
 import { BackupService } from '../service/BackupService';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
 import { FormatUtil } from '../utils/FormatUtil';
+import { UiHelper } from '../utils/UiHelper';
 
 /**
  * 单个收礼礼簿详情页（礼簿横幅汇总、宾客搜索、快捷录礼、导出本簿 CSV、删除礼簿）
@@ -37,7 +37,7 @@ struct GiftBookDetailPage {
   private allBookRecordsCache: GiftRecord[] = [];
 
   aboutToAppear(): void {
-    const rawParams: Object | undefined = router.getParams();
+    const rawParams: Object | undefined | null = UiHelper.getParams();
     if (rawParams !== undefined && rawParams !== null) {
       const params: BookDetailParams = rawParams as BookDetailParams;
       this.bookId = params.bookId;
@@ -84,7 +84,7 @@ struct GiftBookDetailPage {
       presetCategory: this.book.category,
       presetEventDate: this.book.eventDate
     };
-    router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+    UiHelper.pushUrl('pages/RecordEditorPage', params);
   }
 
   private exportBookCsv(): void {
@@ -93,11 +93,11 @@ struct GiftBookDetailPage {
     BackupService.exportCsvRecords(context, this.allBookRecordsCache, [this.book], this.book.title)
       .then((uri: string) => {
         if (uri.length > 0) {
-          promptAction.showToast({ message: `已导出「${this.book.title}」完整 CSV 礼单` });
+          UiHelper.showToast(`已导出「${this.book.title}」完整 CSV 礼单`);
         }
       })
       .catch((err: Error) => {
-        promptAction.showToast({ message: err.message });
+        UiHelper.showToast(err.message);
       });
   }
 
@@ -112,8 +112,8 @@ struct GiftBookDetailPage {
         fontColor: ThemeColors.VERMILION,
         action: () => {
           AppStateService.getInstance().deleteBook(this.book.id).then(() => {
-            promptAction.showToast({ message: '礼簿已删除' });
-            router.back();
+            UiHelper.showToast('礼簿已删除');
+            UiHelper.back();
           });
         }
       }
@@ -131,7 +131,7 @@ struct GiftBookDetailPage {
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
           .onClick(() => {
-            router.back();
+            UiHelper.back();
           })
 
         Text('礼簿详情')
@@ -309,7 +309,7 @@ struct GiftBookDetailPage {
                   record: rec,
                   onRowClick: (item: GiftRecord): void => {
                     const params: RecordEditorParams = { recordId: item.id };
-                    router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+                    UiHelper.pushUrl('pages/RecordEditorPage', params);
                   },
                   onToggleRepay: (item: GiftRecord): void => {
                     AppStateService.getInstance().toggleRepayStatus(item.id);

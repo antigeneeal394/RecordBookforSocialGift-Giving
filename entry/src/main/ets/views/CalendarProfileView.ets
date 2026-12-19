@@ -1,4 +1,3 @@
-import { promptAction, router } from '@kit.ArkUI';
 import { AppConstants, CategoryOption, GiftDirection, ReminderStatus, RepayStatus } from '../constants/AppConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
@@ -15,6 +14,7 @@ import {
 import { APP_STORAGE_APP_LOCK_ENABLED } from '../service/PrivacyService';
 import { DateUtil, LunarInfo } from '../utils/DateUtil';
 import { FormatUtil } from '../utils/FormatUtil';
+import { UiHelper } from '../utils/UiHelper';
 
 /**
  * Tab 4：人情提醒、喜事待办日历、待还礼清单与隐私/备份中心
@@ -65,24 +65,21 @@ export struct CalendarProfileView {
 
   private openReminderEditor(reminderId?: string): void {
     const params: ReminderEditorParams = { reminderId: reminderId };
-    router.pushUrl({
-      url: 'pages/ReminderEditorPage',
-      params: params
-    });
+    UiHelper.pushUrl('pages/ReminderEditorPage', params);
   }
 
   private handleConvertToRecord(item: ReminderEvent): void {
     AppStateService.getInstance().convertReminderToRecord(item.id).then((saved: GiftRecord | null) => {
       if (saved !== null) {
         const amtText: string = FormatUtil.formatAmount(saved.amount, this.amountMasked);
-        promptAction.showToast({ message: `已转为随礼记录（${amtText}）并标记完成` });
+        UiHelper.showToast(`已转为随礼记录（${amtText}）并标记完成`);
       }
     });
   }
 
   private handleMarkDone(item: ReminderEvent): void {
     AppStateService.getInstance().markReminderDone(item.id).then(() => {
-      promptAction.showToast({ message: '已标记为完成' });
+      UiHelper.showToast('已标记为完成');
     });
   }
 
@@ -95,12 +92,12 @@ export struct CalendarProfileView {
       presetCategory: rec.category,
       presetAmount: rec.amount
     };
-    router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+    UiHelper.pushUrl('pages/RecordEditorPage', params);
   }
 
   private handleMarkRepaid(rec: GiftRecord): void {
     AppStateService.getInstance().toggleRepayStatus(rec.id).then(() => {
-      promptAction.showToast({ message: `已将「${rec.contactName}」标记为已还礼` });
+      UiHelper.showToast(`已将「${rec.contactName}」标记为已还礼`);
     });
   }
 
@@ -420,7 +417,7 @@ export struct CalendarProfileView {
                     .alignItems(HorizontalAlign.Start)
                     .onClick(() => {
                       const params: RecordEditorParams = { recordId: rec.id };
-                      router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+                      UiHelper.pushUrl('pages/RecordEditorPage', params);
                     })
 
                     Button('已还')
@@ -506,7 +503,7 @@ export struct CalendarProfileView {
             .width('100%')
             .padding({ top: 12, bottom: 12 })
             .onClick(() => {
-              router.pushUrl({ url: 'pages/BackupPrivacyPage' });
+              UiHelper.pushUrl('pages/BackupPrivacyPage');
             })
 
             Divider().color(ThemeColors.DIVIDER)
@@ -533,7 +530,7 @@ export struct CalendarProfileView {
             .padding({ top: 12, bottom: 12 })
             .onClick(() => {
               const params: GiftBookListParams = { autoCreate: false };
-              router.pushUrl({ url: 'pages/GiftBookListPage', params: params });
+              UiHelper.pushUrl('pages/GiftBookListPage', params);
             })
           }
           .width('100%')

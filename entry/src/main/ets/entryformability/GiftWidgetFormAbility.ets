@@ -77,8 +77,8 @@ export default class GiftWidgetFormAbility extends FormExtensionAbility {
 
   onRemoveForm(formId: string): void {
     Logger.info('GiftWidgetFormAbility', `onRemoveForm formId=${formId}`);
-    PrivacyService.getInstance().init(this.context).then(() => {
-      PrivacyService.getInstance().removeFormId(formId);
+    PrivacyService.getInstance().init(this.context).then((): Promise<void> => {
+      return PrivacyService.getInstance().removeFormId(formId);
     }).catch((err: Error) => {
       Logger.warn('GiftWidgetFormAbility', `removeFormId failed: ${err.message}`);
     });
@@ -123,7 +123,8 @@ export default class GiftWidgetFormAbility extends FormExtensionAbility {
     payload.isWide = resolvedWide;
 
     try {
-      await formProvider.updateForm(formId, formBindingData.createFormBindingData(payload));
+      const formData: formBindingData.FormBindingData = formBindingData.createFormBindingData(payload);
+      await formProvider.updateForm(formId, formData);
     } catch (e) {
       const err: BusinessError = e as BusinessError;
       Logger.warn('GiftWidgetFormAbility', `updateForm failed: code=${err.code}, msg=${err.message}`);

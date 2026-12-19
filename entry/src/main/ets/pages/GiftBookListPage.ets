@@ -1,4 +1,3 @@
-import { promptAction, router } from '@kit.ArkUI';
 import { AppConstants, BookCoverOption, CategoryOption } from '../constants/AppConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
@@ -13,6 +12,7 @@ import {
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
 import { DateParts, DateUtil } from '../utils/DateUtil';
 import { FormatUtil } from '../utils/FormatUtil';
+import { UiHelper } from '../utils/UiHelper';
 
 /**
  * 全部收礼礼簿管理页（支持新建/编辑礼簿、封面色系选择、农历日期换算）
@@ -45,7 +45,7 @@ struct GiftBookListPage {
 
   aboutToAppear(): void {
     this.refreshData();
-    const rawParams: Object | undefined = router.getParams();
+    const rawParams: Object | undefined | null = UiHelper.getParams();
     if (rawParams !== undefined && rawParams !== null) {
       const params: GiftBookListParams = rawParams as GiftBookListParams;
       if (params.autoCreate === true) {
@@ -98,7 +98,7 @@ struct GiftBookListPage {
   private handleSaveBook(): void {
     const cleanTitle: string = this.formTitle.trim();
     if (cleanTitle.length === 0) {
-      promptAction.showToast({ message: '请输入礼簿名称，如“宝宝满月酒礼簿”' });
+      UiHelper.showToast('请输入礼簿名称，如“宝宝满月酒礼簿”');
       return;
     }
     const book: GiftBook = new GiftBook();
@@ -112,7 +112,7 @@ struct GiftBookListPage {
 
     AppStateService.getInstance().saveBook(book).then(() => {
       this.showFormPanel = false;
-      promptAction.showToast({ message: this.editingBookId.length > 0 ? '礼簿已更新' : '新礼簿创建成功' });
+      UiHelper.showToast(this.editingBookId.length > 0 ? '礼簿已更新' : '新礼簿创建成功');
     });
   }
 
@@ -126,7 +126,7 @@ struct GiftBookListPage {
 
   private openBookDetail(bookId: string): void {
     const params: BookDetailParams = { bookId: bookId };
-    router.pushUrl({ url: 'pages/GiftBookDetailPage', params: params });
+    UiHelper.pushUrl('pages/GiftBookDetailPage', params);
   }
 
   build() {
@@ -140,7 +140,7 @@ struct GiftBookListPage {
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
           .onClick(() => {
-            router.back();
+            UiHelper.back();
           })
 
         Text('我的收礼礼簿')

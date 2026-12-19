@@ -206,18 +206,21 @@ check(`扫描全部 ${allEtsFiles.length} 个 .ets 文件的相对导入与大�
   }
 });
 
-check('全部 router.pushUrl 页面均已在 main_pages.json 注册', () => {
-  const routerRegex = /url:\s*['"](pages\/[^'"]+)['"]/g;
+check('全部页面路由跳转（UiHelper.pushUrl / router.pushUrl）均已在 main_pages.json 注册', () => {
+  const routerRegex = /(?:url:\s*|UiHelper\.pushUrl\(\s*)['"](pages\/[^'"]+)['"]/g;
+  let routeCount = 0;
   for (const file of allEtsFiles) {
     const content = fs.readFileSync(file, 'utf8');
     let m;
     while ((m = routerRegex.exec(content)) !== null) {
+      routeCount++;
       assert.ok(
         mainPagesSet.has(m[1]),
         `页面未在 main_pages.json 中注册: ${m[1]} (引用于 ${path.relative(ROOT, file)})`
       );
     }
   }
+  assert.ok(routeCount >= 10, `预期至少扫描到 10 处页面路由跳转，实际 ${routeCount}`);
 });
 
 check('ArkTS 严格模式语法规则静态审计（禁 any/unknown/var/delete/解构/对象展开/catch 显式类型/@ts-ignore）', () => {
@@ -251,11 +254,50 @@ check('ArkTS 严格模式语法规则静态审计（禁 any/unknown/var/delete/�
   assert.equal(violations.length, 0, `存在 ArkTS 严格模式违规:\n${violations.join('\n')}`);
 });
 
-check('GiftWidgetCard.ets 遵循 ArkTS 服务卡片隔离约束（无外部业务模块导入）', () => {
+check('GiftWidgetCard.ets 遵循 ArkTS 服务卡片隔离约束（无外部模块导入、强类型 postCardAction 参数）', () => {
   const cardPath = path.join(ETS_ROOT, 'widget/pages/GiftWidgetCard.ets');
   const content = fs.readFileSync(cardPath, 'utf8');
   assert.ok(!/^\s*import\s+/m.test(content), 'GiftWidgetCard.ets 不应导入外部模块，确保桌面卡片沙箱安全');
   assert.ok(content.includes('postCardAction'), 'GiftWidgetCard.ets 应支持 postCardAction 交互');
+  assert.ok(
+    !/postCardAction\s*\(\s*this\s*,\s*\{/.test(content),
+    'postCardAction 不应直接传入无类型对象字面量（会触发 arkts-no-untyped-obj-literals）'
+  );
+});
+
+check('全部 @Entry 组件 build() 仅包含单一根容器（禁止顶层 if/ForEach）', () => {
+  const allowedRoots = new Set(['Column', 'Row', 'Stack', 'Flex', 'RelativeContainer', 'Navigation', 'Scroll', 'List']);
+  const badEntries = [];
+  for (const file of allEtsFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    if (!/@Entry\b/.test(content)) continue;
+    const buildMatch = /\bbuild\s*\(\s*\)\s*\{\s*(?:\/\/[^\n]*\n\s*|\/\*[\s\S]*?\*\/\s*)*([A-Za-z_]\w*)/.exec(content);
+    if (!buildMatch || !allowedRoots.has(buildMatch[1])) {
+      badEntries.push(`${path.relative(ROOT, file)} -> 顶层节点为 ${buildMatch ? buildMatch[1] : '<未识别>'}`);
+    }
+  }
+  assert.equal(badEntries.length, 0, `@Entry 组件 build() 根节点必须为单一容器:\n${badEntries.join('\n')}`);
+});
+
+check('ArkTS 严格空值校验与异常安全审计（无 TS2367 冗余判空、页面路由与提示统一经 UiHelper 捕获异常）', () => {
+  const issues = [];
+  for (const file of allEtsFiles) {
+    const rel = path.relative(ROOT, file);
+    const content = fs.readFileSync(file, 'utf8');
+    // Check for Object | undefined compared with null (TS2367 under strictNullChecks)
+    if (/const\s+(\w+)\s*:\s*Object\s*\|\s*undefined\s*=[\s\S]{0,160}\1\s*[!=]==\s*null/.test(content)) {
+      issues.push(`${rel}: 存在 Object | undefined 与 null 直接比较（可能触发 strictNullChecks TS2367）`);
+    }
+    // Check for non-nullable Object parameter compared with null
+    if (/\(\s*(\w+)\s*:\s*Object\s*\)[\s\S]{0,160}\1\s*[!=]==\s*null/.test(content)) {
+      issues.push(`${rel}: 存在非空 Object 参数与 null 比较（应声明为 Object | null）`);
+    }
+    // Check that UI pages/views route via UiHelper rather than raw router/promptAction calls
+    if (!rel.endsWith('UiHelper.ets') && /\b(?:router|promptAction)\./.test(content)) {
+      issues.push(`${rel}: 直接调用 router/promptAction，应通过 UiHelper 统一捕获 @throws 异常`);
+    }
+  }
+  assert.equal(issues.length, 0, `发现编译安全/异常处理隐患:\n${issues.join('\n')}`);
 });
 
 check('全部 .ets 文件无未使用的命名导入（CodeLinter 零告警）', () => {

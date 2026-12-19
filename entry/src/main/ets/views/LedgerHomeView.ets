@@ -1,4 +1,3 @@
-import { promptAction, router } from '@kit.ArkUI';
 import { AppConstants, BookCoverOption, GiftDirection, RepayStatus } from '../constants/AppConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
@@ -16,6 +15,7 @@ import {
 } from '../service/AppStateService';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
 import { DateUtil } from '../utils/DateUtil';
+import { UiHelper } from '../utils/UiHelper';
 
 /**
  * Tab 1：礼簿首页（朱砂总览卡 + 我的礼簿横滑 + 往来筛选流水）
@@ -65,34 +65,23 @@ export struct LedgerHomeView {
   }
 
   private openRecordEditor(params: RecordEditorParams): void {
-    router.pushUrl({
-      url: 'pages/RecordEditorPage',
-      params: params
-    });
+    UiHelper.pushUrl('pages/RecordEditorPage', params);
   }
 
   private openBookDetail(bookId: string): void {
     const params: BookDetailParams = { bookId: bookId };
-    router.pushUrl({
-      url: 'pages/GiftBookDetailPage',
-      params: params
-    });
+    UiHelper.pushUrl('pages/GiftBookDetailPage', params);
   }
 
   private openBookList(autoCreate: boolean): void {
     const params: GiftBookListParams = { autoCreate: autoCreate };
-    router.pushUrl({
-      url: 'pages/GiftBookListPage',
-      params: params
-    });
+    UiHelper.pushUrl('pages/GiftBookListPage', params);
   }
 
   private toggleMask(): void {
     const nextMasked: boolean = !this.amountMasked;
     AppStateService.getInstance().setAmountMasked(nextMasked).then(() => {
-      promptAction.showToast({
-        message: nextMasked ? '已开启金额隐私脱敏' : '已恢复显示具体金额'
-      });
+      UiHelper.showToast(nextMasked ? '已开启金额隐私脱敏' : '已恢复显示具体金额');
     });
   }
 
@@ -106,7 +95,7 @@ export struct LedgerHomeView {
       } else {
         msg = '已清除还礼标记';
       }
-      promptAction.showToast({ message: msg });
+      UiHelper.showToast(msg);
     });
   }
 
@@ -294,7 +283,7 @@ export struct LedgerHomeView {
             .padding({ left: 10, right: 10, top: 7, bottom: 7 })
             .borderRadius(14)
             .onClick(() => {
-              router.pushUrl({ url: 'pages/BackupPrivacyPage' });
+              UiHelper.pushUrl('pages/BackupPrivacyPage');
             })
         }
       }

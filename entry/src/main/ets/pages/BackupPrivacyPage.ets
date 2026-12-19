@@ -1,5 +1,4 @@
 import { common } from '@kit.AbilityKit';
-import { promptAction, router } from '@kit.ArkUI';
 import { ThemeColors } from '../constants/ThemeConstants';
 import { BackupImportSummary, BackupPayload, PrivacySettings } from '../model/SettingsModel';
 import {
@@ -9,6 +8,7 @@ import {
 } from '../service/AppStateService';
 import { BackupService } from '../service/BackupService';
 import { BiometricAuthOutcome, PrivacyService } from '../service/PrivacyService';
+import { UiHelper } from '../utils/UiHelper';
 
 /**
  * 数据备份与隐私保护中心（JSON 全量备份/恢复、CSV 表格导出/导入、4位 PIN 锁、系统生物识别、金额脱敏）
@@ -68,23 +68,23 @@ struct BackupPrivacyPage {
       this.showPinSetup = true;
       this.newPin = '';
       this.confirmPin = '';
-      promptAction.showToast({ message: '请先设置 4 位数字隐私密码' });
+      UiHelper.showToast('请先设置 4 位数字隐私密码');
       return;
     }
     PrivacyService.getInstance().setAppLockEnabled(nextOn).then(() => {
       this.refreshState();
-      promptAction.showToast({ message: nextOn ? '已开启应用隐私锁' : '已关闭应用隐私锁' });
+      UiHelper.showToast(nextOn ? '已开启应用隐私锁' : '已关闭应用隐私锁');
     });
   }
 
   private handleSavePin(): void {
     const pinRegex: RegExp = /^\d{4}$/;
     if (!pinRegex.test(this.newPin)) {
-      promptAction.showToast({ message: '请输入 4 位纯数字密码' });
+      UiHelper.showToast('请输入 4 位纯数字密码');
       return;
     }
     if (this.newPin !== this.confirmPin) {
-      promptAction.showToast({ message: '两次输入的密码不一致' });
+      UiHelper.showToast('两次输入的密码不一致');
       return;
     }
     PrivacyService.getInstance().setPinCode(this.newPin).then(() => {
@@ -92,7 +92,7 @@ struct BackupPrivacyPage {
       this.newPin = '';
       this.confirmPin = '';
       this.refreshState();
-      promptAction.showToast({ message: '4 位隐私密码设置成功，隐私锁已开启' });
+      UiHelper.showToast('4 位隐私密码设置成功，隐私锁已开启');
     });
   }
 
@@ -106,7 +106,7 @@ struct BackupPrivacyPage {
         Promise.resolve().then(() => {
           this.biometricEnabled = false;
         });
-        promptAction.showToast({ message: '请先设置并开启 4 位隐私密码' });
+        UiHelper.showToast('请先设置并开启 4 位隐私密码');
         return;
       }
       this.biometricEnabled = true;
@@ -115,17 +115,17 @@ struct BackupPrivacyPage {
           if (outcome.success) {
             PrivacyService.getInstance().setBiometricEnabled(true).then(() => {
               this.refreshState();
-              promptAction.showToast({ message: '已启用系统生物识别解锁' });
+              UiHelper.showToast('已启用系统生物识别解锁');
             });
           } else {
             this.biometricEnabled = false;
-            promptAction.showToast({ message: outcome.message });
+            UiHelper.showToast(outcome.message);
           }
         });
     } else {
       PrivacyService.getInstance().setBiometricEnabled(false).then(() => {
         this.refreshState();
-        promptAction.showToast({ message: '已关闭生物识别解锁' });
+        UiHelper.showToast('已关闭生物识别解锁');
       });
     }
   }
@@ -137,10 +137,10 @@ struct BackupPrivacyPage {
     BackupService.exportJsonBackup(context, payload).then((uri: string) => {
       if (uri.length > 0) {
         this.statusBanner = `JSON 全量备份已导出（${payload.books.length} 个礼簿，${payload.records.length} 笔往来）`;
-        promptAction.showToast({ message: 'JSON 备份导出成功' });
+        UiHelper.showToast('JSON 备份导出成功');
       }
     }).catch((err: Error) => {
-      promptAction.showToast({ message: err.message });
+      UiHelper.showToast(err.message);
     });
   }
 
@@ -155,13 +155,13 @@ struct BackupPrivacyPage {
         .then((summary: BackupImportSummary) => {
           this.statusBanner =
             `已导入：${summary.booksCount} 个礼簿 · ${summary.contactsCount} 位亲友 · ${summary.recordsCount} 笔礼金 · ${summary.remindersCount} 条提醒`;
-          promptAction.showToast({ message: 'JSON 备份恢复完成' });
+          UiHelper.showToast('JSON 备份恢复完成');
         })
         .catch((err: Error) => {
-          promptAction.showToast({ message: `解析失败：${err.message}` });
+          UiHelper.showToast(`解析失败：${err.message}`);
         });
     }).catch((err: Error) => {
-      promptAction.showToast({ message: err.message });
+      UiHelper.showToast(err.message);
     });
   }
 
@@ -172,10 +172,10 @@ struct BackupPrivacyPage {
     BackupService.exportCsvRecords(context, app.getRecords(), app.getBooks()).then((uri: string) => {
       if (uri.length > 0) {
         this.statusBanner = `CSV 礼金明细已导出（共 ${this.recordCount} 笔，UTF-8 BOM 编码可直接用 Excel/WPS 打开）`;
-        promptAction.showToast({ message: 'CSV 表格导出成功' });
+        UiHelper.showToast('CSV 表格导出成功');
       }
     }).catch((err: Error) => {
-      promptAction.showToast({ message: err.message });
+      UiHelper.showToast(err.message);
     });
   }
 
@@ -188,12 +188,12 @@ struct BackupPrivacyPage {
       }
       AppStateService.getInstance().importCsvRecords(rawText).then((summary: BackupImportSummary) => {
         this.statusBanner = `CSV 导入成功：新增 ${summary.recordsCount} 笔记录，跳过 ${summary.skippedCount} 行无效数据`;
-        promptAction.showToast({ message: `成功导入 ${summary.recordsCount} 笔记录` });
+        UiHelper.showToast(`成功导入 ${summary.recordsCount} 笔记录`);
       }).catch((err: Error) => {
-        promptAction.showToast({ message: `导入失败：${err.message}` });
+        UiHelper.showToast(`导入失败：${err.message}`);
       });
     }).catch((err: Error) => {
-      promptAction.showToast({ message: err.message });
+      UiHelper.showToast(err.message);
     });
   }
 
@@ -209,7 +209,7 @@ struct BackupPrivacyPage {
         action: () => {
           AppStateService.getInstance().clearAllDataWithoutSeed().then(() => {
             this.statusBanner = '本地账本数据已清空';
-            promptAction.showToast({ message: '已清空全部本地数据' });
+            UiHelper.showToast('已清空全部本地数据');
           });
         }
       }
@@ -219,7 +219,7 @@ struct BackupPrivacyPage {
   private handleSeedSample(): void {
     AppStateService.getInstance().seedSampleData().then(() => {
       this.statusBanner = '已载入体验示例礼簿与人情往来记录';
-      promptAction.showToast({ message: '示例数据已载入' });
+      UiHelper.showToast('示例数据已载入');
     });
   }
 
@@ -234,7 +234,7 @@ struct BackupPrivacyPage {
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
           .onClick(() => {
-            router.back();
+            UiHelper.back();
           })
 
         Text('隐私保护与数据备份')

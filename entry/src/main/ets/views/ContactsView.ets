@@ -1,4 +1,3 @@
-import { router } from '@kit.ArkUI';
 import { GiftDirection } from '../constants/AppConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
@@ -9,6 +8,7 @@ import { ContactDetailParams, RecordEditorParams } from '../model/RouteParams';
 import { APP_STORAGE_DATA_VERSION, AppStateService } from '../service/AppStateService';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
 import { FormatUtil } from '../utils/FormatUtil';
+import { UiHelper } from '../utils/UiHelper';
 
 /**
  * Tab 2：亲友往来档案（关系分组、双向收/送聚合、净差额与待还标注）
@@ -62,10 +62,7 @@ export struct ContactsView {
 
   private openContactDetail(contactId: string): void {
     const params: ContactDetailParams = { contactId: contactId };
-    router.pushUrl({
-      url: 'pages/ContactDetailPage',
-      params: params
-    });
+    UiHelper.pushUrl('pages/ContactDetailPage', params);
   }
 
   private getAvatarBg(relation: string): string {
@@ -109,7 +106,7 @@ export struct ContactsView {
           .borderRadius(17)
           .onClick(() => {
             const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
-            router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+            UiHelper.pushUrl('pages/RecordEditorPage', params);
           })
       }
       .width('100%')
@@ -170,7 +167,7 @@ export struct ContactsView {
               actionLabel: '去记一笔',
               onAction: (): void => {
                 const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
-                router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+                UiHelper.pushUrl('pages/RecordEditorPage', params);
               }
             })
           } else {

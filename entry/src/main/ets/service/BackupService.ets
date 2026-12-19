@@ -77,7 +77,11 @@ export class BackupService {
       try {
         fs.writeSync(file.fd, content);
       } finally {
-        fs.closeSync(file);
+        try {
+          fs.closeSync(file);
+        } catch (_closeErr) {
+          Logger.warn('BackupService', 'Failed to close exported file handle');
+        }
       }
       Logger.info('BackupService', `Exported file successfully to ${targetUri}`);
       return targetUri;
@@ -89,8 +93,9 @@ export class BackupService {
   }
 
   private static readTextFromUri(uri: string): string {
-    const file: fs.File = fs.openSync(uri, fs.OpenMode.READ_ONLY);
+    let file: fs.File | null = null;
     try {
+      file = fs.openSync(uri, fs.OpenMode.READ_ONLY);
       const stat: fs.Stat = fs.statSync(file.fd);
       const size: number = stat.size;
       if (size <= 0) {
@@ -100,8 +105,18 @@ export class BackupService {
       const readLen: number = fs.readSync(file.fd, buffer);
       const decoder: util.TextDecoder = util.TextDecoder.create('utf-8');
       return decoder.decodeToString(new Uint8Array(buffer, 0, readLen));
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.error('BackupService', `readTextFromUri failed: code=${err.code}, msg=${err.message}`);
+      throw new Error(`读取文件内容失败: ${err.message}`);
     } finally {
-      fs.closeSync(file);
+      if (file !== null) {
+        try {
+          fs.closeSync(file);
+        } catch (_closeErr) {
+          Logger.warn('BackupService', 'Failed to close imported file handle');
+        }
+      }
     }
   }
 }

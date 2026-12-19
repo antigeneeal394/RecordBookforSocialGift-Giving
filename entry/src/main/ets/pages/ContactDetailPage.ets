@@ -1,4 +1,3 @@
-import { promptAction, router } from '@kit.ArkUI';
 import { AppConstants, GiftDirection } from '../constants/AppConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
@@ -9,6 +8,7 @@ import { GiftRecord } from '../model/GiftRecord';
 import { ContactDetailParams, RecordEditorParams } from '../model/RouteParams';
 import { APP_STORAGE_DATA_VERSION, AppStateService } from '../service/AppStateService';
 import { FormatUtil } from '../utils/FormatUtil';
+import { UiHelper } from '../utils/UiHelper';
 
 /**
  * 亲友双向人情往来档案详情页
@@ -34,7 +34,7 @@ struct ContactDetailPage {
   private pageScroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
-    const rawParams: Object | undefined = router.getParams();
+    const rawParams: Object | undefined | null = UiHelper.getParams();
     if (rawParams !== undefined && rawParams !== null) {
       const params: ContactDetailParams = rawParams as ContactDetailParams;
       this.contactId = params.contactId;
@@ -89,7 +89,7 @@ struct ContactDetailPage {
   private saveProfile(): void {
     const nameClean: string = this.editName.trim();
     if (nameClean.length === 0) {
-      promptAction.showToast({ message: '姓名不能为空' });
+      UiHelper.showToast('姓名不能为空');
       return;
     }
     const updated: Contact = this.contact.clone();
@@ -99,7 +99,7 @@ struct ContactDetailPage {
     updated.note = this.editNote.trim();
     AppStateService.getInstance().saveContact(updated).then(() => {
       this.editingProfile = false;
-      promptAction.showToast({ message: '亲友档案已更新' });
+      UiHelper.showToast('亲友档案已更新');
     });
   }
 
@@ -110,7 +110,7 @@ struct ContactDetailPage {
       presetContactName: this.contact.name,
       presetRelationGroup: this.contact.relationGroup
     };
-    router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+    UiHelper.pushUrl('pages/RecordEditorPage', params);
   }
 
   build() {
@@ -124,7 +124,7 @@ struct ContactDetailPage {
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
           .onClick(() => {
-            router.back();
+            UiHelper.back();
           })
 
         Text('亲友往来详情')
@@ -400,7 +400,7 @@ struct ContactDetailPage {
                   record: rec,
                   onRowClick: (item: GiftRecord): void => {
                     const params: RecordEditorParams = { recordId: item.id };
-                    router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+                    UiHelper.pushUrl('pages/RecordEditorPage', params);
                   },
                   onToggleRepay: (item: GiftRecord): void => {
                     AppStateService.getInstance().toggleRepayStatus(item.id);

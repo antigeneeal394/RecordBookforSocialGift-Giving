@@ -1,3 +1,22 @@
+interface WidgetRouterParams {
+  targetPage: string;
+}
+
+interface WidgetRouterAction {
+  action: string;
+  abilityName: string;
+  params: WidgetRouterParams;
+}
+
+interface WidgetMessageParams {
+  action: string;
+}
+
+interface WidgetMessageAction {
+  action: string;
+  params: WidgetMessageParams;
+}
+
 const widgetStorage: LocalStorage = new LocalStorage();
 
 /**
@@ -18,96 +37,283 @@ struct GiftWidgetCard {
   @LocalStorageProp('isWide') isWide: boolean = true;
 
   private openAppPage(targetPage: string): void {
-    postCardAction(this, {
+    const routerParams: WidgetRouterParams = {
+      targetPage: targetPage
+    };
+    const actionPayload: WidgetRouterAction = {
       action: 'router',
       abilityName: 'EntryAbility',
-      params: {
-        targetPage: targetPage
-      }
-    });
+      params: routerParams
+    };
+    postCardAction(this, actionPayload);
   }
 
   private triggerRefresh(): void {
-    postCardAction(this, {
+    const msgParams: WidgetMessageParams = {
+      action: 'refresh'
+    };
+    const actionPayload: WidgetMessageAction = {
       action: 'message',
-      params: {
-        action: 'refresh'
-      }
-    });
+      params: msgParams
+    };
+    postCardAction(this, actionPayload);
   }
 
   build() {
-    if (this.isWide) {
-      // 2×4 新中式双栏服务卡片
-      Row({ space: 10 }) {
-        // 左栏：朱砂礼簿本年收支概览
-        Column({ space: 6 }) {
-          Row({ space: 6 }) {
-            Text('礼')
-              .width(20)
-              .height(20)
-              .textAlign(TextAlign.Center)
-              .fontSize(11)
-              .fontWeight(FontWeight.Bold)
-              .fontColor('#B82925')
-              .backgroundColor('#FCE9C2')
-              .borderRadius(5)
+    Stack() {
+      if (this.isWide) {
+        // 2×4 新中式双栏服务卡片
+        Row({ space: 10 }) {
+          // 左栏：朱砂礼簿本年收支概览
+          Column({ space: 6 }) {
+            Row({ space: 6 }) {
+              Text('礼')
+                .width(20)
+                .height(20)
+                .textAlign(TextAlign.Center)
+                .fontSize(11)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#B82925')
+                .backgroundColor('#FCE9C2')
+                .borderRadius(5)
 
-            Text(this.yearLabel)
-              .fontSize(12)
-              .fontWeight(FontWeight.Bold)
-              .fontColor('#FFF7E6')
-              .maxLines(1)
+              Text(this.yearLabel)
+                .fontSize(12)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#FFF7E6')
+                .maxLines(1)
+            }
+
+            Column({ space: 2 }) {
+              Text('净结余')
+                .fontSize(10)
+                .fontColor('#B8FFFFFF')
+              Text(this.netText)
+                .fontSize(19)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#FCE9C2')
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+            }
+            .alignItems(HorizontalAlign.Start)
+
+            Blank()
+
+            Row({ space: 8 }) {
+              Column({ space: 1 }) {
+                Text('收礼')
+                  .fontSize(10)
+                  .fontColor('#A8FFFFFF')
+                Text(this.receivedText)
+                  .fontSize(12)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor('#FFFFFF')
+                  .maxLines(1)
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+
+              Column({ space: 1 }) {
+                Text('随礼')
+                  .fontSize(10)
+                  .fontColor('#A8FFFFFF')
+                Text(this.givenText)
+                  .fontSize(12)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor('#FFFFFF')
+                  .maxLines(1)
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+            }
+            .width('100%')
           }
+          .layoutWeight(1.05)
+          .height('100%')
+          .padding(12)
+          .borderRadius(14)
+          .linearGradient({
+            angle: 135,
+            colors: [
+              ['#B82925', 0.0],
+              ['#8C1B18', 1.0]
+            ]
+          })
+          .alignItems(HorizontalAlign.Start)
+          .onClick(() => {
+            this.openAppPage('home');
+          })
 
-          Column({ space: 2 }) {
-            Text('净结余')
-              .fontSize(10)
-              .fontColor('#B8FFFFFF')
-            Text(this.netText)
-              .fontSize(19)
-              .fontWeight(FontWeight.Bold)
-              .fontColor('#FCE9C2')
+          // 右栏：近期喜事倒计时 + 一键记账入口（各触控区独立兄弟节点，零嵌套点击冲突）
+          Column({ space: 4 }) {
+            Row() {
+              Text(this.nextEventDaysText)
+                .fontSize(10)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#B82925')
+                .backgroundColor('#FDF0EE')
+                .padding({ left: 6, right: 6, top: 3, bottom: 3 })
+                .borderRadius(6)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .constraintSize({ maxWidth: 92 })
+                .onClick(() => {
+                  this.openAppPage('calendar');
+                })
+
+              Blank()
+
+              Text('刷新')
+                .fontSize(11)
+                .fontColor('#6B5B53')
+                .backgroundColor('#F3ECE0')
+                .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+                .borderRadius(8)
+                .onClick(() => {
+                  this.triggerRefresh();
+                })
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+
+            // 中间喜事详情区域（点击跳转日程 Tab）
+            Column({ space: 3 }) {
+              Text(this.nextEventTitle)
+                .fontSize(13)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#231A17')
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+              Text(this.nextEventDate)
+                .fontSize(11)
+                .fontColor('#6B5B53')
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+              if (this.pendingCount > 0) {
+                Text(`待还人情 ${this.pendingCount} 笔`)
+                  .fontSize(10)
+                  .fontColor('#C87A19')
+                  .maxLines(1)
+              }
+            }
+            .width('100%')
+            .layoutWeight(1)
+            .justifyContent(FlexAlign.Center)
+            .alignItems(HorizontalAlign.Start)
+            .onClick(() => {
+              this.openAppPage('calendar');
+            })
+
+            Row({ space: 6 }) {
+              Text('记随礼')
+                .layoutWeight(1)
+                .height(28)
+                .textAlign(TextAlign.Center)
+                .fontSize(11)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#FFFFFF')
+                .backgroundColor('#276B59')
+                .borderRadius(8)
+                .onClick(() => {
+                  this.openAppPage('quick_give');
+                })
+
+              Text('记收礼')
+                .layoutWeight(1)
+                .height(28)
+                .textAlign(TextAlign.Center)
+                .fontSize(11)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#FFFFFF')
+                .backgroundColor('#B82925')
+                .borderRadius(8)
+                .onClick(() => {
+                  this.openAppPage('quick_receive');
+                })
+            }
+            .width('100%')
+          }
+          .layoutWeight(1)
+          .height('100%')
+          .padding(10)
+          .backgroundColor('#FFFFFF')
+          .borderRadius(14)
+          .border({ width: 1, color: '#EAE1D3' })
+          .alignItems(HorizontalAlign.Start)
+        }
+        .width('100%')
+        .height('100%')
+        .padding(8)
+        .backgroundColor('#F8F4EC')
+      } else {
+        // 2×2 紧凑新中式服务卡片（概览区与快捷记账按钮独立兄弟节点，零嵌套点击冲突）
+        Column({ space: 6 }) {
+          Column({ space: 6 }) {
+            Row() {
+              Text('礼记')
+                .fontSize(12)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#FCE9C2')
+              Blank()
+              Text(this.nextEventDaysText)
+                .fontSize(10)
+                .fontColor('#FFFFFF')
+                .backgroundColor('#33FFFFFF')
+                .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                .borderRadius(6)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .constraintSize({ maxWidth: 88 })
+            }
+            .width('100%')
+
+            Column({ space: 2 }) {
+              Text('本年净结余')
+                .fontSize(10)
+                .fontColor('#B8FFFFFF')
+              Text(this.netText)
+                .fontSize(20)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#FFF7E6')
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+            }
+            .alignItems(HorizontalAlign.Start)
+
+            Text(this.nextEventTitle)
+              .fontSize(11)
+              .fontColor('#E6FFFFFF')
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
+          .width('100%')
+          .layoutWeight(1)
           .alignItems(HorizontalAlign.Start)
+          .onClick(() => {
+            this.openAppPage('home');
+          })
 
-          Blank()
-
-          Row({ space: 8 }) {
-            Column({ space: 1 }) {
-              Text('收礼')
-                .fontSize(10)
-                .fontColor('#A8FFFFFF')
-              Text(this.receivedText)
-                .fontSize(12)
-                .fontWeight(FontWeight.Bold)
-                .fontColor('#FFFFFF')
-                .maxLines(1)
-            }
-            .layoutWeight(1)
-            .alignItems(HorizontalAlign.Start)
-
-            Column({ space: 1 }) {
-              Text('随礼')
-                .fontSize(10)
-                .fontColor('#A8FFFFFF')
-              Text(this.givenText)
-                .fontSize(12)
-                .fontWeight(FontWeight.Bold)
-                .fontColor('#FFFFFF')
-                .maxLines(1)
-            }
-            .layoutWeight(1)
-            .alignItems(HorizontalAlign.Start)
+          Row({ space: 6 }) {
+            Text('+ 记一笔')
+              .layoutWeight(1)
+              .height(28)
+              .textAlign(TextAlign.Center)
+              .fontSize(11)
+              .fontWeight(FontWeight.Bold)
+              .fontColor('#8C1B18')
+              .backgroundColor('#FFF7E8')
+              .borderRadius(8)
+              .onClick(() => {
+                this.openAppPage('quick_give');
+              })
           }
           .width('100%')
         }
-        .layoutWeight(1.05)
+        .width('100%')
         .height('100%')
         .padding(12)
-        .borderRadius(14)
         .linearGradient({
           angle: 135,
           colors: [
@@ -116,188 +322,9 @@ struct GiftWidgetCard {
           ]
         })
         .alignItems(HorizontalAlign.Start)
-        .onClick(() => {
-          this.openAppPage('home');
-        })
-
-        // 右栏：近期喜事倒计时 + 一键记账入口（各触控区独立兄弟节点，零嵌套点击冲突）
-        Column({ space: 4 }) {
-          Row() {
-            Text(this.nextEventDaysText)
-              .fontSize(10)
-              .fontWeight(FontWeight.Bold)
-              .fontColor('#B82925')
-              .backgroundColor('#FDF0EE')
-              .padding({ left: 6, right: 6, top: 3, bottom: 3 })
-              .borderRadius(6)
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .constraintSize({ maxWidth: 92 })
-              .onClick(() => {
-                this.openAppPage('calendar');
-              })
-
-            Blank()
-
-            Text('刷新')
-              .fontSize(11)
-              .fontColor('#6B5B53')
-              .backgroundColor('#F3ECE0')
-              .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-              .borderRadius(8)
-              .onClick(() => {
-                this.triggerRefresh();
-              })
-          }
-          .width('100%')
-          .alignItems(VerticalAlign.Center)
-
-          // 中间喜事详情区域（点击跳转日程 Tab）
-          Column({ space: 3 }) {
-            Text(this.nextEventTitle)
-              .fontSize(13)
-              .fontWeight(FontWeight.Bold)
-              .fontColor('#231A17')
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-
-            Text(this.nextEventDate)
-              .fontSize(11)
-              .fontColor('#6B5B53')
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-
-            if (this.pendingCount > 0) {
-              Text(`待还人情 ${this.pendingCount} 笔`)
-                .fontSize(10)
-                .fontColor('#C87A19')
-                .maxLines(1)
-            }
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .justifyContent(FlexAlign.Center)
-          .alignItems(HorizontalAlign.Start)
-          .onClick(() => {
-            this.openAppPage('calendar');
-          })
-
-          Row({ space: 6 }) {
-            Text('记随礼')
-              .layoutWeight(1)
-              .height(28)
-              .textAlign(TextAlign.Center)
-              .fontSize(11)
-              .fontWeight(FontWeight.Bold)
-              .fontColor('#FFFFFF')
-              .backgroundColor('#276B59')
-              .borderRadius(8)
-              .onClick(() => {
-                this.openAppPage('quick_give');
-              })
-
-            Text('记收礼')
-              .layoutWeight(1)
-              .height(28)
-              .textAlign(TextAlign.Center)
-              .fontSize(11)
-              .fontWeight(FontWeight.Bold)
-              .fontColor('#FFFFFF')
-              .backgroundColor('#B82925')
-              .borderRadius(8)
-              .onClick(() => {
-                this.openAppPage('quick_receive');
-              })
-          }
-          .width('100%')
-        }
-        .layoutWeight(1)
-        .height('100%')
-        .padding(10)
-        .backgroundColor('#FFFFFF')
-        .borderRadius(14)
-        .border({ width: 1, color: '#EAE1D3' })
-        .alignItems(HorizontalAlign.Start)
       }
-      .width('100%')
-      .height('100%')
-      .padding(8)
-      .backgroundColor('#F8F4EC')
-    } else {
-      // 2×2 紧凑新中式服务卡片（概览区与快捷记账按钮独立兄弟节点，零嵌套点击冲突）
-      Column({ space: 6 }) {
-        Column({ space: 6 }) {
-          Row() {
-            Text('礼记')
-              .fontSize(12)
-              .fontWeight(FontWeight.Bold)
-              .fontColor('#FCE9C2')
-            Blank()
-            Text(this.nextEventDaysText)
-              .fontSize(10)
-              .fontColor('#FFFFFF')
-              .backgroundColor('#33FFFFFF')
-              .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-              .borderRadius(6)
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .constraintSize({ maxWidth: 88 })
-          }
-          .width('100%')
-
-          Column({ space: 2 }) {
-            Text('本年净结余')
-              .fontSize(10)
-              .fontColor('#B8FFFFFF')
-            Text(this.netText)
-              .fontSize(20)
-              .fontWeight(FontWeight.Bold)
-              .fontColor('#FFF7E6')
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-          }
-          .alignItems(HorizontalAlign.Start)
-
-          Text(this.nextEventTitle)
-            .fontSize(11)
-            .fontColor('#E6FFFFFF')
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-        }
-        .width('100%')
-        .layoutWeight(1)
-        .alignItems(HorizontalAlign.Start)
-        .onClick(() => {
-          this.openAppPage('home');
-        })
-
-        Row({ space: 6 }) {
-          Text('+ 记一笔')
-            .layoutWeight(1)
-            .height(28)
-            .textAlign(TextAlign.Center)
-            .fontSize(11)
-            .fontWeight(FontWeight.Bold)
-            .fontColor('#8C1B18')
-            .backgroundColor('#FFF7E8')
-            .borderRadius(8)
-            .onClick(() => {
-              this.openAppPage('quick_give');
-            })
-        }
-        .width('100%')
-      }
-      .width('100%')
-      .height('100%')
-      .padding(12)
-      .linearGradient({
-        angle: 135,
-        colors: [
-          ['#B82925', 0.0],
-          ['#8C1B18', 1.0]
-        ]
-      })
-      .alignItems(HorizontalAlign.Start)
     }
+    .width('100%')
+    .height('100%')
   }
 }

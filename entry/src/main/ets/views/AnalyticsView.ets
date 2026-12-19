@@ -1,4 +1,3 @@
-import { router } from '@kit.ArkUI';
 import { GiftDirection } from '../constants/AppConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
 import { BarTrendChart } from '../components/BarTrendChart';
@@ -13,6 +12,7 @@ import { CategoryStat, ContactRankItem, MonthlyStat, OverviewStats } from '../mo
 import { APP_STORAGE_DATA_VERSION, AppStateService } from '../service/AppStateService';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
 import { FormatUtil } from '../utils/FormatUtil';
+import { UiHelper } from '../utils/UiHelper';
 
 /**
  * Tab 3：统计分析看板（年度/月度收支趋势、事由圆环占比、亲友往来排行）
@@ -435,7 +435,7 @@ export struct AnalyticsView {
                   .padding({ top: 8, bottom: 8 })
                   .onClick(() => {
                     const params: ContactDetailParams = { contactId: rank.contactId };
-                    router.pushUrl({ url: 'pages/ContactDetailPage', params: params });
+                    UiHelper.pushUrl('pages/ContactDetailPage', params);
                   })
                 }, (rank: ContactRankItem): string => `${rank.contactId}_${rank.totalAmount}`)
               }

@@ -29,20 +29,20 @@ export class BackupCodec {
     if (trimmed.length === 0) {
       throw new Error('备份文件内容为空');
     }
-    const parsed: Object | null = JSON.parse(trimmed);
+    const parsed: Object | null = JSON.parse(trimmed) as Object | null;
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
       throw new Error('备份文件不是有效的 JSON 对象');
     }
 
-    const root: Record<string, Object> = parsed as Record<string, Object>;
+    const root: Record<string, Object | null> = parsed as Record<string, Object | null>;
     const result: BackupPayload = new BackupPayload();
     result.schemaVersion = BackupCodec.readNumber(root['schemaVersion'], 1);
     result.appName = BackupCodec.readString(root['appName'], '礼记·人情簿');
     result.exportedAt = BackupCodec.readString(root['exportedAt'], '');
 
-    const rawBooks: Object | undefined = root['books'];
+    const rawBooks: Object | null | undefined = root['books'];
     if (Array.isArray(rawBooks)) {
-      const bookItems: Object[] = rawBooks as Object[];
+      const bookItems: (Object | null)[] = rawBooks as (Object | null)[];
       for (let i: number = 0; i < bookItems.length; i++) {
         const book: GiftBook | null = BackupCodec.parseBook(bookItems[i]);
         if (book !== null) {
@@ -51,9 +51,9 @@ export class BackupCodec {
       }
     }
 
-    const rawContacts: Object | undefined = root['contacts'];
+    const rawContacts: Object | null | undefined = root['contacts'];
     if (Array.isArray(rawContacts)) {
-      const contactItems: Object[] = rawContacts as Object[];
+      const contactItems: (Object | null)[] = rawContacts as (Object | null)[];
       for (let i: number = 0; i < contactItems.length; i++) {
         const contact: Contact | null = BackupCodec.parseContact(contactItems[i]);
         if (contact !== null) {
@@ -62,9 +62,9 @@ export class BackupCodec {
       }
     }
 
-    const rawRecords: Object | undefined = root['records'];
+    const rawRecords: Object | null | undefined = root['records'];
     if (Array.isArray(rawRecords)) {
-      const recordItems: Object[] = rawRecords as Object[];
+      const recordItems: (Object | null)[] = rawRecords as (Object | null)[];
       for (let i: number = 0; i < recordItems.length; i++) {
         const record: GiftRecord | null = BackupCodec.parseRecord(recordItems[i]);
         if (record !== null) {
@@ -73,9 +73,9 @@ export class BackupCodec {
       }
     }
 
-    const rawReminders: Object | undefined = root['reminders'];
+    const rawReminders: Object | null | undefined = root['reminders'];
     if (Array.isArray(rawReminders)) {
-      const reminderItems: Object[] = rawReminders as Object[];
+      const reminderItems: (Object | null)[] = rawReminders as (Object | null)[];
       for (let i: number = 0; i < reminderItems.length; i++) {
         const reminder: ReminderEvent | null = BackupCodec.parseReminder(reminderItems[i]);
         if (reminder !== null) {
@@ -253,14 +253,14 @@ export class BackupCodec {
     return RepayStatus.NONE;
   }
 
-  private static readString(val: Object | undefined, fallback: string): string {
+  private static readString(val: Object | null | undefined, fallback: string): string {
     if (typeof val === 'string') {
       return val;
     }
     return fallback;
   }
 
-  private static readNumber(val: Object | undefined, fallback: number): number {
+  private static readNumber(val: Object | null | undefined, fallback: number): number {
     if (typeof val === 'number' && Number.isFinite(val)) {
       return val;
     }
@@ -273,7 +273,7 @@ export class BackupCodec {
     return fallback;
   }
 
-  private static readBoolean(val: Object | undefined, fallback: boolean): boolean {
+  private static readBoolean(val: Object | null | undefined, fallback: boolean): boolean {
     if (typeof val === 'boolean') {
       return val;
     }
@@ -283,11 +283,11 @@ export class BackupCodec {
     return fallback;
   }
 
-  private static parseBook(raw: Object): GiftBook | null {
+  private static parseBook(raw: Object | null): GiftBook | null {
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
       return null;
     }
-    const obj: Record<string, Object> = raw as Record<string, Object>;
+    const obj: Record<string, Object | null> = raw as Record<string, Object | null>;
     const title: string = BackupCodec.readString(obj['title'], '').trim();
     if (title.length === 0) {
       return null;
@@ -309,11 +309,11 @@ export class BackupCodec {
     return book;
   }
 
-  private static parseContact(raw: Object): Contact | null {
+  private static parseContact(raw: Object | null): Contact | null {
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
       return null;
     }
-    const obj: Record<string, Object> = raw as Record<string, Object>;
+    const obj: Record<string, Object | null> = raw as Record<string, Object | null>;
     const name: string = BackupCodec.readString(obj['name'], '').trim();
     if (name.length === 0) {
       return null;
@@ -330,11 +330,11 @@ export class BackupCodec {
     return contact;
   }
 
-  private static parseRecord(raw: Object): GiftRecord | null {
+  private static parseRecord(raw: Object | null): GiftRecord | null {
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
       return null;
     }
-    const obj: Record<string, Object> = raw as Record<string, Object>;
+    const obj: Record<string, Object | null> = raw as Record<string, Object | null>;
     const contactName: string = BackupCodec.readString(obj['contactName'], '').trim();
     const amount: number = BackupCodec.readNumber(obj['amount'], 0);
     if (contactName.length === 0 || amount <= 0) {
@@ -363,11 +363,11 @@ export class BackupCodec {
     return record;
   }
 
-  private static parseReminder(raw: Object): ReminderEvent | null {
+  private static parseReminder(raw: Object | null): ReminderEvent | null {
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
       return null;
     }
-    const obj: Record<string, Object> = raw as Record<string, Object>;
+    const obj: Record<string, Object | null> = raw as Record<string, Object | null>;
     const title: string = BackupCodec.readString(obj['title'], '').trim();
     if (title.length === 0) {
       return null;

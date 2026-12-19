@@ -1,4 +1,3 @@
-import { router } from '@kit.ArkUI';
 import { GiftDirection } from '../constants/AppConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
 import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
@@ -7,6 +6,7 @@ import {
   APP_STORAGE_APP_LOCKED,
   APP_STORAGE_WIDGET_ROUTE
 } from '../service/AppStateService';
+import { UiHelper } from '../utils/UiHelper';
 import { AnalyticsView } from '../views/AnalyticsView';
 import { CalendarProfileView } from '../views/CalendarProfileView';
 import { ContactsView } from '../views/ContactsView';
@@ -38,10 +38,10 @@ struct Index {
       this.currentTab = 0;
     } else if (target === 'quick_give') {
       const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
-      router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+      UiHelper.pushUrl('pages/RecordEditorPage', params);
     } else if (target === 'quick_receive') {
       const params: RecordEditorParams = { presetDirection: GiftDirection.RECEIVE };
-      router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+      UiHelper.pushUrl('pages/RecordEditorPage', params);
     } else if (target === 'calendar') {
       this.currentTab = 3;
     } else if (target === 'analytics') {
@@ -155,7 +155,7 @@ struct Index {
       .zIndex(10)
       .onClick(() => {
         const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
-        router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+        UiHelper.pushUrl('pages/RecordEditorPage', params);
       })
 
       // 隐私锁全屏拦截层（最高层级 + 彻底阻断底层触摸穿透）

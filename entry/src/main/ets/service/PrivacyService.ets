@@ -15,6 +15,7 @@ const KEY_PIN_SALT: string = 'privacy_pin_salt';
 const KEY_SAMPLE_SEEDED: string = 'app_sample_seeded';
 const KEY_FORM_IDS: string = 'widget_form_ids';
 const KEY_FORM_DIMS: string = 'widget_form_dims';
+const USER_AUTH_CANCELED_CODE: number = 12500003;
 export const APP_STORAGE_APP_LOCK_ENABLED: string = 'privacy_app_lock_enabled';
 
 export class BiometricAuthOutcome {
@@ -24,6 +25,16 @@ export class BiometricAuthOutcome {
   constructor(success: boolean, message: string) {
     this.success = success;
     this.message = message;
+  }
+}
+
+class FormDimRecord {
+  id: string = '';
+  isWide: boolean = true;
+
+  constructor(id: string, isWide: boolean) {
+    this.id = id;
+    this.isWide = isWide;
   }
 }
 
@@ -48,7 +59,13 @@ export class PrivacyService {
 
   async init(context: common.Context): Promise<void> {
     if (this.prefs === null) {
-      this.prefs = await preferences.getPreferences(context, AppConstants.PREFS_NAME);
+      try {
+        this.prefs = await preferences.getPreferences(context, AppConstants.PREFS_NAME);
+      } catch (e) {
+        const err: BusinessError = e as BusinessError;
+        Logger.error('PrivacyService', `getPreferences failed: code=${err.code}, msg=${err.message}`);
+        throw new Error(`初始化偏好存储失败: ${err.message}`);
+      }
       await this.reloadSettings();
     }
   }
@@ -57,16 +74,22 @@ export class PrivacyService {
     if (this.prefs === null) {
       return this.cachedSettings;
     }
-    const settings: PrivacySettings = new PrivacySettings();
-    settings.amountMasked = await this.prefs.get(KEY_AMOUNT_MASKED, false) as boolean;
-    settings.appLockEnabled = await this.prefs.get(KEY_APP_LOCK_ENABLED, false) as boolean;
-    settings.biometricEnabled = await this.prefs.get(KEY_BIOMETRIC_ENABLED, false) as boolean;
-    settings.pinHash = await this.prefs.get(KEY_PIN_HASH, '') as string;
-    settings.pinSalt = await this.prefs.get(KEY_PIN_SALT, '') as string;
-    settings.sampleSeeded = await this.prefs.get(KEY_SAMPLE_SEEDED, false) as boolean;
-    this.cachedSettings = settings;
-    AppStorage.setOrCreate(APP_STORAGE_APP_LOCK_ENABLED, settings.appLockEnabled);
-    return settings;
+    try {
+      const settings: PrivacySettings = new PrivacySettings();
+      settings.amountMasked = await this.prefs.get(KEY_AMOUNT_MASKED, false) as boolean;
+      settings.appLockEnabled = await this.prefs.get(KEY_APP_LOCK_ENABLED, false) as boolean;
+      settings.biometricEnabled = await this.prefs.get(KEY_BIOMETRIC_ENABLED, false) as boolean;
+      settings.pinHash = await this.prefs.get(KEY_PIN_HASH, '') as string;
+      settings.pinSalt = await this.prefs.get(KEY_PIN_SALT, '') as string;
+      settings.sampleSeeded = await this.prefs.get(KEY_SAMPLE_SEEDED, false) as boolean;
+      this.cachedSettings = settings;
+      AppStorage.setOrCreate(APP_STORAGE_APP_LOCK_ENABLED, settings.appLockEnabled);
+      return settings;
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.warn('PrivacyService', `reloadSettings failed: code=${err.code}, msg=${err.message}`);
+      return this.cachedSettings;
+    }
   }
 
   getSettings(): PrivacySettings {
@@ -76,16 +99,26 @@ export class PrivacyService {
   async setAmountMasked(masked: boolean): Promise<void> {
     this.cachedSettings.amountMasked = masked;
     if (this.prefs !== null) {
-      await this.prefs.put(KEY_AMOUNT_MASKED, masked);
-      await this.prefs.flush();
+      try {
+        await this.prefs.put(KEY_AMOUNT_MASKED, masked);
+        await this.prefs.flush();
+      } catch (e) {
+        const err: BusinessError = e as BusinessError;
+        Logger.warn('PrivacyService', `setAmountMasked flush failed: code=${err.code}`);
+      }
     }
   }
 
   async setSampleSeeded(seeded: boolean): Promise<void> {
     this.cachedSettings.sampleSeeded = seeded;
     if (this.prefs !== null) {
-      await this.prefs.put(KEY_SAMPLE_SEEDED, seeded);
-      await this.prefs.flush();
+      try {
+        await this.prefs.put(KEY_SAMPLE_SEEDED, seeded);
+        await this.prefs.flush();
+      } catch (e) {
+        const err: BusinessError = e as BusinessError;
+        Logger.warn('PrivacyService', `setSampleSeeded flush failed: code=${err.code}`);
+      }
     }
   }
 
@@ -97,10 +130,16 @@ export class PrivacyService {
     this.cachedSettings.appLockEnabled = true;
     AppStorage.setOrCreate(APP_STORAGE_APP_LOCK_ENABLED, true);
     if (this.prefs !== null) {
-      await this.prefs.put(KEY_PIN_SALT, salt);
-      await this.prefs.put(KEY_PIN_HASH, hash);
-      await this.prefs.put(KEY_APP_LOCK_ENABLED, true);
-      await this.prefs.flush();
+      try {
+        await this.prefs.put(KEY_PIN_SALT, salt);
+        await this.prefs.put(KEY_PIN_HASH, hash);
+        await this.prefs.put(KEY_APP_LOCK_ENABLED, true);
+        await this.prefs.flush();
+      } catch (e) {
+        const err: BusinessError = e as BusinessError;
+        Logger.error('PrivacyService', `setPinCode flush failed: code=${err.code}`);
+        throw new Error(`保存隐私密码失败: ${err.message}`);
+      }
     }
   }
 
@@ -119,19 +158,29 @@ export class PrivacyService {
     }
     AppStorage.setOrCreate(APP_STORAGE_APP_LOCK_ENABLED, enabled);
     if (this.prefs !== null) {
-      await this.prefs.put(KEY_APP_LOCK_ENABLED, enabled);
-      if (!enabled) {
-        await this.prefs.put(KEY_BIOMETRIC_ENABLED, false);
+      try {
+        await this.prefs.put(KEY_APP_LOCK_ENABLED, enabled);
+        if (!enabled) {
+          await this.prefs.put(KEY_BIOMETRIC_ENABLED, false);
+        }
+        await this.prefs.flush();
+      } catch (e) {
+        const err: BusinessError = e as BusinessError;
+        Logger.warn('PrivacyService', `setAppLockEnabled flush failed: code=${err.code}`);
       }
-      await this.prefs.flush();
     }
   }
 
   async setBiometricEnabled(enabled: boolean): Promise<void> {
     this.cachedSettings.biometricEnabled = enabled;
     if (this.prefs !== null) {
-      await this.prefs.put(KEY_BIOMETRIC_ENABLED, enabled);
-      await this.prefs.flush();
+      try {
+        await this.prefs.put(KEY_BIOMETRIC_ENABLED, enabled);
+        await this.prefs.flush();
+      } catch (e) {
+        const err: BusinessError = e as BusinessError;
+        Logger.warn('PrivacyService', `setBiometricEnabled flush failed: code=${err.code}`);
+      }
     }
   }
 
@@ -146,7 +195,7 @@ export class PrivacyService {
       try {
         userAuth.getAvailableStatus(candidates[i], userAuth.AuthTrustLevel.ATL2);
         available.push(candidates[i]);
-      } catch (e) {
+      } catch (_e) {
         // Current auth type not enrolled on device
       }
     }
@@ -185,12 +234,12 @@ export class PrivacyService {
           onResult: (result: userAuth.UserAuthResult): void => {
             try {
               authInstance.off('result');
-            } catch (offErr) {
+            } catch (_offErr) {
               Logger.warn('PrivacyService', 'Failed to unsubscribe userAuth listener');
             }
             if (result.result === userAuth.UserAuthResultCode.SUCCESS) {
               resolve(new BiometricAuthOutcome(true, '认证成功'));
-            } else if (result.result === userAuth.UserAuthResultCode.CANCELED) {
+            } else if (result.result === USER_AUTH_CANCELED_CODE) {
               resolve(new BiometricAuthOutcome(false, '已取消系统验证'));
             } else {
               resolve(new BiometricAuthOutcome(false, `验证未通过（错误码 ${result.result}）`));
@@ -278,20 +327,21 @@ export class PrivacyService {
     if (this.prefs === null) {
       return [];
     }
-    const raw: string = await this.prefs.get(KEY_FORM_IDS, '[]') as string;
     try {
-      const parsed: Object | null = JSON.parse(raw);
+      const raw: string = await this.prefs.get(KEY_FORM_IDS, '[]') as string;
+      const parsed: Object | null = JSON.parse(raw) as Object | null;
       if (Array.isArray(parsed)) {
-        const rawArr: Object[] = parsed as Object[];
+        const rawArr: (Object | null)[] = parsed as (Object | null)[];
         const ids: string[] = [];
         for (let i: number = 0; i < rawArr.length; i++) {
-          if (typeof rawArr[i] === 'string') {
-            ids.push(rawArr[i] as string);
+          const item: Object | null = rawArr[i];
+          if (typeof item === 'string') {
+            ids.push(item);
           }
         }
         return ids;
       }
-    } catch (e) {
+    } catch (_e) {
       Logger.warn('PrivacyService', 'Failed to parse stored widget formIds');
     }
     return [];
@@ -302,24 +352,24 @@ export class PrivacyService {
     if (this.prefs === null) {
       return map;
     }
-    const raw: string = await this.prefs.get(KEY_FORM_DIMS, '[]') as string;
     try {
-      const parsed: Object | null = JSON.parse(raw);
+      const raw: string = await this.prefs.get(KEY_FORM_DIMS, '[]') as string;
+      const parsed: Object | null = JSON.parse(raw) as Object | null;
       if (Array.isArray(parsed)) {
-        const entries: Object[] = parsed as Object[];
+        const entries: (Object | null)[] = parsed as (Object | null)[];
         for (let i: number = 0; i < entries.length; i++) {
-          const item: Object = entries[i];
+          const item: Object | null = entries[i];
           if (item !== null && typeof item === 'object' && !Array.isArray(item)) {
-            const rec: Record<string, Object> = item as Record<string, Object>;
-            const idVal: Object | undefined = rec['id'];
-            const wideVal: Object | undefined = rec['isWide'];
+            const rec: Record<string, Object | null> = item as Record<string, Object | null>;
+            const idVal: Object | null | undefined = rec['id'];
+            const wideVal: Object | null | undefined = rec['isWide'];
             if (typeof idVal === 'string' && typeof wideVal === 'boolean') {
               map.set(idVal, wideVal);
             }
           }
         }
       }
-    } catch (e) {
+    } catch (_e) {
       Logger.warn('PrivacyService', 'Failed to parse stored widget dimensions');
     }
     return map;
@@ -333,18 +383,13 @@ export class PrivacyService {
     dims.forEach((wide: boolean, id: string) => {
       list.push(new FormDimRecord(id, wide));
     });
-    await this.prefs.put(KEY_FORM_IDS, JSON.stringify(ids));
-    await this.prefs.put(KEY_FORM_DIMS, JSON.stringify(list));
-    await this.prefs.flush();
-  }
-}
-
-class FormDimRecord {
-  id: string = '';
-  isWide: boolean = true;
-
-  constructor(id: string, isWide: boolean) {
-    this.id = id;
-    this.isWide = isWide;
+    try {
+      await this.prefs.put(KEY_FORM_IDS, JSON.stringify(ids));
+      await this.prefs.put(KEY_FORM_DIMS, JSON.stringify(list));
+      await this.prefs.flush();
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.warn('PrivacyService', `flushFormMetadata failed: code=${err.code}`);
+    }
   }
 }

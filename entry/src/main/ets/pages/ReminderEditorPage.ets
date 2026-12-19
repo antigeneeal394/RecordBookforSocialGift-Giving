@@ -1,11 +1,11 @@
 import { common } from '@kit.AbilityKit';
-import { promptAction, router } from '@kit.ArkUI';
 import { AppConstants, CategoryOption, ReminderStatus } from '../constants/AppConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
 import { ReminderEvent } from '../model/ReminderEvent';
 import { ReminderEditorParams } from '../model/RouteParams';
 import { AppStateService } from '../service/AppStateService';
 import { DateParts, DateUtil } from '../utils/DateUtil';
+import { UiHelper } from '../utils/UiHelper';
 
 /**
  * 新建 / 编辑人情提醒与喜事待办页（支持农历预览与 HarmonyOS 后台代理提醒同步）
@@ -31,7 +31,7 @@ struct ReminderEditorPage {
   private readonly budgetPresets: number[] = [300, 500, 600, 800, 1000, 2000];
 
   aboutToAppear(): void {
-    const rawParams: Object | undefined = router.getParams();
+    const rawParams: Object | undefined | null = UiHelper.getParams();
     if (rawParams !== undefined && rawParams !== null) {
       const params: ReminderEditorParams = rawParams as ReminderEditorParams;
       if (params.reminderId !== undefined && params.reminderId.length > 0) {
@@ -71,7 +71,7 @@ struct ReminderEditorPage {
   private handleSave(): void {
     const cleanTitle: string = this.title.trim();
     if (cleanTitle.length === 0) {
-      promptAction.showToast({ message: '请输入喜事或提醒标题' });
+      UiHelper.showToast('请输入喜事或提醒标题');
       return;
     }
     const amt: number = Number.parseFloat(this.plannedAmountText.trim());
@@ -92,8 +92,8 @@ struct ReminderEditorPage {
     const context: common.UIAbilityContext = getContext(this) as common.UIAbilityContext;
     AppStateService.getInstance().saveReminder(ev, context).then((saved: ReminderEvent) => {
       const sysTip: string = saved.systemReminderId >= 0 ? '（已同步系统日历提醒）' : '（已加入应用喜事日程）';
-      promptAction.showToast({ message: `提醒已保存${sysTip}` });
-      router.back();
+      UiHelper.showToast(`提醒已保存${sysTip}`);
+      UiHelper.back();
     });
   }
 
@@ -111,8 +111,8 @@ struct ReminderEditorPage {
         fontColor: ThemeColors.VERMILION,
         action: () => {
           AppStateService.getInstance().deleteReminder(this.editingId).then(() => {
-            promptAction.showToast({ message: '提醒已删除' });
-            router.back();
+            UiHelper.showToast('提醒已删除');
+            UiHelper.back();
           });
         }
       }
@@ -129,7 +129,7 @@ struct ReminderEditorPage {
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
           .onClick(() => {
-            router.back();
+            UiHelper.back();
           })
 
         Text(this.editingId.length > 0 ? '编辑喜事提醒' : '新建喜事提醒')

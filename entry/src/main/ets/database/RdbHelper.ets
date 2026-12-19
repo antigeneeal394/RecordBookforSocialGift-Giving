@@ -122,12 +122,18 @@ export class RdbHelper {
   }
 
   private async createSchema(rdb: relationalStore.RdbStore): Promise<void> {
-    await rdb.executeSql(SQL_CREATE_BOOKS);
-    await rdb.executeSql(SQL_CREATE_CONTACTS);
-    await rdb.executeSql(SQL_CREATE_RECORDS);
-    await rdb.executeSql(SQL_CREATE_REMINDERS);
-    for (let i: number = 0; i < SQL_INDEXES.length; i++) {
-      await rdb.executeSql(SQL_INDEXES[i]);
+    try {
+      await rdb.executeSql(SQL_CREATE_BOOKS);
+      await rdb.executeSql(SQL_CREATE_CONTACTS);
+      await rdb.executeSql(SQL_CREATE_RECORDS);
+      await rdb.executeSql(SQL_CREATE_REMINDERS);
+      for (let i: number = 0; i < SQL_INDEXES.length; i++) {
+        await rdb.executeSql(SQL_INDEXES[i]);
+      }
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.error('RdbHelper', `createSchema failed: code=${err.code}, msg=${err.message}`);
+      throw new Error(`建表初始化失败: ${err.message}`);
     }
   }
 }
