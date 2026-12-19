@@ -80,6 +80,7 @@ const jsonFiles = [
   'entry/src/main/resources/base/media/layered_image.json',
   'entry/src/main/resources/base/profile/main_pages.json',
   'entry/src/main/resources/base/profile/form_config.json',
+  'entry/src/main/resources/base/profile/backup_config.json',
   'entry/src/ohosTest/module.json5'
 ];
 
@@ -263,6 +264,38 @@ check('GiftWidgetCard.ets 遵循 ArkTS 服务卡片隔离约束（无外部模�
     !/postCardAction\s*\(\s*this\s*,\s*\{/.test(content),
     'postCardAction 不应直接传入无类型对象字面量（会触发 arkts-no-untyped-obj-literals）'
   );
+});
+
+check('GiftBackupExtensionAbility 注册配置与隔离进程约束完整（手机克隆/系统云备份安全合规）', () => {
+  const mod = parsedConfigs.get('entry/src/main/module.json5').module;
+  const backupExt = (mod.extensionAbilities || []).find((e) => e.name === 'GiftBackupExtensionAbility');
+  assert.ok(backupExt, 'module.json5 缺少 GiftBackupExtensionAbility 注册');
+  assert.equal(backupExt.type, 'backup', 'GiftBackupExtensionAbility type 必须为 backup');
+  assert.equal(backupExt.exported, false, 'GiftBackupExtensionAbility exported 应为 false');
+  const meta = (backupExt.metadata || []).find((m) => m.name === 'ohos.extension.backup');
+  assert.ok(meta && meta.resource === '$profile:backup_config', '缺少 ohos.extension.backup -> $profile:backup_config 元数据');
+
+  const backupCfg = parsedConfigs.get('entry/src/main/resources/base/profile/backup_config.json');
+  assert.equal(backupCfg.allowToBackupRestore, true, 'backup_config.json allowToBackupRestore 必须为 true');
+
+  const srcPath = path.join(ETS_ROOT, 'entrybackupability/GiftBackupExtensionAbility.ets');
+  const content = fs.readFileSync(srcPath, 'utf8');
+  assert.ok(/extends\s+BackupExtensionAbility\b/.test(content), '必须继承 BackupExtensionAbility');
+  assert.ok(/async\s+onBackupEx\s*\(/.test(content), '必须实现 async onBackupEx');
+  assert.ok(/async\s+onRestoreEx\s*\(/.test(content), '必须实现 async onRestoreEx');
+  assert.ok(content.includes("type: 'ErrorInfo'"), 'onBackupEx/onRestoreEx 必须返回结构化 ErrorInfo JSON');
+
+  const forbiddenKits = [
+    '@kit.BackgroundTasksKit',
+    'reminderAgentManager',
+    '@kit.UserAuthenticationKit',
+    '@kit.FormKit',
+    '@kit.ArkUI',
+    '@kit.NotificationKit'
+  ];
+  for (const kit of forbiddenKits) {
+    assert.ok(!content.includes(kit), `GiftBackupExtensionAbility 禁止依赖隔离进程黑名单模块: ${kit}`);
+  }
 });
 
 check('全部 @Entry 组件 build() 仅包含单一根容器（禁止顶层 if/ForEach）', () => {
@@ -665,6 +698,10 @@ run('农历转换：2024/2025/2026 春节、中秋、闰月与干支生肖准确
   assert.equal(DateUtil.addDays('2026-12-19', 12), '2026-12-31');
   assert.equal(DateUtil.isValidDateString('2026-02-29'), false);
   assert.equal(DateUtil.isValidDateString('2024-02-29'), true);
+  assert.equal(DateUtil.formatTimestamp(0), '');
+  assert.equal(DateUtil.formatTimestamp(-100), '');
+  assert.equal(DateUtil.formatTimestamp(Number.NaN), '');
+  assert.equal(DateUtil.formatTimestamp(new Date(2026, 4, 18, 9, 5).getTime()), '2026-05-18 09:05');
 });
 
 run('金额格式化、隐私脱敏与传统礼簿中文大写金额准确', () => {

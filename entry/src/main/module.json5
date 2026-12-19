@@ -54,6 +54,19 @@
             "resource": "$profile:form_config"
           }
         ]
+      },
+      {
+        "name": "GiftBackupExtensionAbility",
+        "srcEntry": "./ets/entrybackupability/GiftBackupExtensionAbility.ets",
+        "description": "$string:backup_ability_desc",
+        "type": "backup",
+        "exported": false,
+        "metadata": [
+          {
+            "name": "ohos.extension.backup",
+            "resource": "$profile:backup_config"
+          }
+        ]
       }
     ]
   }

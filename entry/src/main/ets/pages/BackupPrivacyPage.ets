@@ -8,10 +8,11 @@ import {
 } from '../service/AppStateService';
 import { BackupService } from '../service/BackupService';
 import { BiometricAuthOutcome, PrivacyService } from '../service/PrivacyService';
+import { DateUtil } from '../utils/DateUtil';
 import { UiHelper } from '../utils/UiHelper';
 
 /**
- * 数据备份与隐私保护中心（JSON 全量备份/恢复、CSV 表格导出/导入、4位 PIN 锁、系统生物识别、金额脱敏）
+ * 数据备份与隐私保护中心（鸿蒙原生手机克隆/系统云备份、JSON 全量备份/恢复、CSV 表格导出/导入、4位 PIN 锁、系统生物识别、金额脱敏）
  */
 @Entry
 @Component
@@ -23,6 +24,8 @@ struct BackupPrivacyPage {
   @State biometricEnabled: boolean = false;
   @State biometricSupported: boolean = false;
   @State hasPin: boolean = false;
+  @State lastSystemBackupAt: number = 0;
+  @State lastSystemRestoreAt: number = 0;
 
   @State showPinSetup: boolean = false;
   @State newPin: string = '';
@@ -36,6 +39,9 @@ struct BackupPrivacyPage {
 
   aboutToAppear(): void {
     this.refreshState();
+    PrivacyService.getInstance().reloadSettings().then(() => {
+      this.refreshState();
+    });
   }
 
   refreshCounts(): void {
@@ -53,7 +59,16 @@ struct BackupPrivacyPage {
     this.biometricEnabled = settings.biometricEnabled;
     this.hasPin = privacy.hasPinConfigured();
     this.biometricSupported = privacy.isBiometricSupported();
+    this.lastSystemBackupAt = settings.lastSystemBackupAt;
+    this.lastSystemRestoreAt = settings.lastSystemRestoreAt;
     this.refreshCounts();
+  }
+
+  private handleRefreshSystemBackupStatus(): void {
+    PrivacyService.getInstance().reloadSettings().then(() => {
+      this.refreshState();
+      UiHelper.showToast(this.getUIContext(), '已刷新系统备份状态');
+    });
   }
 
   private handleToggleAppLock(nextOn: boolean): void {
@@ -464,16 +479,119 @@ struct BackupPrivacyPage {
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
           .alignItems(HorizontalAlign.Start)
 
-          // JSON & CSV 备份导入导出区
+          // 鸿蒙原生系统备份与手机克隆区（零服务器零费用）
           Column({ space: 10 }) {
-            Column({ space: 2 }) {
-              Text('离线数据备份与迁移（纯本地，不上云）')
+            Row() {
+              Text('鸿蒙系统备份与手机克隆')
+                .layoutWeight(1)
+                .padding({ right: 8 })
                 .fontSize(15)
                 .fontWeight(FontWeight.Bold)
                 .fontColor(ThemeColors.INK_PRIMARY)
-              Text('JSON 包含全部收礼礼簿、亲友档案、礼金明细与喜事提醒')
+
+              Text('已接入')
+                .fontSize(11)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(ThemeColors.JADE)
+                .backgroundColor(ThemeColors.JADE_SOFT)
+                .borderRadius(999)
+                .padding({ left: 10, right: 10, top: 3, bottom: 3 })
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+
+            Text('无需服务器与额外费用，依托鸿蒙原生 BackupExtensionAbility 自动保护全部礼簿、亲友、礼金明细与隐私密码')
+              .fontSize(12)
+              .fontColor(ThemeColors.INK_MUTED)
+              .lineHeight(18)
+
+            Column({ space: 8 }) {
+              Column({ space: 2 }) {
+                Text('系统整机云备份')
+                  .fontSize(13)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(ThemeColors.INK_PRIMARY)
+                Text('前往系统「设置 → 华为账号 → 云空间 → 云备份」开启后，由系统定期加密同步至您的华为云空间')
+                  .fontSize(12)
+                  .fontColor(ThemeColors.INK_SECONDARY)
+                  .lineHeight(17)
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+
+              Divider().color(ThemeColors.DIVIDER)
+
+              Column({ space: 2 }) {
+                Text('华为手机克隆换机')
+                  .fontSize(13)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(ThemeColors.INK_PRIMARY)
+                Text('换机时使用「手机克隆」直连迁移，新机将自动校验并自愈账本数据，同时清理旧机桌面卡片与失效提醒')
+                  .fontSize(12)
+                  .fontColor(ThemeColors.INK_SECONDARY)
+                  .lineHeight(17)
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }
+            .width('100%')
+            .padding(12)
+            .backgroundColor(ThemeColors.PAPER_SURFACE)
+            .borderRadius(12)
+            .alignItems(HorizontalAlign.Start)
+
+            if (this.lastSystemBackupAt > 0 || this.lastSystemRestoreAt > 0) {
+              Column({ space: 4 }) {
+                if (this.lastSystemBackupAt > 0) {
+                  Text(`最近系统备份：${DateUtil.formatTimestamp(this.lastSystemBackupAt)}`)
+                    .fontSize(12)
+                    .fontColor(ThemeColors.JADE)
+                }
+                if (this.lastSystemRestoreAt > 0) {
+                  Text(`最近系统恢复：${DateUtil.formatTimestamp(this.lastSystemRestoreAt)}`)
+                    .fontSize(12)
+                    .fontColor(ThemeColors.GOLD_DARK)
+                }
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            } else {
+              Text('状态：等待系统首次备份（开启系统云备份或换机克隆后由系统自动触发）')
                 .fontSize(12)
                 .fontColor(ThemeColors.INK_MUTED)
+                .lineHeight(17)
+            }
+
+            Button('刷新系统备份状态')
+              .width('100%')
+              .height(38)
+              .fontSize(13)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(ThemeColors.JADE)
+              .backgroundColor(ThemeColors.JADE_SOFT)
+              .borderRadius(10)
+              .onClick(() => {
+                this.handleRefreshSystemBackupStatus();
+              })
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor(ThemeColors.PAPER_CARD)
+          .borderRadius(16)
+          .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .alignItems(HorizontalAlign.Start)
+
+          // JSON & CSV 手动备份导入导出区
+          Column({ space: 10 }) {
+            Column({ space: 2 }) {
+              Text('手动离线文件备份（JSON / CSV）')
+                .fontSize(15)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(ThemeColors.INK_PRIMARY)
+              Text('JSON 包含全部收礼礼簿、亲友档案、礼金明细与喜事提醒，可随时手动归档或导入 Excel')
+                .fontSize(12)
+                .fontColor(ThemeColors.INK_MUTED)
+                .lineHeight(17)
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)

@@ -47,7 +47,8 @@ const modulesToCopy = [
   'service/WidgetSyncService.ets',
   'service/AppStateService.ets',
   'entryability/EntryAbility.ets',
-  'entryformability/GiftWidgetFormAbility.ets'
+  'entryformability/GiftWidgetFormAbility.ets',
+  'entrybackupability/GiftBackupExtensionAbility.ets'
 ];
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'liji-e2e-'));
@@ -74,6 +75,7 @@ const appStorageMap = new Map<string, any>();
 
 export const mockHarness = {
   dbPath: path.join(os.tmpdir(), 'liji_e2e_' + Date.now() + '.sqlite'),
+  failNextRdbRestore: false,
   prefsStore: new Map<string, Map<string, any>>(),
   publishedReminders: new Map<number, any>(),
   nextReminderId: 100,
@@ -213,12 +215,32 @@ class MockRdbPredicates {
 
 class SqliteRdbStore {
   private db: DatabaseSync;
+  private dbPath: string;
 
   constructor(dbPath: string) {
+    this.dbPath = dbPath;
     this.db = new DatabaseSync(dbPath);
   }
   async executeSql(sql: string): Promise<void> {
     this.db.exec(sql);
+  }
+  async backup(destName: string): Promise<void> {
+    const backupPath = path.join(path.dirname(this.dbPath), destName);
+    fs.copyFileSync(this.dbPath, backupPath);
+  }
+  async restore(srcName: string): Promise<void> {
+    if (mockHarness.failNextRdbRestore) {
+      const err: BusinessError = { code: 14800010, message: 'Simulated RDB backup missing or incompatible' };
+      throw err;
+    }
+    const backupPath = path.join(path.dirname(this.dbPath), srcName);
+    if (!fs.existsSync(backupPath)) {
+      const err: BusinessError = { code: 14800010, message: 'RDB backup file not found: ' + srcName };
+      throw err;
+    }
+    this.db.close();
+    fs.copyFileSync(backupPath, this.dbPath);
+    this.db = new DatabaseSync(this.dbPath);
   }
   async insert(table: string, bucket: Record<string, any>): Promise<number> {
     const keys = Object.keys(bucket);
@@ -319,8 +341,21 @@ export const userAuth = {
 };
 
 // ---- @kit.CoreFileKit ----
+export interface BundleVersion {
+  code: number;
+  name: string;
+}
+export const BundleVersion = {};
+
+export class BackupExtensionAbility {
+  context: any = { filesDir: '' };
+}
+
 export const fileIo = {
-  OpenMode: { READ_ONLY: 0o0, READ_WRITE: 0o2, TRUNC: 0o1000 },
+  OpenMode: { READ_ONLY: 0o0, READ_WRITE: 0o2, CREATE: 0o100, TRUNC: 0o1000 },
+  accessSync(filePath: string): boolean {
+    return fs.existsSync(filePath);
+  },
   openSync(uri: string, mode: number): { fd: number } {
     const flags = mode === 0 ? 'r' : 'w';
     const fd = fs.openSync(uri, flags);
@@ -445,7 +480,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { mockHarness } from './kit_mocks.ts';
-import { GiftDirection, ReminderStatus, RepayStatus } from './constants/AppConstants.ts';
+import { AppConstants, GiftDirection, ReminderStatus, RepayStatus } from './constants/AppConstants.ts';
 import { Contact } from './model/Contact.ts';
 import { GiftBook } from './model/GiftBook.ts';
 import { GiftRecord } from './model/GiftRecord.ts';
@@ -462,6 +497,7 @@ import {
 import { BackupService } from './service/BackupService.ts';
 import { PrivacyService } from './service/PrivacyService.ts';
 import EntryAbility from './entryability/EntryAbility.ts';
+import GiftBackupExtensionAbility from './entrybackupability/GiftBackupExtensionAbility.ts';
 import GiftWidgetFormAbility from './entryformability/GiftWidgetFormAbility.ts';
 
 let passed = 0;
@@ -797,6 +833,107 @@ async function main(): Promise<void> {
     ability.onBackground();
     assert.equal(AppStorage.get<boolean>(APP_STORAGE_APP_LOCKED), false);
     assert.equal(AppStorage.get<boolean>('suppress_next_relock'), false);
+  });
+
+  await test('模块7 - 鸿蒙原生 BackupExtensionAbility（手机克隆/系统云备份、双通道自愈与新机数据净化）', async () => {
+    const backupFilesDir = fs.mkdtempSync(path.join(os.tmpdir(), 'liji-backup-ext-'));
+    const backupAbility = new GiftBackupExtensionAbility();
+    backupAbility.context = { filesDir: backupFilesDir };
+
+    // 准备带系统提醒 ID、旧机桌面卡片 ID、生物识别开启、脱敏开启的真实业务状态
+    const futureRem = new ReminderEvent();
+    futureRem.title = '克隆前待办喜宴';
+    futureRem.contactName = '陈知行';
+    futureRem.relationGroup = '同事';
+    futureRem.category = '婚礼';
+    futureRem.eventDate = DateUtil.addDays(DateUtil.todayStr(), 10);
+    futureRem.plannedAmount = 800;
+    futureRem.advanceDays = 1;
+    const savedFutureRem = await app.saveReminder(futureRem, ctx);
+    assert.ok(savedFutureRem.systemReminderId >= 100, '备份前应存在有效的旧机系统提醒 ID');
+
+    await privacy.addFormId('old_phone_form_1', true);
+    await privacy.setBiometricEnabled(true);
+    await app.setAmountMasked(true);
+    assert.equal((await privacy.getFormIds()).includes('old_phone_form_1'), true);
+    assert.equal(privacy.getSettings().biometricEnabled, true);
+    assert.equal(privacy.getSettings().amountMasked, true);
+
+    const expectBooks = app.getBooks().length;
+    const expectContacts = app.getContacts().length;
+    const expectRecords = app.getRecords().length;
+    const expectReminders = app.getReminders().length;
+    assert.ok(expectBooks > 0 && expectRecords > 0 && expectReminders > 0);
+
+    // 1. 触发系统备份 onBackupEx
+    const backupResRaw = await backupAbility.onBackupEx('{"scene":"cloud_backup"}');
+    const backupRes = JSON.parse(backupResRaw);
+    assert.equal(backupRes.type, 'ErrorInfo');
+    assert.equal(backupRes.errorCode, 0, 'onBackupEx 应返回 errorCode=0');
+    assert.equal(backupRes.errorInfo, '');
+
+    const snapshotPath = path.join(backupFilesDir, AppConstants.SYSTEM_SNAPSHOT_FILE);
+    assert.ok(fs.existsSync(snapshotPath), 'onBackupEx 应在 filesDir 生成独立 JSON 自愈快照');
+    const rdbBackupPath = path.join(path.dirname(mockHarness.dbPath), AppConstants.SYSTEM_RDB_BACKUP_NAME);
+    assert.ok(fs.existsSync(rdbBackupPath), 'onBackupEx 应生成 SQLite 原生备份文件');
+
+    await privacy.reloadSettings();
+    assert.ok(privacy.getSettings().lastSystemBackupAt > 0, 'onBackupEx 后应持久化最近系统备份时间');
+
+    // 2. 场景 A：模拟换机后主库为空，走 SQLite 原生备份恢复 + 旧机状态清理
+    await app.clearAllDataWithoutSeed();
+    await privacy.setSampleSeeded(false);
+    assert.equal(app.getRecords().length, 0);
+
+    const restoreResRaw1 = await backupAbility.onRestoreEx({ code: 1000000, name: '1.0.0' }, '{"scene":"phone_clone"}');
+    const restoreRes1 = JSON.parse(restoreResRaw1);
+    assert.equal(restoreRes1.type, 'ErrorInfo');
+    assert.equal(restoreRes1.errorCode, 0, 'RDB 恢复场景 onRestoreEx 应返回 errorCode=0');
+
+    await app.reloadAllFromDb();
+    await privacy.reloadSettings();
+    assert.equal(app.getBooks().length, expectBooks, 'RDB 恢复后礼簿数量应完全一致');
+    assert.equal(app.getContacts().length, expectContacts, 'RDB 恢复后亲友数量应完全一致');
+    assert.equal(app.getRecords().length, expectRecords, 'RDB 恢复后礼金记录数量应完全一致');
+    assert.equal(app.getReminders().length, expectReminders, 'RDB 恢复后提醒数量应完全一致');
+    for (const rem of app.getReminders()) {
+      assert.equal(rem.systemReminderId, -1, '恢复后旧机系统提醒 ID 必须全部归零重置为 -1');
+    }
+    assert.equal((await privacy.getFormIds()).length, 0, '恢复后旧机桌面卡片 ID 必须清空');
+    assert.equal(privacy.getSettings().biometricEnabled, false, '恢复后新机生物识别开关应重置为关闭');
+    assert.equal(privacy.hasPinConfigured(), true, '恢复后自定义 4 位 PIN 密码应完整保留');
+    assert.equal(privacy.verifyPinCode('1357'), true, '恢复后原 PIN 密码应仍可正常校验通过');
+    assert.equal(privacy.getSettings().amountMasked, true, '恢复后脱敏偏好应完整保留');
+    assert.equal(privacy.getSettings().sampleSeeded, true, '恢复含业务数据时应标记 sampleSeeded=true 防误写入示例数据');
+    assert.ok(privacy.getSettings().lastSystemRestoreAt > 0, 'onRestoreEx 后应持久化最近系统恢复时间');
+
+    // 3. 场景 B：模拟 SQLite 备份不可用时，回退至 filesDir 便携 JSON 快照完整自愈
+    await app.clearAllDataWithoutSeed();
+    assert.equal(app.getRecords().length, 0);
+    mockHarness.failNextRdbRestore = true;
+    let restoreResRaw2 = '';
+    try {
+      restoreResRaw2 = await backupAbility.onRestoreEx({ code: 1000000, name: '1.0.0' }, '{"scene":"cloud_restore"}');
+    } finally {
+      mockHarness.failNextRdbRestore = false;
+    }
+    const restoreRes2 = JSON.parse(restoreResRaw2);
+    assert.equal(restoreRes2.type, 'ErrorInfo');
+    assert.equal(restoreRes2.errorCode, 0, 'JSON 快照兜底自愈场景 onRestoreEx 应返回 errorCode=0');
+
+    await app.reloadAllFromDb();
+    assert.equal(app.getBooks().length, expectBooks, 'JSON 快照自愈后礼簿数量应完全一致');
+    assert.equal(app.getContacts().length, expectContacts, 'JSON 快照自愈后亲友数量应完全一致');
+    assert.equal(app.getRecords().length, expectRecords, 'JSON 快照自愈后礼金记录数量应完全一致');
+    assert.equal(app.getReminders().length, expectReminders, 'JSON 快照自愈后提醒数量应完全一致');
+    for (const rem of app.getReminders()) {
+      assert.equal(rem.systemReminderId, -1, 'JSON 快照自愈后系统提醒 ID 必须为 -1');
+    }
+
+    fs.rmSync(backupFilesDir, { recursive: true, force: true });
+    if (fs.existsSync(rdbBackupPath)) {
+      fs.rmSync(rdbBackupPath, { force: true });
+    }
   });
 
   fs.rmSync(ioDir, { recursive: true, force: true });

@@ -55,6 +55,19 @@ export class AppConstants {
   static readonly DB_NAME: string = 'liji_giftbook.db';
   static readonly DB_VERSION: number = 1;
   static readonly PREFS_NAME: string = 'liji_giftbook_prefs';
+  static readonly SYSTEM_RDB_BACKUP_NAME: string = 'liji_system_backup.db';
+  static readonly SYSTEM_SNAPSHOT_FILE: string = 'liji_system_backup_snapshot.json';
+
+  static readonly PREF_KEY_AMOUNT_MASKED: string = 'privacy_amount_masked';
+  static readonly PREF_KEY_APP_LOCK_ENABLED: string = 'privacy_app_lock_enabled';
+  static readonly PREF_KEY_BIOMETRIC_ENABLED: string = 'privacy_biometric_enabled';
+  static readonly PREF_KEY_PIN_HASH: string = 'privacy_pin_hash';
+  static readonly PREF_KEY_PIN_SALT: string = 'privacy_pin_salt';
+  static readonly PREF_KEY_SAMPLE_SEEDED: string = 'app_sample_seeded';
+  static readonly PREF_KEY_FORM_IDS: string = 'widget_form_ids';
+  static readonly PREF_KEY_FORM_DIMS: string = 'widget_form_dims';
+  static readonly PREF_KEY_LAST_SYSTEM_BACKUP_AT: string = 'system_last_backup_at';
+  static readonly PREF_KEY_LAST_SYSTEM_RESTORE_AT: string = 'system_last_restore_at';
 
   static readonly TABLE_BOOKS: string = 'gift_books';
   static readonly TABLE_CONTACTS: string = 'contacts';

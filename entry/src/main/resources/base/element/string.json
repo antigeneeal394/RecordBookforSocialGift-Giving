@@ -29,6 +29,10 @@
       "value": "展示本年收礼/随礼汇总、近期喜事倒计时与一键快速记账"
     },
     {
+      "name": "backup_ability_desc",
+      "value": "支持华为手机克隆与鸿蒙系统整机云备份自动迁移礼记账本数据"
+    },
+    {
       "name": "tab_ledger",
       "value": "礼簿"
     },

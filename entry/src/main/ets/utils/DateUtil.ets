@@ -165,9 +165,19 @@ export class DateUtil {
   }
 
   static formatTimestampNow(): string {
-    const now: Date = new Date();
-    const datePart: string = DateUtil.formatDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
-    return `${datePart} ${DateUtil.pad2(now.getHours())}:${DateUtil.pad2(now.getMinutes())}`;
+    return DateUtil.formatTimestamp(Date.now());
+  }
+
+  static formatTimestamp(ts: number): string {
+    if (!Number.isFinite(ts) || ts <= 0) {
+      return '';
+    }
+    const d: Date = new Date(ts);
+    if (Number.isNaN(d.getTime())) {
+      return '';
+    }
+    const datePart: string = DateUtil.formatDate(d.getFullYear(), d.getMonth() + 1, d.getDate());
+    return `${datePart} ${DateUtil.pad2(d.getHours())}:${DateUtil.pad2(d.getMinutes())}`;
   }
 
   static generateId(prefix: string): string {

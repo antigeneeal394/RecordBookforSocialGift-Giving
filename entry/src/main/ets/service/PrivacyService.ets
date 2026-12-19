@@ -7,16 +7,8 @@ import { PrivacySettings } from '../model/SettingsModel';
 import { CryptoUtil } from '../utils/CryptoUtil';
 import { Logger } from '../utils/Logger';
 
-const KEY_AMOUNT_MASKED: string = 'privacy_amount_masked';
-const KEY_APP_LOCK_ENABLED: string = 'privacy_app_lock_enabled';
-const KEY_BIOMETRIC_ENABLED: string = 'privacy_biometric_enabled';
-const KEY_PIN_HASH: string = 'privacy_pin_hash';
-const KEY_PIN_SALT: string = 'privacy_pin_salt';
-const KEY_SAMPLE_SEEDED: string = 'app_sample_seeded';
-const KEY_FORM_IDS: string = 'widget_form_ids';
-const KEY_FORM_DIMS: string = 'widget_form_dims';
 const USER_AUTH_CANCELED_CODE: number = 12500003;
-export const APP_STORAGE_APP_LOCK_ENABLED: string = 'privacy_app_lock_enabled';
+export const APP_STORAGE_APP_LOCK_ENABLED: string = AppConstants.PREF_KEY_APP_LOCK_ENABLED;
 
 export class BiometricAuthOutcome {
   success: boolean = false;
@@ -76,12 +68,14 @@ export class PrivacyService {
     }
     try {
       const settings: PrivacySettings = new PrivacySettings();
-      settings.amountMasked = await this.prefs.get(KEY_AMOUNT_MASKED, false) as boolean;
-      settings.appLockEnabled = await this.prefs.get(KEY_APP_LOCK_ENABLED, false) as boolean;
-      settings.biometricEnabled = await this.prefs.get(KEY_BIOMETRIC_ENABLED, false) as boolean;
-      settings.pinHash = await this.prefs.get(KEY_PIN_HASH, '') as string;
-      settings.pinSalt = await this.prefs.get(KEY_PIN_SALT, '') as string;
-      settings.sampleSeeded = await this.prefs.get(KEY_SAMPLE_SEEDED, false) as boolean;
+      settings.amountMasked = await this.prefs.get(AppConstants.PREF_KEY_AMOUNT_MASKED, false) as boolean;
+      settings.appLockEnabled = await this.prefs.get(AppConstants.PREF_KEY_APP_LOCK_ENABLED, false) as boolean;
+      settings.biometricEnabled = await this.prefs.get(AppConstants.PREF_KEY_BIOMETRIC_ENABLED, false) as boolean;
+      settings.pinHash = await this.prefs.get(AppConstants.PREF_KEY_PIN_HASH, '') as string;
+      settings.pinSalt = await this.prefs.get(AppConstants.PREF_KEY_PIN_SALT, '') as string;
+      settings.sampleSeeded = await this.prefs.get(AppConstants.PREF_KEY_SAMPLE_SEEDED, false) as boolean;
+      settings.lastSystemBackupAt = await this.prefs.get(AppConstants.PREF_KEY_LAST_SYSTEM_BACKUP_AT, 0) as number;
+      settings.lastSystemRestoreAt = await this.prefs.get(AppConstants.PREF_KEY_LAST_SYSTEM_RESTORE_AT, 0) as number;
       this.cachedSettings = settings;
       AppStorage.setOrCreate(APP_STORAGE_APP_LOCK_ENABLED, settings.appLockEnabled);
       return settings;
@@ -100,7 +94,7 @@ export class PrivacyService {
     this.cachedSettings.amountMasked = masked;
     if (this.prefs !== null) {
       try {
-        await this.prefs.put(KEY_AMOUNT_MASKED, masked);
+        await this.prefs.put(AppConstants.PREF_KEY_AMOUNT_MASKED, masked);
         await this.prefs.flush();
       } catch (e) {
         const err: BusinessError = e as BusinessError;
@@ -113,7 +107,7 @@ export class PrivacyService {
     this.cachedSettings.sampleSeeded = seeded;
     if (this.prefs !== null) {
       try {
-        await this.prefs.put(KEY_SAMPLE_SEEDED, seeded);
+        await this.prefs.put(AppConstants.PREF_KEY_SAMPLE_SEEDED, seeded);
         await this.prefs.flush();
       } catch (e) {
         const err: BusinessError = e as BusinessError;
@@ -131,9 +125,9 @@ export class PrivacyService {
     AppStorage.setOrCreate(APP_STORAGE_APP_LOCK_ENABLED, true);
     if (this.prefs !== null) {
       try {
-        await this.prefs.put(KEY_PIN_SALT, salt);
-        await this.prefs.put(KEY_PIN_HASH, hash);
-        await this.prefs.put(KEY_APP_LOCK_ENABLED, true);
+        await this.prefs.put(AppConstants.PREF_KEY_PIN_SALT, salt);
+        await this.prefs.put(AppConstants.PREF_KEY_PIN_HASH, hash);
+        await this.prefs.put(AppConstants.PREF_KEY_APP_LOCK_ENABLED, true);
         await this.prefs.flush();
       } catch (e) {
         const err: BusinessError = e as BusinessError;
@@ -159,9 +153,9 @@ export class PrivacyService {
     AppStorage.setOrCreate(APP_STORAGE_APP_LOCK_ENABLED, enabled);
     if (this.prefs !== null) {
       try {
-        await this.prefs.put(KEY_APP_LOCK_ENABLED, enabled);
+        await this.prefs.put(AppConstants.PREF_KEY_APP_LOCK_ENABLED, enabled);
         if (!enabled) {
-          await this.prefs.put(KEY_BIOMETRIC_ENABLED, false);
+          await this.prefs.put(AppConstants.PREF_KEY_BIOMETRIC_ENABLED, false);
         }
         await this.prefs.flush();
       } catch (e) {
@@ -175,7 +169,7 @@ export class PrivacyService {
     this.cachedSettings.biometricEnabled = enabled;
     if (this.prefs !== null) {
       try {
-        await this.prefs.put(KEY_BIOMETRIC_ENABLED, enabled);
+        await this.prefs.put(AppConstants.PREF_KEY_BIOMETRIC_ENABLED, enabled);
         await this.prefs.flush();
       } catch (e) {
         const err: BusinessError = e as BusinessError;
@@ -328,7 +322,7 @@ export class PrivacyService {
       return [];
     }
     try {
-      const raw: string = await this.prefs.get(KEY_FORM_IDS, '[]') as string;
+      const raw: string = await this.prefs.get(AppConstants.PREF_KEY_FORM_IDS, '[]') as string;
       const parsed: Object | null = JSON.parse(raw) as Object | null;
       if (Array.isArray(parsed)) {
         const rawArr: (Object | null)[] = parsed as (Object | null)[];
@@ -353,7 +347,7 @@ export class PrivacyService {
       return map;
     }
     try {
-      const raw: string = await this.prefs.get(KEY_FORM_DIMS, '[]') as string;
+      const raw: string = await this.prefs.get(AppConstants.PREF_KEY_FORM_DIMS, '[]') as string;
       const parsed: Object | null = JSON.parse(raw) as Object | null;
       if (Array.isArray(parsed)) {
         const entries: (Object | null)[] = parsed as (Object | null)[];
@@ -384,8 +378,8 @@ export class PrivacyService {
       list.push(new FormDimRecord(id, wide));
     });
     try {
-      await this.prefs.put(KEY_FORM_IDS, JSON.stringify(ids));
-      await this.prefs.put(KEY_FORM_DIMS, JSON.stringify(list));
+      await this.prefs.put(AppConstants.PREF_KEY_FORM_IDS, JSON.stringify(ids));
+      await this.prefs.put(AppConstants.PREF_KEY_FORM_DIMS, JSON.stringify(list));
       await this.prefs.flush();
     } catch (e) {
       const err: BusinessError = e as BusinessError;

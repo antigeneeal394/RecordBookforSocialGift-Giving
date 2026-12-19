@@ -10,6 +10,8 @@ export class PrivacySettings {
   pinHash: string = '';
   pinSalt: string = '';
   sampleSeeded: boolean = false;
+  lastSystemBackupAt: number = 0;
+  lastSystemRestoreAt: number = 0;
 }
 
 export class BackupPayload {

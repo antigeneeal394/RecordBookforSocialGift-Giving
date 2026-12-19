@@ -121,6 +121,36 @@ export class RdbHelper {
     return this.store !== null;
   }
 
+  async backupDatabase(backupFileName: string): Promise<boolean> {
+    if (this.store === null) {
+      return false;
+    }
+    try {
+      await this.store.backup(backupFileName);
+      Logger.info('RdbHelper', `RdbStore backed up to ${backupFileName}`);
+      return true;
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.warn('RdbHelper', `RdbStore backup failed: code=${err.code}, msg=${err.message}`);
+      return false;
+    }
+  }
+
+  async restoreDatabase(backupFileName: string): Promise<boolean> {
+    if (this.store === null) {
+      return false;
+    }
+    try {
+      await this.store.restore(backupFileName);
+      Logger.info('RdbHelper', `RdbStore restored from ${backupFileName}`);
+      return true;
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.warn('RdbHelper', `RdbStore restore failed: code=${err.code}, msg=${err.message}`);
+      return false;
+    }
+  }
+
   private async createSchema(rdb: relationalStore.RdbStore): Promise<void> {
     try {
       await rdb.executeSql(SQL_CREATE_BOOKS);

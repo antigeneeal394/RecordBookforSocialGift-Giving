@@ -488,7 +488,7 @@ export struct CalendarProfileView {
                   .fontSize(15)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(ThemeColors.INK_PRIMARY)
-                Text(`密码锁：${this.appLockOn ? '已开启' : '未开启'} · 支持 JSON 备份与 CSV 导出`)
+                Text(`密码锁：${this.appLockOn ? '已开启' : '未开启'} · 支持手机克隆、系统云备份与 JSON/CSV`)
                   .fontSize(12)
                   .fontColor(ThemeColors.INK_MUTED)
               }
