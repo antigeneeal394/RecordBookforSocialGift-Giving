@@ -435,7 +435,7 @@ export struct AnalyticsView {
                   .padding({ top: 8, bottom: 8 })
                   .onClick(() => {
                     const params: ContactDetailParams = { contactId: rank.contactId };
-                    UiHelper.pushUrl('pages/ContactDetailPage', params);
+                    UiHelper.pushUrl(this.getUIContext(), 'pages/ContactDetailPage', params);
                   })
                 }, (rank: ContactRankItem): string => `${rank.contactId}_${rank.totalAmount}`)
               }

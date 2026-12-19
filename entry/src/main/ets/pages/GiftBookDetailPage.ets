@@ -37,7 +37,7 @@ struct GiftBookDetailPage {
   private allBookRecordsCache: GiftRecord[] = [];
 
   aboutToAppear(): void {
-    const rawParams: Object | undefined | null = UiHelper.getParams();
+    const rawParams: Object | undefined | null = UiHelper.getParams(this.getUIContext());
     if (rawParams !== undefined && rawParams !== null) {
       const params: BookDetailParams = rawParams as BookDetailParams;
       this.bookId = params.bookId;
@@ -84,40 +84,41 @@ struct GiftBookDetailPage {
       presetCategory: this.book.category,
       presetEventDate: this.book.eventDate
     };
-    UiHelper.pushUrl('pages/RecordEditorPage', params);
+    UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
   }
 
   private exportBookCsv(): void {
-    const context: common.UIAbilityContext = getContext(this) as common.UIAbilityContext;
+    const context: common.UIAbilityContext | null = UiHelper.getAbilityContext(this.getUIContext());
+    if (context === null) {
+      UiHelper.showToast(this.getUIContext(), '无法获取应用上下文，请重试');
+      return;
+    }
     AppStorage.setOrCreate('suppress_next_relock', true);
     BackupService.exportCsvRecords(context, this.allBookRecordsCache, [this.book], this.book.title)
       .then((uri: string) => {
         if (uri.length > 0) {
-          UiHelper.showToast(`已导出「${this.book.title}」完整 CSV 礼单`);
+          UiHelper.showToast(this.getUIContext(), `已导出「${this.book.title}」完整 CSV 礼单`);
         }
       })
       .catch((err: Error) => {
-        UiHelper.showToast(err.message);
+        UiHelper.showToast(this.getUIContext(), err.message);
       });
   }
 
   private confirmDeleteBook(): void {
-    AlertDialog.show({
-      title: '删除礼簿',
-      message: `确认删除「${this.book.title}」吗？簿内已登记的礼金记录不会被删除，将转为普通收礼记录保留。`,
-      autoCancel: true,
-      primaryButton: { value: '取消', action: () => {} },
-      secondaryButton: {
-        value: '删除礼簿',
-        fontColor: ThemeColors.VERMILION,
-        action: () => {
-          AppStateService.getInstance().deleteBook(this.book.id).then(() => {
-            UiHelper.showToast('礼簿已删除');
-            UiHelper.back();
-          });
-        }
+    UiHelper.showConfirmDialog(
+      this.getUIContext(),
+      '删除礼簿',
+      `确认删除「${this.book.title}」吗？簿内已登记的礼金记录不会被删除，将转为普通收礼记录保留。`,
+      '删除礼簿',
+      ThemeColors.VERMILION,
+      () => {
+        AppStateService.getInstance().deleteBook(this.book.id).then(() => {
+          UiHelper.showToast(this.getUIContext(), '礼簿已删除');
+          UiHelper.back(this.getUIContext());
+        });
       }
-    });
+    );
   }
 
   build() {
@@ -131,7 +132,7 @@ struct GiftBookDetailPage {
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
           .onClick(() => {
-            UiHelper.back();
+            UiHelper.back(this.getUIContext());
           })
 
         Text('礼簿详情')
@@ -309,7 +310,7 @@ struct GiftBookDetailPage {
                   record: rec,
                   onRowClick: (item: GiftRecord): void => {
                     const params: RecordEditorParams = { recordId: item.id };
-                    UiHelper.pushUrl('pages/RecordEditorPage', params);
+                    UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
                   },
                   onToggleRepay: (item: GiftRecord): void => {
                     AppStateService.getInstance().toggleRepayStatus(item.id);

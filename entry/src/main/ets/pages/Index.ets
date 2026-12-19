@@ -38,10 +38,10 @@ struct Index {
       this.currentTab = 0;
     } else if (target === 'quick_give') {
       const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
-      UiHelper.pushUrl('pages/RecordEditorPage', params);
+      UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
     } else if (target === 'quick_receive') {
       const params: RecordEditorParams = { presetDirection: GiftDirection.RECEIVE };
-      UiHelper.pushUrl('pages/RecordEditorPage', params);
+      UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
     } else if (target === 'calendar') {
       this.currentTab = 3;
     } else if (target === 'analytics') {
@@ -155,7 +155,7 @@ struct Index {
       .zIndex(10)
       .onClick(() => {
         const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
-        UiHelper.pushUrl('pages/RecordEditorPage', params);
+        UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
       })
 
       // 隐私锁全屏拦截层（最高层级 + 彻底阻断底层触摸穿透）

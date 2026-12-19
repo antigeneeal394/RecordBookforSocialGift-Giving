@@ -68,23 +68,23 @@ struct BackupPrivacyPage {
       this.showPinSetup = true;
       this.newPin = '';
       this.confirmPin = '';
-      UiHelper.showToast('请先设置 4 位数字隐私密码');
+      UiHelper.showToast(this.getUIContext(), '请先设置 4 位数字隐私密码');
       return;
     }
     PrivacyService.getInstance().setAppLockEnabled(nextOn).then(() => {
       this.refreshState();
-      UiHelper.showToast(nextOn ? '已开启应用隐私锁' : '已关闭应用隐私锁');
+      UiHelper.showToast(this.getUIContext(), nextOn ? '已开启应用隐私锁' : '已关闭应用隐私锁');
     });
   }
 
   private handleSavePin(): void {
     const pinRegex: RegExp = /^\d{4}$/;
     if (!pinRegex.test(this.newPin)) {
-      UiHelper.showToast('请输入 4 位纯数字密码');
+      UiHelper.showToast(this.getUIContext(), '请输入 4 位纯数字密码');
       return;
     }
     if (this.newPin !== this.confirmPin) {
-      UiHelper.showToast('两次输入的密码不一致');
+      UiHelper.showToast(this.getUIContext(), '两次输入的密码不一致');
       return;
     }
     PrivacyService.getInstance().setPinCode(this.newPin).then(() => {
@@ -92,7 +92,7 @@ struct BackupPrivacyPage {
       this.newPin = '';
       this.confirmPin = '';
       this.refreshState();
-      UiHelper.showToast('4 位隐私密码设置成功，隐私锁已开启');
+      UiHelper.showToast(this.getUIContext(), '4 位隐私密码设置成功，隐私锁已开启');
     });
   }
 
@@ -106,7 +106,7 @@ struct BackupPrivacyPage {
         Promise.resolve().then(() => {
           this.biometricEnabled = false;
         });
-        UiHelper.showToast('请先设置并开启 4 位隐私密码');
+        UiHelper.showToast(this.getUIContext(), '请先设置并开启 4 位隐私密码');
         return;
       }
       this.biometricEnabled = true;
@@ -115,37 +115,45 @@ struct BackupPrivacyPage {
           if (outcome.success) {
             PrivacyService.getInstance().setBiometricEnabled(true).then(() => {
               this.refreshState();
-              UiHelper.showToast('已启用系统生物识别解锁');
+              UiHelper.showToast(this.getUIContext(), '已启用系统生物识别解锁');
             });
           } else {
             this.biometricEnabled = false;
-            UiHelper.showToast(outcome.message);
+            UiHelper.showToast(this.getUIContext(), outcome.message);
           }
         });
     } else {
       PrivacyService.getInstance().setBiometricEnabled(false).then(() => {
         this.refreshState();
-        UiHelper.showToast('已关闭生物识别解锁');
+        UiHelper.showToast(this.getUIContext(), '已关闭生物识别解锁');
       });
     }
   }
 
   private handleExportJson(): void {
-    const context: common.UIAbilityContext = getContext(this) as common.UIAbilityContext;
+    const context: common.UIAbilityContext | null = UiHelper.getAbilityContext(this.getUIContext());
+    if (context === null) {
+      UiHelper.showToast(this.getUIContext(), '无法获取应用上下文，请重试');
+      return;
+    }
     const payload: BackupPayload = AppStateService.getInstance().buildBackupPayload();
     AppStorage.setOrCreate('suppress_next_relock', true);
     BackupService.exportJsonBackup(context, payload).then((uri: string) => {
       if (uri.length > 0) {
         this.statusBanner = `JSON 全量备份已导出（${payload.books.length} 个礼簿，${payload.records.length} 笔往来）`;
-        UiHelper.showToast('JSON 备份导出成功');
+        UiHelper.showToast(this.getUIContext(), 'JSON 备份导出成功');
       }
     }).catch((err: Error) => {
-      UiHelper.showToast(err.message);
+      UiHelper.showToast(this.getUIContext(), err.message);
     });
   }
 
   private handleImportJson(replaceExisting: boolean): void {
-    const context: common.UIAbilityContext = getContext(this) as common.UIAbilityContext;
+    const context: common.UIAbilityContext | null = UiHelper.getAbilityContext(this.getUIContext());
+    if (context === null) {
+      UiHelper.showToast(this.getUIContext(), '无法获取应用上下文，请重试');
+      return;
+    }
     AppStorage.setOrCreate('suppress_next_relock', true);
     BackupService.pickTextFile(context, ['.json']).then((rawText: string | null) => {
       if (rawText === null) {
@@ -155,32 +163,40 @@ struct BackupPrivacyPage {
         .then((summary: BackupImportSummary) => {
           this.statusBanner =
             `已导入：${summary.booksCount} 个礼簿 · ${summary.contactsCount} 位亲友 · ${summary.recordsCount} 笔礼金 · ${summary.remindersCount} 条提醒`;
-          UiHelper.showToast('JSON 备份恢复完成');
+          UiHelper.showToast(this.getUIContext(), 'JSON 备份恢复完成');
         })
         .catch((err: Error) => {
-          UiHelper.showToast(`解析失败：${err.message}`);
+          UiHelper.showToast(this.getUIContext(), `解析失败：${err.message}`);
         });
     }).catch((err: Error) => {
-      UiHelper.showToast(err.message);
+      UiHelper.showToast(this.getUIContext(), err.message);
     });
   }
 
   private handleExportCsv(): void {
-    const context: common.UIAbilityContext = getContext(this) as common.UIAbilityContext;
+    const context: common.UIAbilityContext | null = UiHelper.getAbilityContext(this.getUIContext());
+    if (context === null) {
+      UiHelper.showToast(this.getUIContext(), '无法获取应用上下文，请重试');
+      return;
+    }
     const app: AppStateService = AppStateService.getInstance();
     AppStorage.setOrCreate('suppress_next_relock', true);
     BackupService.exportCsvRecords(context, app.getRecords(), app.getBooks()).then((uri: string) => {
       if (uri.length > 0) {
         this.statusBanner = `CSV 礼金明细已导出（共 ${this.recordCount} 笔，UTF-8 BOM 编码可直接用 Excel/WPS 打开）`;
-        UiHelper.showToast('CSV 表格导出成功');
+        UiHelper.showToast(this.getUIContext(), 'CSV 表格导出成功');
       }
     }).catch((err: Error) => {
-      UiHelper.showToast(err.message);
+      UiHelper.showToast(this.getUIContext(), err.message);
     });
   }
 
   private handleImportCsv(): void {
-    const context: common.UIAbilityContext = getContext(this) as common.UIAbilityContext;
+    const context: common.UIAbilityContext | null = UiHelper.getAbilityContext(this.getUIContext());
+    if (context === null) {
+      UiHelper.showToast(this.getUIContext(), '无法获取应用上下文，请重试');
+      return;
+    }
     AppStorage.setOrCreate('suppress_next_relock', true);
     BackupService.pickTextFile(context, ['.csv']).then((rawText: string | null) => {
       if (rawText === null) {
@@ -188,38 +204,35 @@ struct BackupPrivacyPage {
       }
       AppStateService.getInstance().importCsvRecords(rawText).then((summary: BackupImportSummary) => {
         this.statusBanner = `CSV 导入成功：新增 ${summary.recordsCount} 笔记录，跳过 ${summary.skippedCount} 行无效数据`;
-        UiHelper.showToast(`成功导入 ${summary.recordsCount} 笔记录`);
+        UiHelper.showToast(this.getUIContext(), `成功导入 ${summary.recordsCount} 笔记录`);
       }).catch((err: Error) => {
-        UiHelper.showToast(`导入失败：${err.message}`);
+        UiHelper.showToast(this.getUIContext(), `导入失败：${err.message}`);
       });
     }).catch((err: Error) => {
-      UiHelper.showToast(err.message);
+      UiHelper.showToast(this.getUIContext(), err.message);
     });
   }
 
   private confirmClearAll(): void {
-    AlertDialog.show({
-      title: '清空全部本地数据',
-      message: '此操作将清除所有礼簿、亲友、礼金明细及提醒，建议先导出 JSON 备份。确定清空吗？',
-      autoCancel: true,
-      primaryButton: { value: '取消', action: () => {} },
-      secondaryButton: {
-        value: '确认清空',
-        fontColor: ThemeColors.VERMILION,
-        action: () => {
-          AppStateService.getInstance().clearAllDataWithoutSeed().then(() => {
-            this.statusBanner = '本地账本数据已清空';
-            UiHelper.showToast('已清空全部本地数据');
-          });
-        }
+    UiHelper.showConfirmDialog(
+      this.getUIContext(),
+      '清空全部本地数据',
+      '此操作将清除所有礼簿、亲友、礼金明细及提醒，建议先导出 JSON 备份。确定清空吗？',
+      '确认清空',
+      ThemeColors.VERMILION,
+      () => {
+        AppStateService.getInstance().clearAllDataWithoutSeed().then(() => {
+          this.statusBanner = '本地账本数据已清空';
+          UiHelper.showToast(this.getUIContext(), '已清空全部本地数据');
+        });
       }
-    });
+    );
   }
 
   private handleSeedSample(): void {
     AppStateService.getInstance().seedSampleData().then(() => {
       this.statusBanner = '已载入体验示例礼簿与人情往来记录';
-      UiHelper.showToast('示例数据已载入');
+      UiHelper.showToast(this.getUIContext(), '示例数据已载入');
     });
   }
 
@@ -234,7 +247,7 @@ struct BackupPrivacyPage {
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
           .onClick(() => {
-            UiHelper.back();
+            UiHelper.back(this.getUIContext());
           })
 
         Text('隐私保护与数据备份')
@@ -499,19 +512,16 @@ struct BackupPrivacyPage {
                 .backgroundColor(ThemeColors.AMBER_SOFT)
                 .borderRadius(10)
                 .onClick(() => {
-                  AlertDialog.show({
-                    title: '覆盖恢复备份',
-                    message: '覆盖恢复将先清空当前本地记录，再导入所选 JSON 备份文件，确定继续吗？',
-                    autoCancel: true,
-                    primaryButton: { value: '取消', action: () => {} },
-                    secondaryButton: {
-                      value: '选择备份文件',
-                      fontColor: ThemeColors.VERMILION,
-                      action: () => {
-                        this.handleImportJson(true);
-                      }
+                  UiHelper.showConfirmDialog(
+                    this.getUIContext(),
+                    '覆盖恢复备份',
+                    '覆盖恢复将先清空当前本地记录，再导入所选 JSON 备份文件，确定继续吗？',
+                    '选择备份文件',
+                    ThemeColors.VERMILION,
+                    () => {
+                      this.handleImportJson(true);
                     }
-                  });
+                  );
                 })
             }
             .width('100%')

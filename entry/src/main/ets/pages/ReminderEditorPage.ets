@@ -31,7 +31,7 @@ struct ReminderEditorPage {
   private readonly budgetPresets: number[] = [300, 500, 600, 800, 1000, 2000];
 
   aboutToAppear(): void {
-    const rawParams: Object | undefined | null = UiHelper.getParams();
+    const rawParams: Object | undefined | null = UiHelper.getParams(this.getUIContext());
     if (rawParams !== undefined && rawParams !== null) {
       const params: ReminderEditorParams = rawParams as ReminderEditorParams;
       if (params.reminderId !== undefined && params.reminderId.length > 0) {
@@ -57,21 +57,22 @@ struct ReminderEditorPage {
 
   private pickDate(): void {
     const p: DateParts = DateUtil.parseDateParts(this.eventDate);
-    DatePickerDialog.show({
-      start: new Date('2020-01-01'),
-      end: new Date('2050-12-31'),
-      selected: new Date(p.year, p.month - 1, p.day),
-      onDateAccept: (d: Date) => {
+    UiHelper.showDatePicker(
+      this.getUIContext(),
+      new Date('2020-01-01'),
+      new Date('2050-12-31'),
+      new Date(p.year, p.month - 1, p.day),
+      (d: Date) => {
         this.eventDate = DateUtil.formatDate(d.getFullYear(), d.getMonth() + 1, d.getDate());
         this.lunarDisplay = DateUtil.solarToLunar(this.eventDate).fullText;
       }
-    });
+    );
   }
 
   private handleSave(): void {
     const cleanTitle: string = this.title.trim();
     if (cleanTitle.length === 0) {
-      UiHelper.showToast('请输入喜事或提醒标题');
+      UiHelper.showToast(this.getUIContext(), '请输入喜事或提醒标题');
       return;
     }
     const amt: number = Number.parseFloat(this.plannedAmountText.trim());
@@ -89,11 +90,11 @@ struct ReminderEditorPage {
     ev.note = this.note.trim();
     ev.createdAt = this.existingCreatedAt;
 
-    const context: common.UIAbilityContext = getContext(this) as common.UIAbilityContext;
-    AppStateService.getInstance().saveReminder(ev, context).then((saved: ReminderEvent) => {
+    const context: common.UIAbilityContext | null = UiHelper.getAbilityContext(this.getUIContext());
+    AppStateService.getInstance().saveReminder(ev, context !== null ? context : undefined).then((saved: ReminderEvent) => {
       const sysTip: string = saved.systemReminderId >= 0 ? '（已同步系统日历提醒）' : '（已加入应用喜事日程）';
-      UiHelper.showToast(`提醒已保存${sysTip}`);
-      UiHelper.back();
+      UiHelper.showToast(this.getUIContext(), `提醒已保存${sysTip}`);
+      UiHelper.back(this.getUIContext());
     });
   }
 
@@ -101,22 +102,19 @@ struct ReminderEditorPage {
     if (this.editingId.length === 0) {
       return;
     }
-    AlertDialog.show({
-      title: '删除提醒',
-      message: `确认删除「${this.title}」吗？`,
-      autoCancel: true,
-      primaryButton: { value: '取消', action: () => {} },
-      secondaryButton: {
-        value: '删除',
-        fontColor: ThemeColors.VERMILION,
-        action: () => {
-          AppStateService.getInstance().deleteReminder(this.editingId).then(() => {
-            UiHelper.showToast('提醒已删除');
-            UiHelper.back();
-          });
-        }
+    UiHelper.showConfirmDialog(
+      this.getUIContext(),
+      '删除提醒',
+      `确认删除「${this.title}」吗？`,
+      '删除',
+      ThemeColors.VERMILION,
+      () => {
+        AppStateService.getInstance().deleteReminder(this.editingId).then(() => {
+          UiHelper.showToast(this.getUIContext(), '提醒已删除');
+          UiHelper.back(this.getUIContext());
+        });
       }
-    });
+    );
   }
 
   build() {
@@ -129,7 +127,7 @@ struct ReminderEditorPage {
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
           .onClick(() => {
-            UiHelper.back();
+            UiHelper.back(this.getUIContext());
           })
 
         Text(this.editingId.length > 0 ? '编辑喜事提醒' : '新建喜事提醒')

@@ -45,7 +45,7 @@ struct GiftBookListPage {
 
   aboutToAppear(): void {
     this.refreshData();
-    const rawParams: Object | undefined | null = UiHelper.getParams();
+    const rawParams: Object | undefined | null = UiHelper.getParams(this.getUIContext());
     if (rawParams !== undefined && rawParams !== null) {
       const params: GiftBookListParams = rawParams as GiftBookListParams;
       if (params.autoCreate === true) {
@@ -85,20 +85,21 @@ struct GiftBookListPage {
 
   private pickDate(): void {
     const p: DateParts = DateUtil.parseDateParts(this.formDate);
-    DatePickerDialog.show({
-      start: new Date('1980-01-01'),
-      end: new Date('2050-12-31'),
-      selected: new Date(p.year, p.month - 1, p.day),
-      onDateAccept: (d: Date) => {
+    UiHelper.showDatePicker(
+      this.getUIContext(),
+      new Date('1980-01-01'),
+      new Date('2050-12-31'),
+      new Date(p.year, p.month - 1, p.day),
+      (d: Date) => {
         this.formDate = DateUtil.formatDate(d.getFullYear(), d.getMonth() + 1, d.getDate());
       }
-    });
+    );
   }
 
   private handleSaveBook(): void {
     const cleanTitle: string = this.formTitle.trim();
     if (cleanTitle.length === 0) {
-      UiHelper.showToast('请输入礼簿名称，如“宝宝满月酒礼簿”');
+      UiHelper.showToast(this.getUIContext(), '请输入礼簿名称，如“宝宝满月酒礼簿”');
       return;
     }
     const book: GiftBook = new GiftBook();
@@ -112,7 +113,7 @@ struct GiftBookListPage {
 
     AppStateService.getInstance().saveBook(book).then(() => {
       this.showFormPanel = false;
-      UiHelper.showToast(this.editingBookId.length > 0 ? '礼簿已更新' : '新礼簿创建成功');
+      UiHelper.showToast(this.getUIContext(), this.editingBookId.length > 0 ? '礼簿已更新' : '新礼簿创建成功');
     });
   }
 
@@ -126,7 +127,7 @@ struct GiftBookListPage {
 
   private openBookDetail(bookId: string): void {
     const params: BookDetailParams = { bookId: bookId };
-    UiHelper.pushUrl('pages/GiftBookDetailPage', params);
+    UiHelper.pushUrl(this.getUIContext(), 'pages/GiftBookDetailPage', params);
   }
 
   build() {
@@ -140,7 +141,7 @@ struct GiftBookListPage {
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
           .onClick(() => {
-            UiHelper.back();
+            UiHelper.back(this.getUIContext());
           })
 
         Text('我的收礼礼簿')

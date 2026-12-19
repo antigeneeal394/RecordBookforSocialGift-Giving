@@ -65,21 +65,21 @@ export struct CalendarProfileView {
 
   private openReminderEditor(reminderId?: string): void {
     const params: ReminderEditorParams = { reminderId: reminderId };
-    UiHelper.pushUrl('pages/ReminderEditorPage', params);
+    UiHelper.pushUrl(this.getUIContext(), 'pages/ReminderEditorPage', params);
   }
 
   private handleConvertToRecord(item: ReminderEvent): void {
     AppStateService.getInstance().convertReminderToRecord(item.id).then((saved: GiftRecord | null) => {
       if (saved !== null) {
         const amtText: string = FormatUtil.formatAmount(saved.amount, this.amountMasked);
-        UiHelper.showToast(`已转为随礼记录（${amtText}）并标记完成`);
+        UiHelper.showToast(this.getUIContext(), `已转为随礼记录（${amtText}）并标记完成`);
       }
     });
   }
 
   private handleMarkDone(item: ReminderEvent): void {
     AppStateService.getInstance().markReminderDone(item.id).then(() => {
-      UiHelper.showToast('已标记为完成');
+      UiHelper.showToast(this.getUIContext(), '已标记为完成');
     });
   }
 
@@ -92,12 +92,12 @@ export struct CalendarProfileView {
       presetCategory: rec.category,
       presetAmount: rec.amount
     };
-    UiHelper.pushUrl('pages/RecordEditorPage', params);
+    UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
   }
 
   private handleMarkRepaid(rec: GiftRecord): void {
     AppStateService.getInstance().toggleRepayStatus(rec.id).then(() => {
-      UiHelper.showToast(`已将「${rec.contactName}」标记为已还礼`);
+      UiHelper.showToast(this.getUIContext(), `已将「${rec.contactName}」标记为已还礼`);
     });
   }
 
@@ -417,7 +417,7 @@ export struct CalendarProfileView {
                     .alignItems(HorizontalAlign.Start)
                     .onClick(() => {
                       const params: RecordEditorParams = { recordId: rec.id };
-                      UiHelper.pushUrl('pages/RecordEditorPage', params);
+                      UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
                     })
 
                     Button('已还')
@@ -503,7 +503,7 @@ export struct CalendarProfileView {
             .width('100%')
             .padding({ top: 12, bottom: 12 })
             .onClick(() => {
-              UiHelper.pushUrl('pages/BackupPrivacyPage');
+              UiHelper.pushUrl(this.getUIContext(), 'pages/BackupPrivacyPage');
             })
 
             Divider().color(ThemeColors.DIVIDER)
@@ -530,7 +530,7 @@ export struct CalendarProfileView {
             .padding({ top: 12, bottom: 12 })
             .onClick(() => {
               const params: GiftBookListParams = { autoCreate: false };
-              UiHelper.pushUrl('pages/GiftBookListPage', params);
+              UiHelper.pushUrl(this.getUIContext(), 'pages/GiftBookListPage', params);
             })
           }
           .width('100%')

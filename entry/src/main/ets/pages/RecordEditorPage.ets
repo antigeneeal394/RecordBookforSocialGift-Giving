@@ -21,7 +21,7 @@ import { UiHelper } from '../utils/UiHelper';
 @Component
 struct RecordEditorPage {
   @State editingId: string = '';
-  @State direction: GiftDirection = GiftDirection.GIVE;
+  @State giftDirection: GiftDirection = GiftDirection.GIVE;
   @State amountText: string = '';
   @State contactId: string = '';
   @State contactName: string = '';
@@ -44,14 +44,14 @@ struct RecordEditorPage {
     this.books = service.getBooks();
     this.recentContacts = service.getContacts().slice(0, 10);
 
-    const rawParams: Object | undefined | null = UiHelper.getParams();
+    const rawParams: Object | undefined | null = UiHelper.getParams(this.getUIContext());
     if (rawParams !== undefined && rawParams !== null) {
       const params: RecordEditorParams = rawParams as RecordEditorParams;
       if (params.recordId !== undefined && params.recordId.length > 0) {
         const existing: GiftRecord | null = service.getRecordById(params.recordId);
         if (existing !== null) {
           this.editingId = existing.id;
-          this.direction = existing.direction;
+          this.giftDirection = existing.direction;
           this.amountText = existing.amount.toString();
           this.contactId = existing.contactId;
           this.contactName = existing.contactName;
@@ -68,7 +68,7 @@ struct RecordEditorPage {
       }
 
       if (params.presetDirection !== undefined) {
-        this.direction = params.presetDirection;
+        this.giftDirection = params.presetDirection;
       }
       if (params.presetBookId !== undefined) {
         this.bookId = params.presetBookId;
@@ -102,16 +102,17 @@ struct RecordEditorPage {
 
   private openDatePicker(): void {
     const parts: DateParts = DateUtil.parseDateParts(this.eventDate);
-    DatePickerDialog.show({
-      start: new Date('1980-01-01'),
-      end: new Date('2050-12-31'),
-      selected: new Date(parts.year, parts.month - 1, parts.day),
-      onDateAccept: (val: Date) => {
+    UiHelper.showDatePicker(
+      this.getUIContext(),
+      new Date('1980-01-01'),
+      new Date('2050-12-31'),
+      new Date(parts.year, parts.month - 1, parts.day),
+      (val: Date) => {
         const formatted: string = DateUtil.formatDate(val.getFullYear(), val.getMonth() + 1, val.getDate());
         this.eventDate = formatted;
         this.lunarDisplay = DateUtil.solarToLunar(formatted).fullText;
       }
-    });
+    );
   }
 
   private handleSave(): void {
@@ -121,19 +122,19 @@ struct RecordEditorPage {
     const cleanName: string = this.contactName.trim();
     const amountVal: number = this.getParsedAmount();
     if (cleanName.length === 0) {
-      UiHelper.showToast('请填写亲友姓名');
+      UiHelper.showToast(this.getUIContext(), '请填写亲友姓名');
       return;
     }
     if (amountVal <= 0) {
-      UiHelper.showToast('请输入有效的礼金金额');
+      UiHelper.showToast(this.getUIContext(), '请输入有效的礼金金额');
       return;
     }
 
     this.saving = true;
     const rec: GiftRecord = new GiftRecord();
     rec.id = this.editingId;
-    rec.direction = this.direction;
-    rec.bookId = this.direction === GiftDirection.RECEIVE ? this.bookId : '';
+    rec.direction = this.giftDirection;
+    rec.bookId = this.giftDirection === GiftDirection.RECEIVE ? this.bookId : '';
     rec.contactId = this.contactId;
     rec.contactName = cleanName;
     rec.relationGroup = this.relationGroup;
@@ -146,11 +147,11 @@ struct RecordEditorPage {
 
     AppStateService.getInstance().saveRecord(rec).then(() => {
       this.saving = false;
-      UiHelper.showToast(this.editingId.length > 0 ? '礼金记录已更新' : '已记入礼簿');
-      UiHelper.back();
+      UiHelper.showToast(this.getUIContext(), this.editingId.length > 0 ? '礼金记录已更新' : '已记入礼簿');
+      UiHelper.back(this.getUIContext());
     }).catch((err: Error) => {
       this.saving = false;
-      UiHelper.showToast(`保存失败：${err.message}`);
+      UiHelper.showToast(this.getUIContext(), `保存失败：${err.message}`);
     });
   }
 
@@ -158,25 +159,19 @@ struct RecordEditorPage {
     if (this.editingId.length === 0) {
       return;
     }
-    AlertDialog.show({
-      title: '删除记录',
-      message: `确认删除与「${this.contactName}」的这笔礼金记录吗？`,
-      autoCancel: true,
-      primaryButton: {
-        value: '取消',
-        action: () => {}
-      },
-      secondaryButton: {
-        value: '确认删除',
-        fontColor: ThemeColors.VERMILION,
-        action: () => {
-          AppStateService.getInstance().deleteRecord(this.editingId).then(() => {
-            UiHelper.showToast('已删除该记录');
-            UiHelper.back();
-          });
-        }
+    UiHelper.showConfirmDialog(
+      this.getUIContext(),
+      '删除记录',
+      `确认删除与「${this.contactName}」的这笔礼金记录吗？`,
+      '确认删除',
+      ThemeColors.VERMILION,
+      () => {
+        AppStateService.getInstance().deleteRecord(this.editingId).then(() => {
+          UiHelper.showToast(this.getUIContext(), '已删除该记录');
+          UiHelper.back(this.getUIContext());
+        });
       }
-    });
+    );
   }
 
   @Builder
@@ -205,7 +200,7 @@ struct RecordEditorPage {
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
           .onClick(() => {
-            UiHelper.back();
+            UiHelper.back(this.getUIContext());
           })
 
         Text(this.editingId.length > 0 ? '编辑礼金记录' : '记一笔人情')
@@ -256,11 +251,11 @@ struct RecordEditorPage {
               .height(42)
               .fontSize(15)
               .fontWeight(FontWeight.Bold)
-              .fontColor(this.direction === GiftDirection.GIVE ? ThemeColors.WHITE : ThemeColors.JADE)
-              .backgroundColor(this.direction === GiftDirection.GIVE ? ThemeColors.JADE : ThemeColors.JADE_SOFT)
+              .fontColor(this.giftDirection === GiftDirection.GIVE ? ThemeColors.WHITE : ThemeColors.JADE)
+              .backgroundColor(this.giftDirection === GiftDirection.GIVE ? ThemeColors.JADE : ThemeColors.JADE_SOFT)
               .borderRadius(12)
               .onClick(() => {
-                this.direction = GiftDirection.GIVE;
+                this.giftDirection = GiftDirection.GIVE;
               })
 
             Button('收礼（入账）')
@@ -268,11 +263,11 @@ struct RecordEditorPage {
               .height(42)
               .fontSize(15)
               .fontWeight(FontWeight.Bold)
-              .fontColor(this.direction === GiftDirection.RECEIVE ? ThemeColors.WHITE : ThemeColors.VERMILION)
-              .backgroundColor(this.direction === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.VERMILION_SOFT)
+              .fontColor(this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.WHITE : ThemeColors.VERMILION)
+              .backgroundColor(this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.VERMILION_SOFT)
               .borderRadius(12)
               .onClick(() => {
-                this.direction = GiftDirection.RECEIVE;
+                this.giftDirection = GiftDirection.RECEIVE;
               })
           }
           .width('100%')
@@ -283,7 +278,7 @@ struct RecordEditorPage {
               Text('¥')
                 .fontSize(26)
                 .fontWeight(FontWeight.Bold)
-                .fontColor(this.direction === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
+                .fontColor(this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
 
               TextInput({ placeholder: '输入礼金金额，如 600', text: this.amountText })
                 .layoutWeight(1)
@@ -325,7 +320,7 @@ struct RecordEditorPage {
                   .fontWeight(this.getParsedAmount() === amt ? FontWeight.Bold : FontWeight.Normal)
                   .fontColor(this.getParsedAmount() === amt ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
                   .backgroundColor(this.getParsedAmount() === amt
-                    ? (this.direction === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
+                    ? (this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
                     : ThemeColors.PAPER_SURFACE)
                   .padding({ left: 12, right: 12, top: 6, bottom: 6 })
                   .borderRadius(14)
@@ -463,7 +458,7 @@ struct RecordEditorPage {
           .alignItems(HorizontalAlign.Start)
 
           // 归属收礼礼簿（仅收礼模式下展示）
-          if (this.direction === GiftDirection.RECEIVE && this.books.length > 0) {
+          if (this.giftDirection === GiftDirection.RECEIVE && this.books.length > 0) {
             Column({ space: 10 }) {
               Text('归属收礼礼簿（可选）')
                 .fontSize(14)
@@ -591,7 +586,7 @@ struct RecordEditorPage {
             .fontSize(16)
             .fontWeight(FontWeight.Bold)
             .fontColor(ThemeColors.WHITE)
-            .backgroundColor(this.direction === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
+            .backgroundColor(this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
             .borderRadius(14)
             .margin({ top: 4, bottom: 28 })
             .onClick(() => {

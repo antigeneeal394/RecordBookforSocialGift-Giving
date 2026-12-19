@@ -65,23 +65,23 @@ export struct LedgerHomeView {
   }
 
   private openRecordEditor(params: RecordEditorParams): void {
-    UiHelper.pushUrl('pages/RecordEditorPage', params);
+    UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
   }
 
   private openBookDetail(bookId: string): void {
     const params: BookDetailParams = { bookId: bookId };
-    UiHelper.pushUrl('pages/GiftBookDetailPage', params);
+    UiHelper.pushUrl(this.getUIContext(), 'pages/GiftBookDetailPage', params);
   }
 
   private openBookList(autoCreate: boolean): void {
     const params: GiftBookListParams = { autoCreate: autoCreate };
-    UiHelper.pushUrl('pages/GiftBookListPage', params);
+    UiHelper.pushUrl(this.getUIContext(), 'pages/GiftBookListPage', params);
   }
 
   private toggleMask(): void {
     const nextMasked: boolean = !this.amountMasked;
     AppStateService.getInstance().setAmountMasked(nextMasked).then(() => {
-      UiHelper.showToast(nextMasked ? '已开启金额隐私脱敏' : '已恢复显示具体金额');
+      UiHelper.showToast(this.getUIContext(), nextMasked ? '已开启金额隐私脱敏' : '已恢复显示具体金额');
     });
   }
 
@@ -95,7 +95,7 @@ export struct LedgerHomeView {
       } else {
         msg = '已清除还礼标记';
       }
-      UiHelper.showToast(msg);
+      UiHelper.showToast(this.getUIContext(), msg);
     });
   }
 
@@ -283,7 +283,7 @@ export struct LedgerHomeView {
             .padding({ left: 10, right: 10, top: 7, bottom: 7 })
             .borderRadius(14)
             .onClick(() => {
-              UiHelper.pushUrl('pages/BackupPrivacyPage');
+              UiHelper.pushUrl(this.getUIContext(), 'pages/BackupPrivacyPage');
             })
         }
       }

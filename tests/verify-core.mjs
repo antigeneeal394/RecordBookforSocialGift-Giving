@@ -207,7 +207,7 @@ check(`扫描全部 ${allEtsFiles.length} 个 .ets 文件的相对导入与大�
 });
 
 check('全部页面路由跳转（UiHelper.pushUrl / router.pushUrl）均已在 main_pages.json 注册', () => {
-  const routerRegex = /(?:url:\s*|UiHelper\.pushUrl\(\s*)['"](pages\/[^'"]+)['"]/g;
+  const routerRegex = /(?:url:\s*|UiHelper\.pushUrl\(\s*[^,]+,\s*)['"](pages\/[^'"]+)['"]/g;
   let routeCount = 0;
   for (const file of allEtsFiles) {
     const content = fs.readFileSync(file, 'utf8');
@@ -279,25 +279,95 @@ check('全部 @Entry 组件 build() 仅包含单一根容器（禁止顶层 if/F
   assert.equal(badEntries.length, 0, `@Entry 组件 build() 根节点必须为单一容器:\n${badEntries.join('\n')}`);
 });
 
-check('ArkTS 严格空值校验与异常安全审计（无 TS2367 冗余判空、页面路由与提示统一经 UiHelper 捕获异常）', () => {
+check('全部 @Component struct 属性名不与 CustomComponent/CommonAttribute 内置方法冲突（防 10505001 错误）', () => {
+  const reservedNames = new Set([
+    'direction', 'width', 'height', 'size', 'padding', 'margin', 'opacity', 'scale', 'rotate',
+    'offset', 'position', 'visibility', 'enabled', 'id', 'key', 'zIndex', 'backgroundColor',
+    'border', 'borderRadius', 'clip', 'mask', 'shadow', 'stateStyles', 'transition', 'animation',
+    'align', 'alignSelf', 'layoutWeight', 'constraintSize', 'focusable', 'hitTestBehavior',
+    'aspectRatio', 'flexGrow', 'flexShrink', 'flexBasis', 'displayPriority', 'backgroundImage',
+    'linearGradient', 'radialGradient', 'blur', 'backdropBlur', 'gesture', 'priorityGesture',
+    'parallelGesture', 'onClick', 'onTouch', 'onAppear', 'onDisappear', 'onAreaChange',
+    'getUIContext', 'getUniqueId'
+  ]);
+  const collisions = [];
+  for (const file of allEtsFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    if (!/@Component\b/.test(content)) continue;
+    const structMatch = /struct\s+(\w+)\s*\{/.exec(content);
+    if (!structMatch) continue;
+    const structName = structMatch[1];
+    const bodyStart = structMatch.index + structMatch[0].length;
+    const bodyLines = content.slice(bodyStart).split('\n');
+    let depth = 1;
+    for (let i = 0; i < bodyLines.length; i++) {
+      const rawLine = bodyLines[i];
+      const line = rawLine.replace(/\/\/.*$/, '').trim();
+      if (depth === 1 && line.length > 0) {
+        // Match struct field declarations at top brace depth (decorated or plain fields, excluding methods)
+        const fieldMatch = /^(?:(?:@\w+(?:\([^)]*\))?\s+)*(?:private\s+|public\s+|protected\s+)?(?:readonly\s+)?)([A-Za-z_]\w*)\s*(?:\?|\s*:\s*[^(=]+|\s*=)/.exec(line);
+        if (fieldMatch && !/^(?:aboutToAppear|aboutToDisappear|onPageShow|onPageHide|build|if|for|while|return)\b/.test(line)) {
+          const propName = fieldMatch[1];
+          if (reservedNames.has(propName)) {
+            collisions.push(`${path.relative(ROOT, file)} (${structName}.${propName}): 与 CustomComponent/CommonAttribute 同名`);
+          }
+        }
+      }
+      for (const ch of line) {
+        if (ch === '{') depth++;
+        else if (ch === '}') depth--;
+      }
+      if (depth <= 0) break;
+    }
+  }
+  assert.equal(collisions.length, 0, `发现 @Component 属性名与 CustomComponent 冲突:\n${collisions.join('\n')}`);
+});
+
+check('ArkTS 严格空值校验、异常安全与 API 18+ UIContext 规范审计（零废弃全局 UI 调用）', () => {
   const issues = [];
   for (const file of allEtsFiles) {
     const rel = path.relative(ROOT, file);
     const content = fs.readFileSync(file, 'utf8');
+    const codeOnly = content.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
     // Check for Object | undefined compared with null (TS2367 under strictNullChecks)
-    if (/const\s+(\w+)\s*:\s*Object\s*\|\s*undefined\s*=[\s\S]{0,160}\1\s*[!=]==\s*null/.test(content)) {
+    if (/const\s+(\w+)\s*:\s*Object\s*\|\s*undefined\s*=[\s\S]{0,160}\1\s*[!=]==\s*null/.test(codeOnly)) {
       issues.push(`${rel}: 存在 Object | undefined 与 null 直接比较（可能触发 strictNullChecks TS2367）`);
     }
     // Check for non-nullable Object parameter compared with null
-    if (/\(\s*(\w+)\s*:\s*Object\s*\)[\s\S]{0,160}\1\s*[!=]==\s*null/.test(content)) {
+    if (/\(\s*(\w+)\s*:\s*Object\s*\)[\s\S]{0,160}\1\s*[!=]==\s*null/.test(codeOnly)) {
       issues.push(`${rel}: 存在非空 Object 参数与 null 比较（应声明为 Object | null）`);
     }
-    // Check that UI pages/views route via UiHelper rather than raw router/promptAction calls
-    if (!rel.endsWith('UiHelper.ets') && /\b(?:router|promptAction)\./.test(content)) {
-      issues.push(`${rel}: 直接调用 router/promptAction，应通过 UiHelper 统一捕获 @throws 异常`);
+    // Check that UI pages/views route via UIContext-based UiHelper rather than deprecated global APIs
+    if (!rel.endsWith('UiHelper.ets')) {
+      if (/\b(?:router|promptAction)\.(?:pushUrl|replaceUrl|back|getParams|showToast)\b/.test(codeOnly)) {
+        issues.push(`${rel}: 直接调用已废弃全局 router/promptAction，应通过 UiHelper(this.getUIContext(), ...)`);
+      }
+      if (/\bAlertDialog\.show\s*\(/.test(codeOnly)) {
+        issues.push(`${rel}: 直接调用已废弃 AlertDialog.show，应改用 UiHelper.showConfirmDialog(this.getUIContext(), ...)`);
+      }
+      if (/\bDatePickerDialog\.show\s*\(/.test(codeOnly)) {
+        issues.push(`${rel}: 直接调用已废弃 DatePickerDialog.show，应改用 UiHelper.showDatePicker(this.getUIContext(), ...)`);
+      }
+      if (/\bgetContext\s*\(/.test(codeOnly)) {
+        issues.push(`${rel}: 直接调用已废弃 getContext()，应改用 UiHelper.getAbilityContext(this.getUIContext())`);
+      }
+      // Verify every UiHelper method call supplies UIContext as its first argument
+      const uiHelperCallRegex = /UiHelper\.(showToast|pushUrl|back|getParams|showConfirmDialog|showDatePicker|getAbilityContext)\(\s*([^)]*)/g;
+      let hm;
+      while ((hm = uiHelperCallRegex.exec(codeOnly)) !== null) {
+        const argPreview = hm[2].trim();
+        if (argPreview.length === 0 || /^['"`]/.test(argPreview)) {
+          issues.push(`${rel}: UiHelper.${hm[1]} 缺少首参 this.getUIContext()`);
+        }
+      }
     }
   }
-  assert.equal(issues.length, 0, `发现编译安全/异常处理隐患:\n${issues.join('\n')}`);
+  // Ensure module.json5 deviceTypes excludes 2in1 (avoids setWindowSystemBarProperties unavailable-to-2in1 warning)
+  const mainDevices = parsedConfigs.get('entry/src/main/module.json5').module.deviceTypes || [];
+  if (mainDevices.includes('2in1')) {
+    issues.push('entry/src/main/module.json5: deviceTypes 包含 2in1，会导致 setWindowSystemBarProperties 告警');
+  }
+  assert.equal(issues.length, 0, `发现编译安全/废弃 API 隐患:\n${issues.join('\n')}`);
 });
 
 check('全部 .ets 文件无未使用的命名导入（CodeLinter 零告警）', () => {

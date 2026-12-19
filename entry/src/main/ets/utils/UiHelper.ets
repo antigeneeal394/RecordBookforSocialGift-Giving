@@ -1,25 +1,27 @@
-import { promptAction, router } from '@kit.ArkUI';
+import { common } from '@kit.AbilityKit';
+import { UIContext } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { Logger } from './Logger';
 
 /**
- * 统一封装 ArkUI 路由跳转与轻提示调用，集中捕获 @throws 异常，避免各页面重复样板与编译告警
+ * 统一封装基于 UIContext 的 ArkUI 路由、轻提示、弹窗、日期选择器与宿主上下文获取（API 12+ 非废弃接口）
+ * 集中捕获 @throws 异常，避免各页面产生废弃接口或未捕获异常编译告警
  */
 export class UiHelper {
-  static showToast(message: string): void {
+  static showToast(uiContext: UIContext, message: string): void {
     try {
-      promptAction.showToast({ message: message });
+      uiContext.getPromptAction().showToast({ message: message });
     } catch (e) {
       const err: BusinessError = e as BusinessError;
       Logger.warn('UiHelper', `showToast failed: code=${err.code}, msg=${err.message}`);
     }
   }
 
-  static pushUrl(url: string, params?: Object): void {
+  static pushUrl(uiContext: UIContext, url: string, params?: Object): void {
     try {
       const promise: Promise<void> = params !== undefined
-        ? router.pushUrl({ url: url, params: params })
-        : router.pushUrl({ url: url });
+        ? uiContext.getRouter().pushUrl({ url: url, params: params })
+        : uiContext.getRouter().pushUrl({ url: url });
       promise.catch((err: BusinessError) => {
         Logger.warn('UiHelper', `pushUrl(${url}) rejected: code=${err.code}, msg=${err.message}`);
       });
@@ -29,22 +31,90 @@ export class UiHelper {
     }
   }
 
-  static back(): void {
+  static back(uiContext: UIContext): void {
     try {
-      router.back();
+      uiContext.getRouter().back();
     } catch (e) {
       const err: BusinessError = e as BusinessError;
       Logger.warn('UiHelper', `router.back failed: code=${err.code}, msg=${err.message}`);
     }
   }
 
-  static getParams(): Object | undefined | null {
+  static getParams(uiContext: UIContext): Object | undefined | null {
     try {
-      return router.getParams();
+      return uiContext.getRouter().getParams();
     } catch (e) {
       const err: BusinessError = e as BusinessError;
       Logger.warn('UiHelper', `router.getParams failed: code=${err.code}, msg=${err.message}`);
       return undefined;
     }
+  }
+
+  static showConfirmDialog(
+    uiContext: UIContext,
+    title: string,
+    message: string,
+    confirmLabel: string,
+    confirmColor: string,
+    onConfirm: () => void
+  ): void {
+    try {
+      const options: AlertDialogParamWithButtons = {
+        title: title,
+        message: message,
+        autoCancel: true,
+        primaryButton: {
+          value: '取消',
+          action: () => {}
+        },
+        secondaryButton: {
+          value: confirmLabel,
+          fontColor: confirmColor,
+          action: () => {
+            onConfirm();
+          }
+        }
+      };
+      uiContext.showAlertDialog(options);
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.warn('UiHelper', `showAlertDialog failed: code=${err.code}, msg=${err.message}`);
+    }
+  }
+
+  static showDatePicker(
+    uiContext: UIContext,
+    startDate: Date,
+    endDate: Date,
+    selectedDate: Date,
+    onAccept: (val: Date) => void
+  ): void {
+    try {
+      const options: DatePickerDialogOptions = {
+        start: startDate,
+        end: endDate,
+        selected: selectedDate,
+        onDateAccept: (d: Date) => {
+          onAccept(d);
+        }
+      };
+      uiContext.showDatePickerDialog(options);
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.warn('UiHelper', `showDatePickerDialog failed: code=${err.code}, msg=${err.message}`);
+    }
+  }
+
+  static getAbilityContext(uiContext: UIContext): common.UIAbilityContext | null {
+    try {
+      const hostCtx: common.Context | undefined = uiContext.getHostContext();
+      if (hostCtx !== undefined) {
+        return hostCtx as common.UIAbilityContext;
+      }
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.warn('UiHelper', `getHostContext failed: code=${err.code}, msg=${err.message}`);
+    }
+    return null;
   }
 }

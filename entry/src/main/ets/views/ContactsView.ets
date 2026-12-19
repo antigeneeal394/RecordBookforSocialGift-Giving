@@ -62,7 +62,7 @@ export struct ContactsView {
 
   private openContactDetail(contactId: string): void {
     const params: ContactDetailParams = { contactId: contactId };
-    UiHelper.pushUrl('pages/ContactDetailPage', params);
+    UiHelper.pushUrl(this.getUIContext(), 'pages/ContactDetailPage', params);
   }
 
   private getAvatarBg(relation: string): string {
@@ -106,7 +106,7 @@ export struct ContactsView {
           .borderRadius(17)
           .onClick(() => {
             const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
-            UiHelper.pushUrl('pages/RecordEditorPage', params);
+            UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
           })
       }
       .width('100%')
@@ -167,7 +167,7 @@ export struct ContactsView {
               actionLabel: '去记一笔',
               onAction: (): void => {
                 const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
-                UiHelper.pushUrl('pages/RecordEditorPage', params);
+                UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
               }
             })
           } else {
