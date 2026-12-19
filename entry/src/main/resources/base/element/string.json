@@ -1,0 +1,48 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "礼记·人情簿核心功能模块，支持礼簿收礼、随礼记账、亲友往来、统计看板、人情提醒、隐私备份与桌面服务卡片"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "礼记·人情簿主入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "礼记·人情簿"
+    },
+    {
+      "name": "widget_ability_label",
+      "value": "人情簿服务卡片"
+    },
+    {
+      "name": "widget_ability_desc",
+      "value": "在桌面快速查看本年人情收支汇总与近期喜事提醒"
+    },
+    {
+      "name": "widget_display_name",
+      "value": "礼记·人情概览"
+    },
+    {
+      "name": "widget_desc",
+      "value": "展示本年收礼/随礼汇总、近期喜事倒计时与一键快速记账"
+    },
+    {
+      "name": "tab_ledger",
+      "value": "礼簿"
+    },
+    {
+      "name": "tab_contacts",
+      "value": "亲友"
+    },
+    {
+      "name": "tab_analytics",
+      "value": "统计"
+    },
+    {
+      "name": "tab_calendar",
+      "value": "日程"
+    }
+  ]
+}

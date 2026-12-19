@@ -1,0 +1,107 @@
+import { common } from '@kit.AbilityKit';
+import { util } from '@kit.ArkTS';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { fileIo as fs, picker } from '@kit.CoreFileKit';
+import { GiftBook } from '../model/GiftBook';
+import { GiftRecord } from '../model/GiftRecord';
+import { BackupPayload } from '../model/SettingsModel';
+import { BackupCodec } from '../utils/BackupCodec';
+import { DateUtil } from '../utils/DateUtil';
+import { Logger } from '../utils/Logger';
+
+/**
+ * 基于 CoreFileKit DocumentViewPicker 的 JSON / CSV 导入导出服务
+ * 无需申请敏感存储权限，通过系统文件选择器安全完成沙箱外读写
+ */
+export class BackupService {
+  static async exportJsonBackup(
+    context: common.UIAbilityContext,
+    payload: BackupPayload
+  ): Promise<string> {
+    const dateStamp: string = DateUtil.todayStr().split('-').join('');
+    const defaultName: string = `礼记人情簿_全量备份_${dateStamp}.json`;
+    const content: string = BackupCodec.encodeBackupJson(payload);
+    return await BackupService.saveTextWithPicker(context, defaultName, 'JSON备份|.json', content);
+  }
+
+  static async exportCsvRecords(
+    context: common.UIAbilityContext,
+    records: GiftRecord[],
+    books: GiftBook[],
+    filePrefix: string = '礼记人情簿_明细'
+  ): Promise<string> {
+    const dateStamp: string = DateUtil.todayStr().split('-').join('');
+    const defaultName: string = `${filePrefix}_${dateStamp}.csv`;
+    const content: string = BackupCodec.encodeRecordsToCsv(records, books);
+    return await BackupService.saveTextWithPicker(context, defaultName, 'CSV表格|.csv', content);
+  }
+
+  static async pickTextFile(
+    context: common.UIAbilityContext,
+    suffixFilters: string[]
+  ): Promise<string | null> {
+    try {
+      const selectOptions: picker.DocumentSelectOptions = new picker.DocumentSelectOptions();
+      selectOptions.maxSelectNumber = 1;
+      selectOptions.fileSuffixFilters = suffixFilters;
+      const documentPicker: picker.DocumentViewPicker = new picker.DocumentViewPicker(context);
+      const uris: string[] = await documentPicker.select(selectOptions);
+      if (uris.length === 0) {
+        return null;
+      }
+      return BackupService.readTextFromUri(uris[0]);
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.error('BackupService', `pickTextFile failed: code=${err.code}, msg=${err.message}`);
+      throw new Error(`读取文件失败: ${err.message}`);
+    }
+  }
+
+  private static async saveTextWithPicker(
+    context: common.UIAbilityContext,
+    defaultName: string,
+    suffixChoice: string,
+    content: string
+  ): Promise<string> {
+    try {
+      const saveOptions: picker.DocumentSaveOptions = new picker.DocumentSaveOptions();
+      saveOptions.newFileNames = [defaultName];
+      saveOptions.fileSuffixChoices = [suffixChoice];
+      const documentPicker: picker.DocumentViewPicker = new picker.DocumentViewPicker(context);
+      const uris: string[] = await documentPicker.save(saveOptions);
+      if (uris.length === 0) {
+        return '';
+      }
+      const targetUri: string = uris[0];
+      const file: fs.File = fs.openSync(targetUri, fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
+      try {
+        fs.writeSync(file.fd, content);
+      } finally {
+        fs.closeSync(file);
+      }
+      Logger.info('BackupService', `Exported file successfully to ${targetUri}`);
+      return targetUri;
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.error('BackupService', `saveTextWithPicker failed: code=${err.code}, msg=${err.message}`);
+      throw new Error(`导出文件失败: ${err.message}`);
+    }
+  }
+
+  private static readTextFromUri(uri: string): string {
+    const file: fs.File = fs.openSync(uri, fs.OpenMode.READ_ONLY);
+    try {
+      const stat: fs.Stat = fs.statSync(file.fd);
+      const size: number = stat.size;
+      if (size <= 0) {
+        return '';
+      }
+      const buffer: ArrayBuffer = new ArrayBuffer(size);
+      const readLen: number = fs.readSync(file.fd, buffer);
+      const decoder: util.TextDecoder = util.TextDecoder.create('utf-8');
+      return decoder.decodeToString(new Uint8Array(buffer, 0, readLen));
+    } finally {
+      fs.closeSync(file);
+    }
+  }
+}

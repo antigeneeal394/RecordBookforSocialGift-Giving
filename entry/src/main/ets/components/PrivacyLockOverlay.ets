@@ -1,0 +1,146 @@
+import { ThemeColors } from '../constants/ThemeConstants';
+import { BiometricAuthOutcome, PrivacyService } from '../service/PrivacyService';
+import { SealBadge } from './SealBadge';
+
+/**
+ * 新中式应用隐私锁全屏蒙层（支持系统人脸/指纹认证 + 4 位应用 PIN 密码键盘）
+ */
+@Component
+export struct PrivacyLockOverlay {
+  @State pinInput: string = '';
+  @State errorMessage: string = '';
+  @State biometricEnabled: boolean = false;
+  onUnlocked: () => void = (): void => {};
+
+  private readonly pinSlots: number[] = [0, 1, 2, 3];
+  private readonly keypadRows: string[][] = [
+    ['1', '2', '3'],
+    ['4', '5', '6'],
+    ['7', '8', '9'],
+    ['生物', '0', '删除']
+  ];
+
+  aboutToAppear(): void {
+    this.biometricEnabled = PrivacyService.getInstance().getSettings().biometricEnabled;
+    if (this.biometricEnabled) {
+      this.triggerBiometric();
+    }
+  }
+
+  private triggerBiometric(): void {
+    PrivacyService.getInstance().authenticateWithSystemBiometric('验证身份以打开礼记·人情簿')
+      .then((outcome: BiometricAuthOutcome) => {
+        if (outcome.success) {
+          this.errorMessage = '';
+          this.onUnlocked();
+        } else {
+          this.errorMessage = outcome.message;
+        }
+      });
+  }
+
+  private handleKeyPress(key: string): void {
+    if (key === '生物') {
+      if (this.biometricEnabled || PrivacyService.getInstance().isBiometricSupported()) {
+        this.triggerBiometric();
+      } else {
+        this.errorMessage = '当前设备未开启生物识别，请输入 4 位密码';
+      }
+      return;
+    }
+    if (key === '删除') {
+      if (this.pinInput.length > 0) {
+        this.pinInput = this.pinInput.substring(0, this.pinInput.length - 1);
+      }
+      this.errorMessage = '';
+      return;
+    }
+    if (this.pinInput.length >= 4) {
+      return;
+    }
+    this.pinInput += key;
+    this.errorMessage = '';
+    if (this.pinInput.length === 4) {
+      if (PrivacyService.getInstance().verifyPinCode(this.pinInput)) {
+        this.pinInput = '';
+        this.onUnlocked();
+      } else {
+        this.errorMessage = '密码不正确，请重新输入';
+        this.pinInput = '';
+      }
+    }
+  }
+
+  build() {
+    Column() {
+      Column({ space: 12 }) {
+        SealBadge({
+          sealText: '礼',
+          accentColor: ThemeColors.VERMILION,
+          badgeSize: 64,
+          filled: true
+        })
+
+        Text('礼记 · 人情簿')
+          .fontSize(22)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(ThemeColors.INK_PRIMARY)
+
+        Text('已启用隐私锁，请验证后查看账本')
+          .fontSize(13)
+          .fontColor(ThemeColors.INK_SECONDARY)
+
+        Row({ space: 18 }) {
+          ForEach(this.pinSlots, (dotIndex: number) => {
+            Column()
+              .width(14)
+              .height(14)
+              .borderRadius(7)
+              .backgroundColor(dotIndex < this.pinInput.length ? ThemeColors.VERMILION : Color.Transparent)
+              .border({
+                width: 1.5,
+                color: dotIndex < this.pinInput.length ? ThemeColors.VERMILION : ThemeColors.GOLD
+              })
+          }, (dotIndex: number): string => `dot_${dotIndex}`)
+        }
+        .margin({ top: 18 })
+
+        Text(this.errorMessage.length > 0 ? this.errorMessage : '请输入 4 位隐私密码')
+          .fontSize(13)
+          .fontColor(this.errorMessage.length > 0 ? ThemeColors.VERMILION : ThemeColors.INK_MUTED)
+          .margin({ top: 8 })
+      }
+      .margin({ top: 72 })
+      .alignItems(HorizontalAlign.Center)
+
+      Blank()
+
+      Column({ space: 14 }) {
+        ForEach(this.keypadRows, (row: string[], rowIndex: number) => {
+          Row({ space: 22 }) {
+            ForEach(row, (key: string) => {
+              Button(key)
+                .width(74)
+                .height(60)
+                .borderRadius(30)
+                .fontSize(key.length > 1 ? 14 : 24)
+                .fontWeight(key.length > 1 ? FontWeight.Medium : FontWeight.Bold)
+                .fontColor(key.length > 1 ? ThemeColors.VERMILION : ThemeColors.INK_PRIMARY)
+                .backgroundColor(key.length > 1 ? ThemeColors.VERMILION_SOFT : ThemeColors.PAPER_CARD)
+                .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+                .onClick(() => {
+                  this.handleKeyPress(key);
+                })
+            }, (key: string): string => `k_${rowIndex}_${key}`)
+          }
+          .justifyContent(FlexAlign.Center)
+        }, (row: string[], rowIndex: number): string => `row_${rowIndex}`)
+      }
+      .margin({ bottom: 48 })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(ThemeColors.PAPER_BG)
+    .alignItems(HorizontalAlign.Center)
+  }
+}

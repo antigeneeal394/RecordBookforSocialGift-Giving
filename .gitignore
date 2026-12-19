@@ -1,0 +1,17 @@
+# HarmonyOS / DevEco Studio build & IDE artifacts
+.hvigor/
+.idea/
+.preview/
+build/
+entry/build/
+entry/.preview/
+oh_modules/
+entry/oh_modules/
+hvigor/node_modules/
+local.properties
+*.hap
+*.hsp
+*.har
+*.app
+.DS_Store
+node_modules/

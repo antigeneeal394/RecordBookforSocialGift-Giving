@@ -1,0 +1,6 @@
+# Define project specific obfuscation rules here.
+# Keep data model properties if enabling obfuscation in release builds.
+-enable-property-obfuscation
+-enable-toplevel-obfuscation
+-enable-filename-obfuscation
+-enable-export-obfuscation

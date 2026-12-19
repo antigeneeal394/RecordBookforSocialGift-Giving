@@ -1,0 +1,318 @@
+import { common } from '@kit.AbilityKit';
+import { promptAction, router } from '@kit.ArkUI';
+import { AppConstants, GiftDirection } from '../constants/AppConstants';
+import { ThemeColors } from '../constants/ThemeConstants';
+import { EmptyStateView } from '../components/EmptyStateView';
+import { GiftRecordRow } from '../components/GiftRecordRow';
+import { PrivacyMaskText } from '../components/PrivacyMaskText';
+import { GiftBook } from '../model/GiftBook';
+import { GiftRecord, RecordFilter } from '../model/GiftRecord';
+import { BookDetailParams, RecordEditorParams } from '../model/RouteParams';
+import {
+  APP_STORAGE_AMOUNT_MASKED,
+  APP_STORAGE_DATA_VERSION,
+  AppStateService
+} from '../service/AppStateService';
+import { BackupService } from '../service/BackupService';
+import { AnalyticsEngine } from '../utils/AnalyticsEngine';
+import { FormatUtil } from '../utils/FormatUtil';
+
+/**
+ * 单个收礼礼簿详情页（礼簿横幅汇总、宾客搜索、快捷录礼、导出本簿 CSV、删除礼簿）
+ */
+@Entry
+@Component
+struct GiftBookDetailPage {
+  @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
+  @StorageProp(APP_STORAGE_AMOUNT_MASKED) amountMasked: boolean = false;
+
+  @State bookId: string = '';
+  @State book: GiftBook = new GiftBook();
+  @State records: GiftRecord[] = [];
+  @State totalRecordCount: number = 0;
+  @State totalAmount: number = 0;
+  @State maxAmount: number = 0;
+  @State avgAmount: number = 0;
+  @State searchKeyword: string = '';
+  private allBookRecordsCache: GiftRecord[] = [];
+
+  aboutToAppear(): void {
+    const rawParams: Object | undefined = router.getParams();
+    if (rawParams !== undefined && rawParams !== null) {
+      const params: BookDetailParams = rawParams as BookDetailParams;
+      this.bookId = params.bookId;
+    }
+    this.refreshData();
+  }
+
+  refreshData(): void {
+    if (this.bookId.length === 0) {
+      return;
+    }
+    const service: AppStateService = AppStateService.getInstance();
+    const found: GiftBook | null = service.getBookById(this.bookId);
+    if (found !== null) {
+      this.book = found;
+    }
+    const filter: RecordFilter = new RecordFilter();
+    filter.bookId = this.bookId;
+    filter.keyword = this.searchKeyword;
+    this.records = AnalyticsEngine.filterRecords(service.getRecords(), filter);
+
+    const allInBookFilter: RecordFilter = new RecordFilter();
+    allInBookFilter.bookId = this.bookId;
+    const allBookRecords: GiftRecord[] = AnalyticsEngine.filterRecords(service.getRecords(), allInBookFilter);
+    this.allBookRecordsCache = allBookRecords;
+    this.totalRecordCount = allBookRecords.length;
+    let total: number = 0;
+    let maxVal: number = 0;
+    for (let i: number = 0; i < allBookRecords.length; i++) {
+      total += allBookRecords[i].amount;
+      if (allBookRecords[i].amount > maxVal) {
+        maxVal = allBookRecords[i].amount;
+      }
+    }
+    this.totalAmount = Math.round(total * 100) / 100;
+    this.maxAmount = maxVal;
+    this.avgAmount = allBookRecords.length > 0 ? Math.round((total / allBookRecords.length) * 100) / 100 : 0;
+  }
+
+  private addGuestRecord(): void {
+    const params: RecordEditorParams = {
+      presetDirection: GiftDirection.RECEIVE,
+      presetBookId: this.book.id,
+      presetCategory: this.book.category,
+      presetEventDate: this.book.eventDate
+    };
+    router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+  }
+
+  private exportBookCsv(): void {
+    const context: common.UIAbilityContext = getContext(this) as common.UIAbilityContext;
+    AppStorage.setOrCreate('suppress_next_relock', true);
+    BackupService.exportCsvRecords(context, this.allBookRecordsCache, [this.book], this.book.title)
+      .then((uri: string) => {
+        if (uri.length > 0) {
+          promptAction.showToast({ message: `已导出「${this.book.title}」完整 CSV 礼单` });
+        }
+      })
+      .catch((err: Error) => {
+        promptAction.showToast({ message: err.message });
+      });
+  }
+
+  private confirmDeleteBook(): void {
+    AlertDialog.show({
+      title: '删除礼簿',
+      message: `确认删除「${this.book.title}」吗？簿内已登记的礼金记录不会被删除，将转为普通收礼记录保留。`,
+      autoCancel: true,
+      primaryButton: { value: '取消', action: () => {} },
+      secondaryButton: {
+        value: '删除礼簿',
+        fontColor: ThemeColors.VERMILION,
+        action: () => {
+          AppStateService.getInstance().deleteBook(this.book.id).then(() => {
+            promptAction.showToast({ message: '礼簿已删除' });
+            router.back();
+          });
+        }
+      }
+    });
+  }
+
+  build() {
+    Column() {
+      // 顶栏
+      Row() {
+        Text('< 返回')
+          .fontSize(15)
+          .fontColor(ThemeColors.INK_SECONDARY)
+          .onClick(() => {
+            router.back();
+          })
+
+        Blank()
+
+        Text('礼簿详情')
+          .fontSize(17)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(ThemeColors.INK_PRIMARY)
+
+        Blank()
+
+        Text('导出CSV')
+          .fontSize(14)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(ThemeColors.VERMILION)
+          .onClick(() => {
+            this.exportBookCsv();
+          })
+      }
+      .width('100%')
+      .height(52)
+      .padding({ left: 16, right: 16 })
+      .backgroundColor(ThemeColors.PAPER_CARD)
+      .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
+
+      Scroll() {
+        Column({ space: 14 }) {
+          // 礼簿封面横幅
+          Column({ space: 10 }) {
+            Row() {
+              Text(this.book.category)
+                .fontSize(11)
+                .fontColor(ThemeColors.WHITE)
+                .backgroundColor(ThemeColors.WHITE_ALPHA_20)
+                .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+                .borderRadius(8)
+              Blank()
+              Text('删除礼簿')
+                .fontSize(12)
+                .fontColor(ThemeColors.WHITE_ALPHA_85)
+                .onClick(() => {
+                  this.confirmDeleteBook();
+                })
+            }
+            .width('100%')
+
+            Text(this.book.title)
+              .fontSize(21)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(ThemeColors.WHITE)
+
+            Text(`${this.book.eventDate} · 农历${this.book.lunarDate}${this.book.note.length > 0 ? ` · ${this.book.note}` : ''}`)
+              .fontSize(12)
+              .fontColor(ThemeColors.WHITE_ALPHA_85)
+
+            Column({ space: 2 }) {
+              Text('礼簿累计收礼')
+                .fontSize(12)
+                .fontColor(ThemeColors.WHITE_ALPHA_65)
+              PrivacyMaskText({
+                amount: this.totalAmount,
+                mode: 'plain',
+                textFontSize: 28,
+                textColor: '#FCE9C2',
+                textFontWeight: FontWeight.Bold
+              })
+              Text(this.amountMasked ? '金额已隐私脱敏' : FormatUtil.toChineseCapitalAmount(this.totalAmount))
+                .fontSize(11)
+                .fontColor(ThemeColors.WHITE_ALPHA_85)
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+            .margin({ top: 4 })
+
+            Row() {
+              Column({ space: 2 }) {
+                Text('宾客人次').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65)
+                Text(`${this.totalRecordCount} 人`).fontSize(15).fontWeight(FontWeight.Bold).fontColor(ThemeColors.WHITE)
+              }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+
+              Column({ space: 2 }) {
+                Text('最高单笔').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65)
+                PrivacyMaskText({
+                  amount: this.maxAmount,
+                  mode: 'plain',
+                  textFontSize: 15,
+                  textColor: ThemeColors.WHITE,
+                  textFontWeight: FontWeight.Bold
+                })
+              }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+
+              Column({ space: 2 }) {
+                Text('人均礼金').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65)
+                PrivacyMaskText({
+                  amount: this.avgAmount,
+                  mode: 'plain',
+                  textFontSize: 15,
+                  textColor: ThemeColors.WHITE,
+                  textFontWeight: FontWeight.Bold
+                })
+              }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+            }
+            .width('100%')
+            .padding({ top: 10 })
+            .border({ width: { top: 1 }, color: ThemeColors.WHITE_ALPHA_20 })
+          }
+          .width('100%')
+          .padding(18)
+          .borderRadius(16)
+          .linearGradient({
+            angle: 135,
+            colors: [
+              [AppConstants.getCoverOption(this.book.coverColor).primaryColor, 0.0],
+              [AppConstants.getCoverOption(this.book.coverColor).secondaryColor, 1.0]
+            ]
+          })
+          .alignItems(HorizontalAlign.Start)
+
+          // 搜索 + 快捷录礼
+          Row({ space: 10 }) {
+            TextInput({ placeholder: '按宾客姓名检索礼单...', text: this.searchKeyword })
+              .layoutWeight(1)
+              .height(40)
+              .fontSize(14)
+              .backgroundColor(ThemeColors.PAPER_CARD)
+              .borderRadius(12)
+              .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+              .padding({ left: 12, right: 12 })
+              .onChange((val: string) => {
+                this.searchKeyword = val;
+                this.refreshData();
+              })
+
+            Button('+ 录礼金')
+              .height(40)
+              .padding({ left: 16, right: 16 })
+              .fontSize(14)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(ThemeColors.WHITE)
+              .backgroundColor(ThemeColors.VERMILION)
+              .borderRadius(12)
+              .onClick(() => {
+                this.addGuestRecord();
+              })
+          }
+          .width('100%')
+
+          // 宾客明细列表
+          if (this.records.length === 0) {
+            EmptyStateView({
+              sealChar: '礼',
+              title: '礼簿尚未登记宾客礼金',
+              subtitle: '点击“+ 录礼金”，快速录入本场喜事收到的每一份心意',
+              actionLabel: '录入第一笔礼金',
+              onAction: (): void => {
+                this.addGuestRecord();
+              }
+            })
+          } else {
+            Column({ space: 10 }) {
+              ForEach(this.records, (rec: GiftRecord) => {
+                GiftRecordRow({
+                  record: rec,
+                  onRowClick: (item: GiftRecord): void => {
+                    const params: RecordEditorParams = { recordId: item.id };
+                    router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+                  },
+                  onToggleRepay: (item: GiftRecord): void => {
+                    AppStateService.getInstance().toggleRepayStatus(item.id);
+                  }
+                })
+              }, (rec: GiftRecord): string => `${rec.id}_${rec.updatedAt}_${rec.repayStatus}`)
+            }
+            .width('100%')
+          }
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 14, bottom: 28 })
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(ThemeColors.PAPER_BG)
+  }
+}

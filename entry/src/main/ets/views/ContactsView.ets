@@ -1,0 +1,304 @@
+import { router } from '@kit.ArkUI';
+import { GiftDirection } from '../constants/AppConstants';
+import { ThemeColors } from '../constants/ThemeConstants';
+import { EmptyStateView } from '../components/EmptyStateView';
+import { PrivacyMaskText } from '../components/PrivacyMaskText';
+import { Contact, ContactLedgerSummary } from '../model/Contact';
+import { GiftRecord } from '../model/GiftRecord';
+import { ContactDetailParams, RecordEditorParams } from '../model/RouteParams';
+import { APP_STORAGE_DATA_VERSION, AppStateService } from '../service/AppStateService';
+import { AnalyticsEngine } from '../utils/AnalyticsEngine';
+import { FormatUtil } from '../utils/FormatUtil';
+
+/**
+ * Tab 2：亲友往来档案（关系分组、双向收/送聚合、净差额与待还标注）
+ */
+@Component
+export struct ContactsView {
+  @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
+
+  @State selectedRelation: string = '全部';
+  @State searchKeyword: string = '';
+  @State allSummaries: ContactLedgerSummary[] = [];
+  @State visibleSummaries: ContactLedgerSummary[] = [];
+  @State totalPendingContacts: number = 0;
+
+  private readonly relationTabs: string[] = ['全部', '亲戚', '朋友', '同事', '同学', '邻里', '长辈', '其他'];
+
+  aboutToAppear(): void {
+    this.refreshData();
+  }
+
+  refreshData(): void {
+    const service: AppStateService = AppStateService.getInstance();
+    const contacts: Contact[] = service.getContacts();
+    const records: GiftRecord[] = service.getRecords();
+    this.allSummaries = AnalyticsEngine.computeContactSummaries(contacts, records);
+
+    let pendingCount: number = 0;
+    const kw: string = this.searchKeyword.trim().toLowerCase();
+    const filtered: ContactLedgerSummary[] = [];
+    for (let i: number = 0; i < this.allSummaries.length; i++) {
+      const s: ContactLedgerSummary = this.allSummaries[i];
+      if (s.pendingRepayCount > 0) {
+        pendingCount++;
+      }
+      if (this.selectedRelation !== '全部' && s.contact.relationGroup !== this.selectedRelation) {
+        continue;
+      }
+      if (kw.length > 0) {
+        const matchName: boolean = s.contact.name.toLowerCase().includes(kw);
+        const matchNote: boolean = s.contact.note.toLowerCase().includes(kw);
+        const matchRel: boolean = s.contact.relationGroup.toLowerCase().includes(kw);
+        if (!matchName && !matchNote && !matchRel) {
+          continue;
+        }
+      }
+      filtered.push(s);
+    }
+    this.totalPendingContacts = pendingCount;
+    this.visibleSummaries = filtered;
+  }
+
+  private openContactDetail(contactId: string): void {
+    const params: ContactDetailParams = { contactId: contactId };
+    router.pushUrl({
+      url: 'pages/ContactDetailPage',
+      params: params
+    });
+  }
+
+  private getAvatarBg(relation: string): string {
+    if (relation === '亲戚' || relation === '长辈') {
+      return ThemeColors.VERMILION;
+    }
+    if (relation === '同事') {
+      return ThemeColors.JADE;
+    }
+    if (relation === '同学') {
+      return '#3D6A8A';
+    }
+    return ThemeColors.GOLD_DARK;
+  }
+
+  build() {
+    Column() {
+      // 顶栏
+      Row() {
+        Column({ space: 2 }) {
+          Text('亲友往来档案')
+            .fontSize(20)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(ThemeColors.INK_PRIMARY)
+          Text(`共 ${this.allSummaries.length} 位亲友 · ${this.totalPendingContacts} 位有待还人情`)
+            .fontSize(12)
+            .fontColor(ThemeColors.INK_MUTED)
+        }
+        .alignItems(HorizontalAlign.Start)
+
+        Blank()
+
+        Button('+ 记往来')
+          .height(34)
+          .padding({ left: 14, right: 14 })
+          .fontSize(13)
+          .fontColor(ThemeColors.WHITE)
+          .backgroundColor(ThemeColors.VERMILION)
+          .borderRadius(17)
+          .onClick(() => {
+            const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
+            router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+          })
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16, top: 14, bottom: 10 })
+
+      // 搜索与关系分组胶囊
+      Column({ space: 10 }) {
+        TextInput({ placeholder: '搜索亲友姓名、关系或备注...', text: this.searchKeyword })
+          .height(40)
+          .fontSize(14)
+          .fontColor(ThemeColors.INK_PRIMARY)
+          .placeholderColor(ThemeColors.INK_MUTED)
+          .backgroundColor(ThemeColors.PAPER_CARD)
+          .borderRadius(12)
+          .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .padding({ left: 14, right: 14 })
+          .onChange((val: string) => {
+            this.searchKeyword = val;
+            this.refreshData();
+          })
+
+        Scroll() {
+          Row({ space: 8 }) {
+            ForEach(this.relationTabs, (rel: string) => {
+              Text(rel)
+                .fontSize(13)
+                .fontWeight(this.selectedRelation === rel ? FontWeight.Bold : FontWeight.Normal)
+                .fontColor(this.selectedRelation === rel ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
+                .backgroundColor(this.selectedRelation === rel ? ThemeColors.VERMILION : ThemeColors.PAPER_CARD)
+                .border({
+                  width: 1,
+                  color: this.selectedRelation === rel ? ThemeColors.VERMILION : ThemeColors.PAPER_BORDER
+                })
+                .padding({ left: 13, right: 13, top: 6, bottom: 6 })
+                .borderRadius(16)
+                .onClick(() => {
+                  this.selectedRelation = rel;
+                  this.refreshData();
+                })
+            }, (rel: string): string => `rel_${rel}`)
+          }
+        }
+        .width('100%')
+        .scrollable(ScrollDirection.Horizontal)
+        .scrollBar(BarState.Off)
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16, bottom: 10 })
+
+      // 亲友列表
+      Scroll() {
+        Column({ space: 10 }) {
+          if (this.visibleSummaries.length === 0) {
+            EmptyStateView({
+              sealChar: '友',
+              title: '暂无匹配的亲友档案',
+              subtitle: '记账时输入亲友姓名会自动建立双向人情往来档案',
+              actionLabel: '去记一笔',
+              onAction: (): void => {
+                const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
+                router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+              }
+            })
+          } else {
+            ForEach(this.visibleSummaries, (item: ContactLedgerSummary) => {
+              Column({ space: 10 }) {
+                Row({ space: 12 }) {
+                  // 姓氏印章圆形头像
+                  Stack({ alignContent: Alignment.Center }) {
+                    Column()
+                      .width(44)
+                      .height(44)
+                      .borderRadius(22)
+                      .backgroundColor(this.getAvatarBg(item.contact.relationGroup))
+                    Text(FormatUtil.getAvatarChar(item.contact.name))
+                      .fontSize(18)
+                      .fontWeight(FontWeight.Bold)
+                      .fontColor(ThemeColors.WHITE)
+                  }
+                  .width(44)
+                  .height(44)
+
+                  Column({ space: 4 }) {
+                    Row({ space: 6 }) {
+                      Text(item.contact.name)
+                        .fontSize(16)
+                        .fontWeight(FontWeight.Bold)
+                        .fontColor(ThemeColors.INK_PRIMARY)
+
+                      Text(item.contact.relationGroup)
+                        .fontSize(11)
+                        .fontColor(ThemeColors.INK_SECONDARY)
+                        .backgroundColor(ThemeColors.PAPER_SURFACE)
+                        .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+                        .borderRadius(6)
+
+                      if (item.pendingRepayCount > 0) {
+                        Text(`待还 ${item.pendingRepayCount}`)
+                          .fontSize(10)
+                          .fontWeight(FontWeight.Medium)
+                          .fontColor(ThemeColors.AMBER)
+                          .backgroundColor(ThemeColors.AMBER_SOFT)
+                          .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                          .borderRadius(6)
+                      }
+                    }
+
+                    Text(item.lastEventDate.length > 0
+                      ? `最近：${item.lastEventDate} · ${item.lastCategory}（共 ${item.recordCount} 笔）`
+                      : (item.contact.note.length > 0 ? item.contact.note : '暂无往来记录'))
+                      .fontSize(12)
+                      .fontColor(ThemeColors.INK_MUTED)
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  }
+                  .layoutWeight(1)
+                  .alignItems(HorizontalAlign.Start)
+
+                  Column({ space: 2 }) {
+                    Text('净往来')
+                      .fontSize(11)
+                      .fontColor(ThemeColors.INK_MUTED)
+                    PrivacyMaskText({
+                      amount: item.netBalance,
+                      mode: 'net',
+                      textFontSize: 16,
+                      textColor: item.netBalance >= 0 ? ThemeColors.VERMILION : ThemeColors.JADE,
+                      textFontWeight: FontWeight.Bold
+                    })
+                  }
+                  .alignItems(HorizontalAlign.End)
+                }
+                .width('100%')
+
+                // 双向收礼 / 随礼明细栏
+                Row() {
+                  Row({ space: 4 }) {
+                    Text('收TA礼')
+                      .fontSize(12)
+                      .fontColor(ThemeColors.INK_MUTED)
+                    PrivacyMaskText({
+                      amount: item.totalReceived,
+                      mode: 'plain',
+                      textFontSize: 13,
+                      textColor: ThemeColors.VERMILION,
+                      textFontWeight: FontWeight.Medium
+                    })
+                  }
+                  .layoutWeight(1)
+
+                  Row({ space: 4 }) {
+                    Text('送TA礼')
+                      .fontSize(12)
+                      .fontColor(ThemeColors.INK_MUTED)
+                    PrivacyMaskText({
+                      amount: item.totalGiven,
+                      mode: 'plain',
+                      textFontSize: 13,
+                      textColor: ThemeColors.JADE,
+                      textFontWeight: FontWeight.Medium
+                    })
+                  }
+                  .layoutWeight(1)
+
+                  Text('查看详情 >')
+                    .fontSize(12)
+                    .fontColor(ThemeColors.GOLD_DARK)
+                }
+                .width('100%')
+                .padding({ top: 8 })
+                .border({ width: { top: 1 }, color: ThemeColors.DIVIDER })
+              }
+              .width('100%')
+              .padding(14)
+              .backgroundColor(ThemeColors.PAPER_CARD)
+              .borderRadius(14)
+              .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+              .onClick(() => {
+                this.openContactDetail(item.contact.id);
+              })
+            }, (item: ContactLedgerSummary): string => `${item.contact.id}_${item.recordCount}_${item.netBalance}_${item.pendingRepayCount}`)
+          }
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, bottom: 28 })
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(ThemeColors.PAPER_BG)
+  }
+}

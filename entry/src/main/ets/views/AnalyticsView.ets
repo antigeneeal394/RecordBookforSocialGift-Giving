@@ -1,0 +1,451 @@
+import { router } from '@kit.ArkUI';
+import { GiftDirection } from '../constants/AppConstants';
+import { ThemeColors } from '../constants/ThemeConstants';
+import { BarTrendChart } from '../components/BarTrendChart';
+import { EmptyStateView } from '../components/EmptyStateView';
+import { PrivacyMaskText } from '../components/PrivacyMaskText';
+import { RingChartView } from '../components/RingChartView';
+import { SealBadge } from '../components/SealBadge';
+import { Contact } from '../model/Contact';
+import { GiftRecord } from '../model/GiftRecord';
+import { ContactDetailParams } from '../model/RouteParams';
+import { CategoryStat, ContactRankItem, MonthlyStat, OverviewStats } from '../model/StatisticsModel';
+import { APP_STORAGE_DATA_VERSION, AppStateService } from '../service/AppStateService';
+import { AnalyticsEngine } from '../utils/AnalyticsEngine';
+import { FormatUtil } from '../utils/FormatUtil';
+
+/**
+ * Tab 3：统计分析看板（年度/月度收支趋势、事由圆环占比、亲友往来排行）
+ */
+@Component
+export struct AnalyticsView {
+  @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
+
+  @State selectedYear: number = new Date().getFullYear(); // 0 = 全部年度
+  @State availableYears: number[] = [];
+  @State breakdownMode: string = 'ALL'; // 'ALL' | 'RECEIVE' | 'GIVE'
+
+  @State overview: OverviewStats = new OverviewStats();
+  @State categoryStats: CategoryStat[] = [];
+  @State categoryTotal: number = 0;
+  @State monthlyStats: MonthlyStat[] = [];
+  @State topContacts: ContactRankItem[] = [];
+
+  aboutToAppear(): void {
+    this.refreshData();
+  }
+
+  refreshData(): void {
+    const service: AppStateService = AppStateService.getInstance();
+    const records: GiftRecord[] = service.getRecords();
+    const contacts: Contact[] = service.getContacts();
+
+    this.availableYears = AnalyticsEngine.extractAvailableYears(records);
+    this.overview = AnalyticsEngine.computeOverview(records, this.selectedYear);
+    this.categoryStats = AnalyticsEngine.computeCategoryBreakdown(records, this.breakdownMode, this.selectedYear);
+
+    let sumCat: number = 0;
+    for (let i: number = 0; i < this.categoryStats.length; i++) {
+      sumCat += this.categoryStats[i].amount;
+    }
+    this.categoryTotal = Math.round(sumCat * 100) / 100;
+
+    const trendYear: number = this.selectedYear > 0 ? this.selectedYear : new Date().getFullYear();
+    this.monthlyStats = AnalyticsEngine.computeMonthlyTrend(records, trendYear);
+    this.topContacts = AnalyticsEngine.computeTopContacts(contacts, records, this.selectedYear, 8);
+  }
+
+  private getBreakdownTitle(): string {
+    if (this.breakdownMode === GiftDirection.RECEIVE) {
+      return '收礼总额';
+    }
+    if (this.breakdownMode === GiftDirection.GIVE) {
+      return '随礼总额';
+    }
+    return '往来总额';
+  }
+
+  private getRankBadgeColor(index: number): string {
+    if (index === 0) {
+      return ThemeColors.VERMILION;
+    }
+    if (index === 1) {
+      return ThemeColors.GOLD;
+    }
+    if (index === 2) {
+      return ThemeColors.JADE;
+    }
+    return ThemeColors.INK_MUTED;
+  }
+
+  @Builder
+  ModeButton(label: string, key: string) {
+    Text(label)
+      .fontSize(12)
+      .fontWeight(this.breakdownMode === key ? FontWeight.Bold : FontWeight.Normal)
+      .fontColor(this.breakdownMode === key ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
+      .backgroundColor(this.breakdownMode === key ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
+      .padding({ left: 12, right: 12, top: 5, bottom: 5 })
+      .borderRadius(12)
+      .onClick(() => {
+        this.breakdownMode = key;
+        this.refreshData();
+      })
+  }
+
+  build() {
+    Column() {
+      // 顶栏 + 年度切换
+      Column({ space: 10 }) {
+        Row() {
+          Column({ space: 2 }) {
+            Text('人情统计看板')
+              .fontSize(20)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(ThemeColors.INK_PRIMARY)
+            Text('收支有度，心中有数')
+              .fontSize(12)
+              .fontColor(ThemeColors.INK_MUTED)
+          }
+          .alignItems(HorizontalAlign.Start)
+          Blank()
+        }
+        .width('100%')
+
+        Scroll() {
+          Row({ space: 8 }) {
+            Text('全部年度')
+              .fontSize(13)
+              .fontWeight(this.selectedYear === 0 ? FontWeight.Bold : FontWeight.Normal)
+              .fontColor(this.selectedYear === 0 ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
+              .backgroundColor(this.selectedYear === 0 ? ThemeColors.VERMILION : ThemeColors.PAPER_CARD)
+              .border({ width: 1, color: this.selectedYear === 0 ? ThemeColors.VERMILION : ThemeColors.PAPER_BORDER })
+              .padding({ left: 14, right: 14, top: 6, bottom: 6 })
+              .borderRadius(16)
+              .onClick(() => {
+                this.selectedYear = 0;
+                this.refreshData();
+              })
+
+            ForEach(this.availableYears, (y: number) => {
+              Text(`${y}年`)
+                .fontSize(13)
+                .fontWeight(this.selectedYear === y ? FontWeight.Bold : FontWeight.Normal)
+                .fontColor(this.selectedYear === y ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
+                .backgroundColor(this.selectedYear === y ? ThemeColors.VERMILION : ThemeColors.PAPER_CARD)
+                .border({ width: 1, color: this.selectedYear === y ? ThemeColors.VERMILION : ThemeColors.PAPER_BORDER })
+                .padding({ left: 14, right: 14, top: 6, bottom: 6 })
+                .borderRadius(16)
+                .onClick(() => {
+                  this.selectedYear = y;
+                  this.refreshData();
+                })
+            }, (y: number): string => `ay_${y}`)
+          }
+        }
+        .width('100%')
+        .scrollable(ScrollDirection.Horizontal)
+        .scrollBar(BarState.Off)
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16, top: 14, bottom: 10 })
+
+      Scroll() {
+        Column({ space: 14 }) {
+          // 三栏 KPI 汇总
+          Row({ space: 10 }) {
+            Column({ space: 6 }) {
+              Text('收礼总计')
+                .fontSize(12)
+                .fontColor(ThemeColors.INK_MUTED)
+              PrivacyMaskText({
+                amount: this.overview.totalReceived,
+                mode: 'plain',
+                textFontSize: 17,
+                textColor: ThemeColors.VERMILION,
+                textFontWeight: FontWeight.Bold
+              })
+              Text(`${this.overview.receiveCount} 笔入账`)
+                .fontSize(11)
+                .fontColor(ThemeColors.INK_SECONDARY)
+            }
+            .layoutWeight(1)
+            .padding(12)
+            .backgroundColor(ThemeColors.PAPER_CARD)
+            .borderRadius(14)
+            .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+            .alignItems(HorizontalAlign.Start)
+
+            Column({ space: 6 }) {
+              Text('随礼总计')
+                .fontSize(12)
+                .fontColor(ThemeColors.INK_MUTED)
+              PrivacyMaskText({
+                amount: this.overview.totalGiven,
+                mode: 'plain',
+                textFontSize: 17,
+                textColor: ThemeColors.JADE,
+                textFontWeight: FontWeight.Bold
+              })
+              Text(`${this.overview.giveCount} 笔支出`)
+                .fontSize(11)
+                .fontColor(ThemeColors.INK_SECONDARY)
+            }
+            .layoutWeight(1)
+            .padding(12)
+            .backgroundColor(ThemeColors.PAPER_CARD)
+            .borderRadius(14)
+            .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+            .alignItems(HorizontalAlign.Start)
+
+            Column({ space: 6 }) {
+              Text('净结余')
+                .fontSize(12)
+                .fontColor(ThemeColors.INK_MUTED)
+              PrivacyMaskText({
+                amount: this.overview.netBalance,
+                mode: 'net',
+                textFontSize: 17,
+                textColor: this.overview.netBalance >= 0 ? ThemeColors.GOLD_DARK : ThemeColors.INK_PRIMARY,
+                textFontWeight: FontWeight.Bold
+              })
+              Text(`待还 ${this.overview.pendingRepayCount} 笔`)
+                .fontSize(11)
+                .fontColor(ThemeColors.AMBER)
+            }
+            .layoutWeight(1)
+            .padding(12)
+            .backgroundColor(ThemeColors.PAPER_CARD)
+            .borderRadius(14)
+            .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+            .alignItems(HorizontalAlign.Start)
+          }
+          .width('100%')
+
+          // 事由分类占比卡片（原生 Canvas 圆环图）
+          Column({ space: 14 }) {
+            Row() {
+              Row({ space: 6 }) {
+                Column().width(3).height(15).borderRadius(2).backgroundColor(ThemeColors.VERMILION)
+                Text('事由分类占比')
+                  .fontSize(16)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(ThemeColors.INK_PRIMARY)
+              }
+              Blank()
+              Row({ space: 6 }) {
+                this.ModeButton('全部', 'ALL')
+                this.ModeButton('收礼', GiftDirection.RECEIVE)
+                this.ModeButton('随礼', GiftDirection.GIVE)
+              }
+            }
+            .width('100%')
+
+            if (this.categoryStats.length === 0) {
+              EmptyStateView({
+                sealChar: '计',
+                title: '该时段暂无统计数据',
+                subtitle: '切换年度或添加人情记录后即可生成事由占比图表'
+              })
+            } else {
+              Column({ space: 14 }) {
+                RingChartView({
+                  items: this.categoryStats,
+                  centerTitle: this.getBreakdownTitle(),
+                  centerTotal: this.categoryTotal
+                })
+
+                Column({ space: 10 }) {
+                  ForEach(this.categoryStats, (cat: CategoryStat) => {
+                    Column({ space: 5 }) {
+                      Row({ space: 10 }) {
+                        SealBadge({
+                          sealText: cat.sealChar,
+                          accentColor: cat.color,
+                          badgeSize: 30,
+                          filled: false
+                        })
+
+                        Text(cat.category)
+                          .fontSize(14)
+                          .fontWeight(FontWeight.Medium)
+                          .fontColor(ThemeColors.INK_PRIMARY)
+
+                        Text(`${cat.count}笔`)
+                          .fontSize(12)
+                          .fontColor(ThemeColors.INK_MUTED)
+
+                        Blank()
+
+                        Text(FormatUtil.formatPercent(cat.ratio))
+                          .fontSize(12)
+                          .fontColor(ThemeColors.INK_SECONDARY)
+                          .margin({ right: 6 })
+
+                        PrivacyMaskText({
+                          amount: cat.amount,
+                          mode: 'plain',
+                          textFontSize: 14,
+                          textColor: ThemeColors.INK_PRIMARY,
+                          textFontWeight: FontWeight.Bold
+                        })
+                      }
+                      .width('100%')
+
+                      // 比例条
+                      Stack({ alignContent: Alignment.Start }) {
+                        Row()
+                          .width('100%')
+                          .height(5)
+                          .borderRadius(3)
+                          .backgroundColor(ThemeColors.PAPER_SURFACE)
+                        Row()
+                          .width(`${Math.max(3, Math.round(cat.ratio * 100))}%`)
+                          .height(5)
+                          .borderRadius(3)
+                          .backgroundColor(cat.color)
+                      }
+                      .width('100%')
+                    }
+                    .width('100%')
+                  }, (cat: CategoryStat): string => `${cat.category}_${cat.amount}`)
+                }
+                .width('100%')
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Center)
+            }
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor(ThemeColors.PAPER_CARD)
+          .borderRadius(16)
+          .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+
+          // 月度收支柱状图卡片
+          Column({ space: 10 }) {
+            Row() {
+              Row({ space: 6 }) {
+                Column().width(3).height(15).borderRadius(2).backgroundColor(ThemeColors.JADE)
+                Text(`${this.selectedYear > 0 ? this.selectedYear : new Date().getFullYear()} 年月度收支趋势`)
+                  .fontSize(16)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(ThemeColors.INK_PRIMARY)
+              }
+              Blank()
+            }
+            .width('100%')
+
+            BarTrendChart({
+              months: this.monthlyStats
+            })
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor(ThemeColors.PAPER_CARD)
+          .borderRadius(16)
+          .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+
+          // 亲友礼金往来排行 Top 8
+          Column({ space: 12 }) {
+            Row() {
+              Row({ space: 6 }) {
+                Column().width(3).height(15).borderRadius(2).backgroundColor(ThemeColors.GOLD)
+                Text('亲友往来排行')
+                  .fontSize(16)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(ThemeColors.INK_PRIMARY)
+              }
+              Blank()
+              Text('按双向往来总额')
+                .fontSize(12)
+                .fontColor(ThemeColors.INK_MUTED)
+            }
+            .width('100%')
+
+            if (this.topContacts.length === 0) {
+              Text('暂无排行数据')
+                .fontSize(13)
+                .fontColor(ThemeColors.INK_MUTED)
+                .padding({ top: 12, bottom: 12 })
+            } else {
+              Column({ space: 10 }) {
+                ForEach(this.topContacts, (rank: ContactRankItem, index: number) => {
+                  Row({ space: 10 }) {
+                    Text(`${index + 1}`)
+                      .width(24)
+                      .height(24)
+                      .borderRadius(12)
+                      .textAlign(TextAlign.Center)
+                      .fontSize(12)
+                      .fontWeight(FontWeight.Bold)
+                      .fontColor(ThemeColors.WHITE)
+                      .backgroundColor(this.getRankBadgeColor(index))
+
+                    Column({ space: 2 }) {
+                      Row({ space: 6 }) {
+                        Text(rank.contactName)
+                          .fontSize(15)
+                          .fontWeight(FontWeight.Medium)
+                          .fontColor(ThemeColors.INK_PRIMARY)
+                        Text(rank.relationGroup)
+                          .fontSize(11)
+                          .fontColor(ThemeColors.INK_SECONDARY)
+                          .backgroundColor(ThemeColors.PAPER_SURFACE)
+                          .padding({ left: 6, right: 6, top: 1, bottom: 1 })
+                          .borderRadius(6)
+                      }
+                      Text(`共 ${rank.recordCount} 笔往来`)
+                        .fontSize(11)
+                        .fontColor(ThemeColors.INK_MUTED)
+                    }
+                    .layoutWeight(1)
+                    .alignItems(HorizontalAlign.Start)
+
+                    Column({ space: 2 }) {
+                      PrivacyMaskText({
+                        amount: rank.totalAmount,
+                        mode: 'plain',
+                        textFontSize: 15,
+                        textColor: ThemeColors.INK_PRIMARY,
+                        textFontWeight: FontWeight.Bold
+                      })
+                      PrivacyMaskText({
+                        amount: rank.netBalance,
+                        mode: 'net',
+                        textFontSize: 11,
+                        textColor: rank.netBalance >= 0 ? ThemeColors.VERMILION : ThemeColors.JADE,
+                        textFontWeight: FontWeight.Normal
+                      })
+                    }
+                    .alignItems(HorizontalAlign.End)
+                  }
+                  .width('100%')
+                  .padding({ top: 6, bottom: 6 })
+                  .onClick(() => {
+                    const params: ContactDetailParams = { contactId: rank.contactId };
+                    router.pushUrl({ url: 'pages/ContactDetailPage', params: params });
+                  })
+                }, (rank: ContactRankItem): string => `${rank.contactId}_${rank.totalAmount}`)
+              }
+              .width('100%')
+            }
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor(ThemeColors.PAPER_CARD)
+          .borderRadius(16)
+          .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .margin({ bottom: 28 })
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16 })
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(ThemeColors.PAPER_BG)
+  }
+}

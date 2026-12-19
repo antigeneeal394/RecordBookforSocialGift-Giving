@@ -1,0 +1,29 @@
+import { GiftDirection } from '../constants/AppConstants';
+
+export interface RecordEditorParams {
+  recordId?: string;
+  presetDirection?: GiftDirection;
+  presetBookId?: string;
+  presetContactId?: string;
+  presetContactName?: string;
+  presetRelationGroup?: string;
+  presetCategory?: string;
+  presetAmount?: number;
+  presetEventDate?: string;
+}
+
+export interface BookDetailParams {
+  bookId: string;
+}
+
+export interface ContactDetailParams {
+  contactId: string;
+}
+
+export interface ReminderEditorParams {
+  reminderId?: string;
+}
+
+export interface GiftBookListParams {
+  autoCreate?: boolean;
+}

@@ -1,0 +1,11 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/RecordEditorPage",
+    "pages/GiftBookListPage",
+    "pages/GiftBookDetailPage",
+    "pages/ContactDetailPage",
+    "pages/ReminderEditorPage",
+    "pages/BackupPrivacyPage"
+  ]
+}

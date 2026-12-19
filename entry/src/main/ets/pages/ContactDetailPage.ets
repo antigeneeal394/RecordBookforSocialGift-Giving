@@ -1,0 +1,394 @@
+import { promptAction, router } from '@kit.ArkUI';
+import { AppConstants, GiftDirection } from '../constants/AppConstants';
+import { ThemeColors } from '../constants/ThemeConstants';
+import { EmptyStateView } from '../components/EmptyStateView';
+import { GiftRecordRow } from '../components/GiftRecordRow';
+import { PrivacyMaskText } from '../components/PrivacyMaskText';
+import { Contact } from '../model/Contact';
+import { GiftRecord } from '../model/GiftRecord';
+import { ContactDetailParams, RecordEditorParams } from '../model/RouteParams';
+import { APP_STORAGE_DATA_VERSION, AppStateService } from '../service/AppStateService';
+import { FormatUtil } from '../utils/FormatUtil';
+
+/**
+ * 亲友双向人情往来档案详情页
+ */
+@Entry
+@Component
+struct ContactDetailPage {
+  @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
+
+  @State contactId: string = '';
+  @State contact: Contact = new Contact();
+  @State records: GiftRecord[] = [];
+  @State totalReceived: number = 0;
+  @State totalGiven: number = 0;
+  @State netBalance: number = 0;
+
+  @State editingProfile: boolean = false;
+  @State editName: string = '';
+  @State editRelation: string = '朋友';
+  @State editPhone: string = '';
+  @State editNote: string = '';
+
+  aboutToAppear(): void {
+    const rawParams: Object | undefined = router.getParams();
+    if (rawParams !== undefined && rawParams !== null) {
+      const params: ContactDetailParams = rawParams as ContactDetailParams;
+      this.contactId = params.contactId;
+    }
+    this.refreshData();
+  }
+
+  refreshData(): void {
+    if (this.contactId.length === 0) {
+      return;
+    }
+    const service: AppStateService = AppStateService.getInstance();
+    const found: Contact | null = service.getContactById(this.contactId);
+    if (found !== null) {
+      this.contact = found;
+    }
+
+    const allRecords: GiftRecord[] = service.getRecords();
+    const matched: GiftRecord[] = [];
+    let recSum: number = 0;
+    let givSum: number = 0;
+    for (let i: number = 0; i < allRecords.length; i++) {
+      const r: GiftRecord = allRecords[i];
+      if (r.contactId === this.contactId || (this.contact.name.length > 0 && r.contactName === this.contact.name)) {
+        matched.push(r);
+        if (r.direction === GiftDirection.RECEIVE) {
+          recSum += r.amount;
+        } else {
+          givSum += r.amount;
+        }
+      }
+    }
+    this.records = matched;
+    this.totalReceived = Math.round(recSum * 100) / 100;
+    this.totalGiven = Math.round(givSum * 100) / 100;
+    this.netBalance = Math.round((recSum - givSum) * 100) / 100;
+  }
+
+  private openEditProfile(): void {
+    this.editName = this.contact.name;
+    this.editRelation = this.contact.relationGroup;
+    this.editPhone = this.contact.phone;
+    this.editNote = this.contact.note;
+    this.editingProfile = true;
+  }
+
+  private saveProfile(): void {
+    const nameClean: string = this.editName.trim();
+    if (nameClean.length === 0) {
+      promptAction.showToast({ message: '姓名不能为空' });
+      return;
+    }
+    const updated: Contact = this.contact.clone();
+    updated.name = nameClean;
+    updated.relationGroup = this.editRelation;
+    updated.phone = this.editPhone.trim();
+    updated.note = this.editNote.trim();
+    AppStateService.getInstance().saveContact(updated).then(() => {
+      this.editingProfile = false;
+      promptAction.showToast({ message: '亲友档案已更新' });
+    });
+  }
+
+  private openQuickRecord(direction: GiftDirection): void {
+    const params: RecordEditorParams = {
+      presetDirection: direction,
+      presetContactId: this.contact.id,
+      presetContactName: this.contact.name,
+      presetRelationGroup: this.contact.relationGroup
+    };
+    router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+  }
+
+  build() {
+    Column() {
+      // 顶栏
+      Row() {
+        Text('< 返回')
+          .fontSize(15)
+          .fontColor(ThemeColors.INK_SECONDARY)
+          .onClick(() => {
+            router.back();
+          })
+
+        Blank()
+
+        Text('亲友往来详情')
+          .fontSize(17)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(ThemeColors.INK_PRIMARY)
+
+        Blank()
+
+        Text(this.editingProfile ? '收起' : '编辑资料')
+          .fontSize(14)
+          .fontColor(ThemeColors.VERMILION)
+          .onClick(() => {
+            if (this.editingProfile) {
+              this.editingProfile = false;
+            } else {
+              this.openEditProfile();
+            }
+          })
+      }
+      .width('100%')
+      .height(52)
+      .padding({ left: 16, right: 16 })
+      .backgroundColor(ThemeColors.PAPER_CARD)
+      .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
+
+      Scroll() {
+        Column({ space: 14 }) {
+          // 亲友主资料卡
+          Column({ space: 14 }) {
+            Row({ space: 14 }) {
+              Stack({ alignContent: Alignment.Center }) {
+                Column()
+                  .width(52)
+                  .height(52)
+                  .borderRadius(26)
+                  .backgroundColor(ThemeColors.VERMILION)
+                Text(FormatUtil.getAvatarChar(this.contact.name))
+                  .fontSize(22)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(ThemeColors.WHITE)
+              }
+
+              Column({ space: 4 }) {
+                Row({ space: 8 }) {
+                  Text(this.contact.name)
+                    .fontSize(20)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor(ThemeColors.INK_PRIMARY)
+                  Text(this.contact.relationGroup)
+                    .fontSize(12)
+                    .fontColor(ThemeColors.VERMILION)
+                    .backgroundColor(ThemeColors.VERMILION_SOFT)
+                    .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+                    .borderRadius(8)
+                }
+
+                if (this.contact.phone.length > 0) {
+                  Text(`电话：${this.contact.phone}`)
+                    .fontSize(12)
+                    .fontColor(ThemeColors.INK_SECONDARY)
+                }
+                if (this.contact.note.length > 0) {
+                  Text(this.contact.note)
+                    .fontSize(12)
+                    .fontColor(ThemeColors.INK_MUTED)
+                }
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+            }
+            .width('100%')
+
+            // 三栏双向统计
+            Row() {
+              Column({ space: 4 }) {
+                Text('收到TA的礼金').fontSize(11).fontColor(ThemeColors.INK_MUTED)
+                PrivacyMaskText({
+                  amount: this.totalReceived,
+                  mode: 'plain',
+                  textFontSize: 17,
+                  textColor: ThemeColors.VERMILION,
+                  textFontWeight: FontWeight.Bold
+                })
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Center)
+
+              Column().width(1).height(30).backgroundColor(ThemeColors.DIVIDER)
+
+              Column({ space: 4 }) {
+                Text('送给TA的礼金').fontSize(11).fontColor(ThemeColors.INK_MUTED)
+                PrivacyMaskText({
+                  amount: this.totalGiven,
+                  mode: 'plain',
+                  textFontSize: 17,
+                  textColor: ThemeColors.JADE,
+                  textFontWeight: FontWeight.Bold
+                })
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Center)
+
+              Column().width(1).height(30).backgroundColor(ThemeColors.DIVIDER)
+
+              Column({ space: 4 }) {
+                Text('人情净差额').fontSize(11).fontColor(ThemeColors.INK_MUTED)
+                PrivacyMaskText({
+                  amount: this.netBalance,
+                  mode: 'net',
+                  textFontSize: 17,
+                  textColor: this.netBalance >= 0 ? ThemeColors.VERMILION : ThemeColors.JADE,
+                  textFontWeight: FontWeight.Bold
+                })
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Center)
+            }
+            .width('100%')
+            .padding({ top: 10, bottom: 6 })
+            .border({ width: { top: 1 }, color: ThemeColors.DIVIDER })
+
+            // 快捷双向记账按钮
+            Row({ space: 10 }) {
+              Button('给TA随礼 / 回礼')
+                .layoutWeight(1)
+                .height(38)
+                .fontSize(13)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(ThemeColors.WHITE)
+                .backgroundColor(ThemeColors.JADE)
+                .borderRadius(10)
+                .onClick(() => {
+                  this.openQuickRecord(GiftDirection.GIVE);
+                })
+
+              Button('记TA送我的礼')
+                .layoutWeight(1)
+                .height(38)
+                .fontSize(13)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(ThemeColors.WHITE)
+                .backgroundColor(ThemeColors.VERMILION)
+                .borderRadius(10)
+                .onClick(() => {
+                  this.openQuickRecord(GiftDirection.RECEIVE);
+                })
+            }
+            .width('100%')
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor(ThemeColors.PAPER_CARD)
+          .borderRadius(16)
+          .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+
+          // 编辑资料面板
+          if (this.editingProfile) {
+            Column({ space: 10 }) {
+              Text('编辑亲友档案')
+                .fontSize(15)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(ThemeColors.INK_PRIMARY)
+
+              TextInput({ placeholder: '亲友姓名', text: this.editName })
+                .height(40)
+                .backgroundColor(ThemeColors.PAPER_BG)
+                .borderRadius(10)
+                .padding({ left: 12, right: 12 })
+                .onChange((v: string) => {
+                  this.editName = v;
+                })
+
+              Flex({ wrap: FlexWrap.Wrap }) {
+                ForEach(AppConstants.RELATION_GROUPS, (rel: string) => {
+                  Text(rel)
+                    .fontSize(12)
+                    .fontColor(this.editRelation === rel ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
+                    .backgroundColor(this.editRelation === rel ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
+                    .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+                    .borderRadius(12)
+                    .margin({ right: 8, bottom: 8 })
+                    .onClick(() => {
+                      this.editRelation = rel;
+                    })
+                }, (rel: string): string => `er_${rel}`)
+              }
+
+              TextInput({ placeholder: '联系电话（选填）', text: this.editPhone })
+                .height(40)
+                .backgroundColor(ThemeColors.PAPER_BG)
+                .borderRadius(10)
+                .padding({ left: 12, right: 12 })
+                .onChange((v: string) => {
+                  this.editPhone = v;
+                })
+
+              TextInput({ placeholder: '亲友备注（如：大学室友、大舅家）', text: this.editNote })
+                .height(40)
+                .backgroundColor(ThemeColors.PAPER_BG)
+                .borderRadius(10)
+                .padding({ left: 12, right: 12 })
+                .onChange((v: string) => {
+                  this.editNote = v;
+                })
+
+              Button('保存档案修改')
+                .width('100%')
+                .height(40)
+                .fontColor(ThemeColors.WHITE)
+                .backgroundColor(ThemeColors.VERMILION)
+                .borderRadius(10)
+                .onClick(() => {
+                  this.saveProfile();
+                })
+            }
+            .width('100%')
+            .padding(16)
+            .backgroundColor(ThemeColors.PAPER_CARD)
+            .borderRadius(16)
+            .border({ width: 1.5, color: ThemeColors.GOLD })
+            .alignItems(HorizontalAlign.Start)
+          }
+
+          // 双向时间线
+          Row() {
+            Row({ space: 6 }) {
+              Column().width(3).height(15).borderRadius(2).backgroundColor(ThemeColors.GOLD)
+              Text('往来时间线')
+                .fontSize(16)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(ThemeColors.INK_PRIMARY)
+            }
+            Blank()
+            Text(`共 ${this.records.length} 笔`)
+              .fontSize(12)
+              .fontColor(ThemeColors.INK_MUTED)
+          }
+          .width('100%')
+
+          if (this.records.length === 0) {
+            EmptyStateView({
+              sealChar: '礼',
+              title: '尚无与该亲友的往来记录',
+              subtitle: '点击上方按钮记录第一笔收礼或随礼'
+            })
+          } else {
+            Column({ space: 10 }) {
+              ForEach(this.records, (rec: GiftRecord) => {
+                GiftRecordRow({
+                  record: rec,
+                  onRowClick: (item: GiftRecord): void => {
+                    const params: RecordEditorParams = { recordId: item.id };
+                    router.pushUrl({ url: 'pages/RecordEditorPage', params: params });
+                  },
+                  onToggleRepay: (item: GiftRecord): void => {
+                    AppStateService.getInstance().toggleRepayStatus(item.id);
+                  }
+                })
+              }, (rec: GiftRecord): string => `${rec.id}_${rec.updatedAt}_${rec.repayStatus}`)
+            }
+            .width('100%')
+          }
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 14, bottom: 28 })
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(ThemeColors.PAPER_BG)
+  }
+}

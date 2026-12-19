@@ -1,0 +1,828 @@
+#!/usr/bin/env node
+/**
+ * 礼记·人情簿（HarmonyOS NEXT API 12+）端到端全功能集成测试套件
+ *
+ * 使用 Node 22 原生 node:sqlite (DatabaseSync) 与完整 HarmonyOS Kit 仿真层，
+ * 直接编译并运行 entry/src/main/ets 下的真实生产代码：
+ *   - database/: RdbHelper, GiftBookDao, ContactDao, GiftRecordDao, ReminderDao
+ *   - service/:  PrivacyService, BackupService, ReminderSyncService, WidgetSyncService, AppStateService
+ *   - abilities: EntryAbility, GiftWidgetFormAbility
+ * 覆盖用户选定的全部六大核心模块与端到端业务闭环。
+ */
+
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(__dirname, '..');
+const ETS_ROOT = path.join(ROOT, 'entry', 'src', 'main', 'ets');
+
+const modulesToCopy = [
+  'constants/ThemeConstants.ets',
+  'constants/AppConstants.ets',
+  'model/GiftBook.ets',
+  'model/GiftRecord.ets',
+  'model/Contact.ets',
+  'model/ReminderEvent.ets',
+  'model/StatisticsModel.ets',
+  'model/SettingsModel.ets',
+  'utils/Logger.ets',
+  'utils/DateUtil.ets',
+  'utils/FormatUtil.ets',
+  'utils/CryptoUtil.ets',
+  'utils/BackupCodec.ets',
+  'utils/AnalyticsEngine.ets',
+  'database/RdbHelper.ets',
+  'database/GiftBookDao.ets',
+  'database/ContactDao.ets',
+  'database/GiftRecordDao.ets',
+  'database/ReminderDao.ets',
+  'service/PrivacyService.ets',
+  'service/BackupService.ets',
+  'service/ReminderSyncService.ets',
+  'service/WidgetSyncService.ets',
+  'service/AppStateService.ets',
+  'entryability/EntryAbility.ets',
+  'entryformability/GiftWidgetFormAbility.ets'
+];
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'liji-e2e-'));
+
+const KIT_MOCK_SOURCE = `
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+// ---- Global HarmonyOS AppStorage mock ----
+const appStorageMap = new Map<string, any>();
+(globalThis as any).AppStorage = {
+  setOrCreate(key: string, val: any): void {
+    appStorageMap.set(key, val);
+  },
+  get<T>(key: string): T | undefined {
+    return appStorageMap.get(key) as T | undefined;
+  },
+  clear(): void {
+    appStorageMap.clear();
+  }
+};
+
+export const mockHarness = {
+  dbPath: path.join(os.tmpdir(), 'liji_e2e_' + Date.now() + '.sqlite'),
+  prefsStore: new Map<string, Map<string, any>>(),
+  publishedReminders: new Map<number, any>(),
+  nextReminderId: 100,
+  notificationEnabled: true,
+  biometricAvailable: true,
+  biometricResultCode: 12500000, // SUCCESS
+  widgetUpdates: [] as Array<{ formId: string; data: any }>,
+  invalidWidgetIds: new Set<string>(),
+  pickerSaveTarget: '',
+  pickerSelectTarget: '',
+  loadedPages: [] as string[],
+  statusBarProps: null as any,
+  resetPickerDir(dir: string): void {
+    fs.mkdirSync(dir, { recursive: true });
+    this.pickerSaveTarget = path.join(dir, 'exported_file.dat');
+    this.pickerSelectTarget = this.pickerSaveTarget;
+  }
+};
+
+// ---- @kit.PerformanceAnalysisKit ----
+export const hilog = {
+  info: (_d: number, _t: string, _f: string, ..._a: any[]): void => {},
+  warn: (_d: number, _t: string, _f: string, ..._a: any[]): void => {},
+  error: (_d: number, _t: string, _f: string, ..._a: any[]): void => {}
+};
+
+// ---- @kit.BasicServicesKit ----
+export interface BusinessError {
+  code: number;
+  message: string;
+}
+export const BusinessError = {};
+
+// ---- @kit.AbilityKit ----
+export const ConfigurationConstant = {
+  ColorMode: { COLOR_MODE_LIGHT: 1, COLOR_MODE_DARK: 0 }
+};
+
+export class UIAbility {
+  context: any = {
+    getApplicationContext: () => ({
+      setColorMode: (_m: number) => {}
+    })
+  };
+}
+
+export namespace AbilityConstant {
+  export interface LaunchParam {
+    launchReason: number;
+  }
+}
+export const AbilityConstant = {};
+
+export interface Want {
+  bundleName?: string;
+  parameters?: Record<string, Object>;
+}
+export const Want = {};
+
+export namespace common {
+  export type Context = Record<string, any>;
+  export type UIAbilityContext = Record<string, any>;
+}
+export const common = {};
+
+// ---- @kit.ArkUI ----
+export namespace window {
+  export interface SystemBarProperties {
+    statusBarColor?: string;
+    statusBarContentColor?: string;
+    navigationBarColor?: string;
+    navigationBarContentColor?: string;
+  }
+  export interface Window {
+    setWindowSystemBarProperties(props: SystemBarProperties): void;
+  }
+  export interface WindowStage {
+    loadContent(page: string, cb: (err: BusinessError) => void): void;
+    getMainWindowSync(): Window;
+  }
+}
+export const window = {};
+
+// ---- @kit.ArkData (Real SQLite-backed relationalStore + preferences) ----
+class SqliteResultSet {
+  private rows: Record<string, any>[];
+  private cols: string[];
+  private idx: number = -1;
+
+  constructor(rows: Record<string, any>[], cols: string[]) {
+    this.rows = rows;
+    this.cols = cols;
+  }
+  goToNextRow(): boolean {
+    this.idx++;
+    return this.idx < this.rows.length;
+  }
+  getColumnIndex(name: string): number {
+    const i = this.cols.indexOf(name);
+    if (i < 0) throw new Error('Column not found in ResultSet: ' + name);
+    return i;
+  }
+  getString(colIdx: number): string {
+    const v = this.rows[this.idx][this.cols[colIdx]];
+    return v === null || v === undefined ? '' : String(v);
+  }
+  getLong(colIdx: number): number {
+    return Number(this.rows[this.idx][this.cols[colIdx]] ?? 0);
+  }
+  getDouble(colIdx: number): number {
+    return Number(this.rows[this.idx][this.cols[colIdx]] ?? 0);
+  }
+  close(): void {}
+}
+
+class MockRdbPredicates {
+  table: string;
+  wheres: Array<{ col: string; val: any }> = [];
+  orders: Array<{ col: string; dir: 'ASC' | 'DESC' }> = [];
+
+  constructor(table: string) {
+    this.table = table;
+  }
+  equalTo(col: string, val: any): MockRdbPredicates {
+    this.wheres.push({ col, val });
+    return this;
+  }
+  orderByAsc(col: string): MockRdbPredicates {
+    this.orders.push({ col, dir: 'ASC' });
+    return this;
+  }
+  orderByDesc(col: string): MockRdbPredicates {
+    this.orders.push({ col, dir: 'DESC' });
+    return this;
+  }
+}
+
+class SqliteRdbStore {
+  private db: DatabaseSync;
+
+  constructor(dbPath: string) {
+    this.db = new DatabaseSync(dbPath);
+  }
+  async executeSql(sql: string): Promise<void> {
+    this.db.exec(sql);
+  }
+  async insert(table: string, bucket: Record<string, any>): Promise<number> {
+    const keys = Object.keys(bucket);
+    const placeholders = keys.map(() => '?').join(', ');
+    const sql = \`INSERT INTO \${table} (\${keys.join(', ')}) VALUES (\${placeholders})\`;
+    const stmt = this.db.prepare(sql);
+    const info = stmt.run(...keys.map((k) => bucket[k]));
+    return Number(info.lastInsertRowid);
+  }
+  async update(bucket: Record<string, any>, pred: MockRdbPredicates): Promise<number> {
+    const setKeys = Object.keys(bucket);
+    const setClause = setKeys.map((k) => \`\${k} = ?\`).join(', ');
+    const whereClause = pred.wheres.length > 0
+      ? ' WHERE ' + pred.wheres.map((w) => \`\${w.col} = ?\`).join(' AND ')
+      : '';
+    const sql = \`UPDATE \${pred.table} SET \${setClause}\${whereClause}\`;
+    const params = [...setKeys.map((k) => bucket[k]), ...pred.wheres.map((w) => w.val)];
+    const info = this.db.prepare(sql).run(...params);
+    return Number(info.changes);
+  }
+  async delete(pred: MockRdbPredicates): Promise<number> {
+    const whereClause = pred.wheres.length > 0
+      ? ' WHERE ' + pred.wheres.map((w) => \`\${w.col} = ?\`).join(' AND ')
+      : '';
+    const sql = \`DELETE FROM \${pred.table}\${whereClause}\`;
+    const info = this.db.prepare(sql).run(...pred.wheres.map((w) => w.val));
+    return Number(info.changes);
+  }
+  async query(pred: MockRdbPredicates): Promise<SqliteResultSet> {
+    const whereClause = pred.wheres.length > 0
+      ? ' WHERE ' + pred.wheres.map((w) => \`\${w.col} = ?\`).join(' AND ')
+      : '';
+    const orderClause = pred.orders.length > 0
+      ? ' ORDER BY ' + pred.orders.map((o) => \`\${o.col} \${o.dir}\`).join(', ')
+      : '';
+    const sql = \`SELECT * FROM \${pred.table}\${whereClause}\${orderClause}\`;
+    const stmt = this.db.prepare(sql);
+    const rows = stmt.all(...pred.wheres.map((w) => w.val)) as Record<string, any>[];
+    const tableInfo = this.db.prepare(\`PRAGMA table_info(\${pred.table})\`).all() as Array<{ name: string }>;
+    const cols = tableInfo.map((c) => c.name);
+    return new SqliteResultSet(rows, cols);
+  }
+}
+
+export const relationalStore = {
+  SecurityLevel: { S1: 1, S2: 2, S3: 3, S4: 4 },
+  RdbPredicates: MockRdbPredicates,
+  async getRdbStore(_ctx: any, _cfg: any): Promise<SqliteRdbStore> {
+    return new SqliteRdbStore(mockHarness.dbPath);
+  }
+};
+
+export const preferences = {
+  async getPreferences(_ctx: any, name: string): Promise<any> {
+    if (!mockHarness.prefsStore.has(name)) {
+      mockHarness.prefsStore.set(name, new Map<string, any>());
+    }
+    const bag = mockHarness.prefsStore.get(name)!;
+    return {
+      async get(key: string, def: any): Promise<any> {
+        return bag.has(key) ? bag.get(key) : def;
+      },
+      async put(key: string, val: any): Promise<void> {
+        bag.set(key, val);
+      },
+      async flush(): Promise<void> {}
+    };
+  }
+};
+
+// ---- @kit.UserAuthenticationKit ----
+export const userAuth = {
+  UserAuthType: { PIN: 1, FACE: 2, FINGERPRINT: 4 },
+  AuthTrustLevel: { ATL1: 10000, ATL2: 20000, ATL3: 30000, ATL4: 40000 },
+  UserAuthResultCode: { SUCCESS: 12500000, FAIL: 12500001, CANCELED: 12500003 },
+  getAvailableStatus(type: number, _atl: number): void {
+    if (!mockHarness.biometricAvailable && (type === 2 || type === 4)) {
+      const err: BusinessError = { code: 12500005, message: 'Not enrolled' };
+      throw err;
+    }
+  },
+  getUserAuthInstance(_authParam: any, _widgetParam: any): any {
+    let cb: any = null;
+    return {
+      on(_evt: string, handler: any): void {
+        cb = handler;
+      },
+      off(_evt: string): void {
+        cb = null;
+      },
+      start(): void {
+        if (cb && typeof cb.onResult === 'function') {
+          cb.onResult({ result: mockHarness.biometricResultCode });
+        }
+      }
+    };
+  }
+};
+
+// ---- @kit.CoreFileKit ----
+export const fileIo = {
+  OpenMode: { READ_ONLY: 0o0, READ_WRITE: 0o2, TRUNC: 0o1000 },
+  openSync(uri: string, mode: number): { fd: number } {
+    const flags = mode === 0 ? 'r' : 'w';
+    const fd = fs.openSync(uri, flags);
+    return { fd };
+  },
+  writeSync(fd: number, content: string): number {
+    return fs.writeSync(fd, content, 0, 'utf8');
+  },
+  statSync(fd: number): { size: number } {
+    const st = fs.fstatSync(fd);
+    return { size: st.size };
+  },
+  readSync(fd: number, buf: ArrayBuffer): number {
+    const view = Buffer.from(buf);
+    return fs.readSync(fd, view, 0, view.length, 0);
+  },
+  closeSync(file: { fd: number }): void {
+    fs.closeSync(file.fd);
+  }
+};
+
+class DocumentSaveOptions {
+  newFileNames: string[] = [];
+  fileSuffixChoices: string[] = [];
+}
+
+class DocumentSelectOptions {
+  maxSelectNumber: number = 1;
+  fileSuffixFilters: string[] = [];
+}
+
+class DocumentViewPicker {
+  constructor(_ctx: any) {}
+  async save(_opts: DocumentSaveOptions): Promise<string[]> {
+    return mockHarness.pickerSaveTarget ? [mockHarness.pickerSaveTarget] : [];
+  }
+  async select(_opts: DocumentSelectOptions): Promise<string[]> {
+    return mockHarness.pickerSelectTarget ? [mockHarness.pickerSelectTarget] : [];
+  }
+}
+
+export const picker = {
+  DocumentSaveOptions,
+  DocumentSelectOptions,
+  DocumentViewPicker
+};
+
+// ---- @kit.ArkTS ----
+export const util = {
+  TextDecoder: {
+    create(_enc: string): { decodeToString: (arr: Uint8Array) => string } {
+      const dec = new TextDecoder('utf-8');
+      return {
+        decodeToString: (arr: Uint8Array): string => dec.decode(arr)
+      };
+    }
+  }
+};
+
+// ---- @kit.NotificationKit & @kit.BackgroundTasksKit ----
+export const notificationManager = {
+  SlotType: { SOCIAL_COMMUNICATION: 2 },
+  async isNotificationEnabled(): Promise<boolean> {
+    return mockHarness.notificationEnabled;
+  },
+  async requestEnableNotification(_ctx: any): Promise<void> {
+    // keep configured state
+  }
+};
+
+export const reminderAgentManager = {
+  ReminderType: { REMINDER_TYPE_CALENDAR: 1 },
+  async publishReminder(req: any): Promise<number> {
+    const dt = req.dateTime;
+    const scheduled = new Date(dt.year, dt.month - 1, dt.day, dt.hour, dt.minute, dt.second);
+    if (scheduled.getTime() < Date.now() - 1000) {
+      const err: BusinessError = { code: 401, message: 'Reminder time cannot be in the past' };
+      throw err;
+    }
+    const id = mockHarness.nextReminderId++;
+    mockHarness.publishedReminders.set(id, req);
+    return id;
+  },
+  async cancelReminder(id: number): Promise<void> {
+    mockHarness.publishedReminders.delete(id);
+  }
+};
+
+// ---- @kit.FormKit ----
+export class FormExtensionAbility {
+  context: any = {};
+}
+
+export const formInfo = {
+  FormParam: {
+    IDENTITY_KEY: 'ohos.extra.param.key.form_identity',
+    DIMENSION_KEY: 'ohos.extra.param.key.form_dimension'
+  },
+  FormState: { READY: 1 }
+};
+
+export const formBindingData = {
+  createFormBindingData(obj: any): { data: any } {
+    return { data: JSON.parse(JSON.stringify(obj)) };
+  }
+};
+
+export const formProvider = {
+  async updateForm(formId: string, bindingData: { data: any }): Promise<void> {
+    if (mockHarness.invalidWidgetIds.has(formId)) {
+      const err: BusinessError = { code: 16501001, message: 'Form not found' };
+      throw err;
+    }
+    mockHarness.widgetUpdates.push({ formId, data: bindingData.data });
+  }
+};
+`;
+
+const E2E_RUNNER_SOURCE = `
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { mockHarness } from './kit_mocks.ts';
+import { GiftDirection, ReminderStatus, RepayStatus } from './constants/AppConstants.ts';
+import { Contact } from './model/Contact.ts';
+import { GiftBook } from './model/GiftBook.ts';
+import { GiftRecord } from './model/GiftRecord.ts';
+import { ReminderEvent } from './model/ReminderEvent.ts';
+import { AnalyticsEngine } from './utils/AnalyticsEngine.ts';
+import { DateUtil } from './utils/DateUtil.ts';
+import {
+  APP_STORAGE_AMOUNT_MASKED,
+  APP_STORAGE_APP_LOCKED,
+  APP_STORAGE_DATA_VERSION,
+  APP_STORAGE_WIDGET_ROUTE,
+  AppStateService
+} from './service/AppStateService.ts';
+import { BackupService } from './service/BackupService.ts';
+import { PrivacyService } from './service/PrivacyService.ts';
+import EntryAbility from './entryability/EntryAbility.ts';
+import GiftWidgetFormAbility from './entryformability/GiftWidgetFormAbility.ts';
+
+let passed = 0;
+const failed: Array<{ name: string; err: string }> = [];
+
+async function test(name: string, fn: () => Promise<void>): Promise<void> {
+  try {
+    await fn();
+    passed++;
+    console.log('  [PASS] ' + name);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    failed.push({ name, err: msg });
+    console.error('  [FAIL] ' + name + ': ' + msg);
+  }
+}
+
+async function main(): Promise<void> {
+  const ctx: Record<string, any> = {};
+  const app = AppStateService.getInstance();
+  const privacy = PrivacyService.getInstance();
+  const ioDir = fs.mkdtempSync(path.join(os.tmpdir(), 'liji-io-'));
+  mockHarness.resetPickerDir(ioDir);
+
+  console.log('\\n=== E2E 端到端全功能集成测试（真实 SQLite + HarmonyOS Kit 仿真） ===');
+
+  await test('模块1 - 启动初始化、建表 DDL 与首次示例礼簿/明细写入', async () => {
+    await app.init(ctx);
+    assert.equal(app.getBooks().length, 2, '应自动初始化 2 个示例礼簿');
+    assert.equal(app.getContacts().length, 6, '应自动初始化 6 位亲友档案');
+    assert.equal(app.getRecords().length, 10, '应自动初始化 10 笔人情记录');
+    assert.equal(app.getReminders().length, 2, '应自动初始化 2 条喜事提醒');
+    assert.ok((AppStorage.get<number>(APP_STORAGE_DATA_VERSION) ?? 0) >= 1);
+  });
+
+  await test('模块1 - 专题收礼礼簿 CRUD、挂接礼金记录及删除礼簿保留记录', async () => {
+    const book = new GiftBook();
+    book.title = '宝宝满月喜宴礼簿';
+    book.category = '满月';
+    book.eventDate = '2026-11-11';
+    book.coverColor = '#A67832';
+    book.note = '金桂堂二楼';
+    const savedBook = await app.saveBook(book);
+    assert.ok(savedBook.id.startsWith('book_'));
+    assert.ok(savedBook.lunarDate.length > 0);
+
+    const rec = new GiftRecord();
+    rec.direction = GiftDirection.RECEIVE;
+    rec.bookId = savedBook.id;
+    rec.contactName = '陆景明';
+    rec.relationGroup = '同学';
+    rec.category = '满月';
+    rec.amount = 666;
+    rec.eventDate = '2026-11-11';
+    rec.repayStatus = RepayStatus.PENDING;
+    const savedRec = await app.saveRecord(rec);
+    assert.ok(savedRec.contactId.length > 0, '记账时应自动创建并关联新亲友档案');
+    assert.equal(app.getContactById(savedRec.contactId)?.name, '陆景明');
+
+    const summaries = AnalyticsEngine.computeBookSummaries(app.getBooks(), app.getRecords());
+    const foundSum = summaries.find((s) => s.book.id === savedBook.id);
+    assert.ok(foundSum);
+    assert.equal(foundSum.totalAmount, 666);
+    assert.equal(foundSum.recordCount, 1);
+
+    // 删除礼簿后记录保留且 bookId 置空
+    await app.deleteBook(savedBook.id);
+    assert.equal(app.getBookById(savedBook.id), null);
+    const detached = app.getRecordById(savedRec.id);
+    assert.ok(detached);
+    assert.equal(detached.bookId, '');
+    assert.equal(detached.amount, 666);
+  });
+
+  await test('模块2 - 亲友双向往来聚合、资料改名级联同步与待还礼三态切换', async () => {
+    const targetContact = app.getContacts().find((c) => c.name === '陆景明');
+    assert.ok(targetContact);
+    const updatedContact = targetContact.clone();
+    updatedContact.name = '陆景明（大学班长）';
+    updatedContact.relationGroup = '朋友';
+    updatedContact.phone = '13999990000';
+    await app.saveContact(updatedContact);
+
+    // 所有关联礼金记录应同步更新姓名和分组
+    const linkedRecs = app.getRecords().filter((r) => r.contactId === updatedContact.id);
+    assert.equal(linkedRecs.length, 1);
+    assert.equal(linkedRecs[0].contactName, '陆景明（大学班长）');
+    assert.equal(linkedRecs[0].relationGroup, '朋友');
+
+    // 给 TA 回礼 800 元，检验净差额 = 666 - 800 = -134
+    const repayRec = new GiftRecord();
+    repayRec.direction = GiftDirection.GIVE;
+    repayRec.contactId = updatedContact.id;
+    repayRec.contactName = updatedContact.name;
+    repayRec.relationGroup = updatedContact.relationGroup;
+    repayRec.category = '乔迁';
+    repayRec.amount = 800;
+    repayRec.eventDate = '2026-12-01';
+    await app.saveRecord(repayRec);
+
+    const summaries = AnalyticsEngine.computeContactSummaries(app.getContacts(), app.getRecords());
+    const luSum = summaries.find((s) => s.contact.id === updatedContact.id);
+    assert.ok(luSum);
+    assert.equal(luSum.totalReceived, 666);
+    assert.equal(luSum.totalGiven, 800);
+    assert.equal(luSum.netBalance, -134);
+    assert.equal(luSum.pendingRepayCount, 1);
+
+    // 切换还礼状态: PENDING -> REPAID -> NONE -> PENDING
+    const s1 = await app.toggleRepayStatus(linkedRecs[0].id);
+    assert.equal(s1, RepayStatus.REPAID);
+    const s2 = await app.toggleRepayStatus(linkedRecs[0].id);
+    assert.equal(s2, RepayStatus.NONE);
+    const s3 = await app.toggleRepayStatus(linkedRecs[0].id);
+    assert.equal(s3, RepayStatus.PENDING);
+  });
+
+  await test('模块3 - 年度统计看板、事由圆环占比、12月趋势与 Top 排行一致性', async () => {
+    const curYear = DateUtil.extractYear(DateUtil.todayStr());
+    const recs = app.getRecords();
+    const overview = AnalyticsEngine.computeOverview(recs, curYear);
+    const monthly = AnalyticsEngine.computeMonthlyTrend(recs, curYear);
+    const sumMonthRecv = Math.round(monthly.reduce((a, m) => a + m.received, 0) * 100) / 100;
+    const sumMonthGive = Math.round(monthly.reduce((a, m) => a + m.given, 0) * 100) / 100;
+    assert.equal(sumMonthRecv, overview.totalReceived, '12个月收礼之和应严格等于年度收礼总额');
+    assert.equal(sumMonthGive, overview.totalGiven, '12个月随礼之和应严格等于年度随礼总额');
+
+    const cats = AnalyticsEngine.computeCategoryBreakdown(recs, 'ALL', curYear);
+    const catRatioSum = cats.reduce((a, c) => a + c.ratio, 0);
+    assert.ok(Math.abs(catRatioSum - 1) < 0.0001, '事由占比之和应为 100%');
+
+    const top = AnalyticsEngine.computeTopContacts(app.getContacts(), recs, curYear, 5);
+    assert.ok(top.length > 0 && top.length <= 5);
+    for (let i = 1; i < top.length; i++) {
+      assert.ok(top[i - 1].totalAmount >= top[i].totalAmount, '排行榜应按往来总额降序');
+    }
+  });
+
+  await test('模块4 - 喜事提醒创建、系统代理提醒调度（含当天晚于9点场景）与一键转记账', async () => {
+    const today = DateUtil.todayStr();
+    const ev = new ReminderEvent();
+    ev.title = '张文博新居入伙';
+    ev.contactName = '张文博';
+    ev.relationGroup = '邻里';
+    ev.category = '乔迁';
+    ev.eventDate = DateUtil.addDays(today, 5);
+    ev.plannedAmount = 600;
+    ev.advanceDays = 2;
+    const savedEv = await app.saveReminder(ev, ctx);
+    assert.ok(savedEv.systemReminderId >= 100, '应成功发布系统代理提醒');
+    assert.ok(mockHarness.publishedReminders.has(savedEv.systemReminderId));
+
+    // 测试当天 advanceDays=0 场景（无论当前几点均不应因早于09:00而发布失败）
+    const todayEv = new ReminderEvent();
+    todayEv.title = '今日压岁红包备忘';
+    todayEv.contactName = '外甥';
+    todayEv.relationGroup = '亲戚';
+    todayEv.category = '压岁';
+    todayEv.eventDate = today;
+    todayEv.plannedAmount = 500;
+    todayEv.advanceDays = 0;
+    const savedToday = await app.saveReminder(todayEv, ctx);
+    assert.ok(savedToday.systemReminderId >= 100, '当天喜事提醒即使已过上午9点也应自动调整到未来时间成功发布');
+
+    // 一键转记账应生成随礼记录、标记提醒为 DONE 并取消系统代理提醒
+    const beforeCount = app.getRecords().length;
+    const converted = await app.convertReminderToRecord(savedEv.id);
+    assert.ok(converted);
+    assert.equal(converted.direction, GiftDirection.GIVE);
+    assert.equal(converted.amount, 600);
+    assert.equal(app.getRecords().length, beforeCount + 1);
+    assert.equal(app.getReminderById(savedEv.id)?.status, ReminderStatus.DONE);
+    assert.equal(mockHarness.publishedReminders.has(savedEv.systemReminderId), false, '完成后应取消原系统代理提醒');
+
+    await app.deleteReminder(savedToday.id);
+    assert.equal(mockHarness.publishedReminders.has(savedToday.systemReminderId), false);
+  });
+
+  await test('模块5 - 隐私锁 PIN、生物识别认证、脱敏模式与 JSON/CSV 端到端导出恢复', async () => {
+    // 设置 4 位 PIN 并校验
+    await privacy.setPinCode('1357');
+    assert.equal(privacy.hasPinConfigured(), true);
+    assert.equal(privacy.verifyPinCode('1357'), true);
+    assert.equal(privacy.verifyPinCode('2468'), false);
+    assert.equal(privacy.getSettings().appLockEnabled, true);
+
+    // 系统生物识别成功与取消分支
+    mockHarness.biometricResultCode = 12500000;
+    const bioOk = await privacy.authenticateWithSystemBiometric();
+    assert.equal(bioOk.success, true);
+
+    mockHarness.biometricResultCode = 12500003;
+    const bioCancel = await privacy.authenticateWithSystemBiometric();
+    assert.equal(bioCancel.success, false);
+
+    // 导出 JSON 全量备份 -> 清空数据 -> 覆盖恢复 -> 数量完全还原
+    const beforeBooks = app.getBooks().length;
+    const beforeRecords = app.getRecords().length;
+    const beforeContacts = app.getContacts().length;
+    const beforeReminders = app.getReminders().length;
+
+    mockHarness.pickerSaveTarget = path.join(ioDir, 'backup.json');
+    const jsonUri = await BackupService.exportJsonBackup(ctx, app.buildBackupPayload());
+    assert.equal(jsonUri, mockHarness.pickerSaveTarget);
+    assert.ok(fs.existsSync(jsonUri));
+
+    await app.clearAllDataWithoutSeed();
+    assert.equal(app.getRecords().length, 0);
+    assert.equal(app.getBooks().length, 0);
+
+    mockHarness.pickerSelectTarget = jsonUri;
+    const readJson = await BackupService.pickTextFile(ctx, ['.json']);
+    assert.ok(readJson);
+    const importSum = await app.importJsonBackup(readJson, true);
+    assert.equal(importSum.booksCount, beforeBooks);
+    assert.equal(importSum.recordsCount, beforeRecords);
+    assert.equal(importSum.contactsCount, beforeContacts);
+    assert.equal(importSum.remindersCount, beforeReminders);
+
+    // 导出 CSV -> 清空 -> 从 CSV 批量导入（含 UTF-8 BOM 与礼簿名自动还原）
+    mockHarness.pickerSaveTarget = path.join(ioDir, 'records.csv');
+    const csvUri = await BackupService.exportCsvRecords(ctx, app.getRecords(), app.getBooks());
+    const csvContent = fs.readFileSync(csvUri, 'utf8');
+    assert.ok(csvContent.startsWith('\\uFEFF'));
+
+    await app.clearAllDataWithoutSeed();
+    mockHarness.pickerSelectTarget = csvUri;
+    const readCsv = await BackupService.pickTextFile(ctx, ['.csv']);
+    assert.ok(readCsv);
+    const csvImport = await app.importCsvRecords(readCsv);
+    assert.equal(csvImport.recordsCount, beforeRecords);
+    assert.equal(csvImport.skippedCount, 0);
+    assert.ok(app.getBooks().length >= 2, 'CSV 导入含礼簿名称列时应自动还原/关联收礼礼簿');
+  });
+
+  await test('模块6 - 桌面服务卡片（2×2 与 2×4）生命周期、尺寸记忆与脱敏同步', async () => {
+    mockHarness.widgetUpdates.length = 0;
+    const formAbility = new GiftWidgetFormAbility();
+
+    // 添加 2×2 卡片（dimension = 2）与 2×4 卡片（dimension = 3）
+    const initSmall = formAbility.onAddForm({
+      parameters: {
+        'ohos.extra.param.key.form_identity': 'form_2x2',
+        'ohos.extra.param.key.form_dimension': 2
+      }
+    });
+    assert.equal(initSmall.data.isWide, false, '2×2 卡片初始化 isWide 必须为 false');
+
+    const initWide = formAbility.onAddForm({
+      parameters: {
+        'ohos.extra.param.key.form_identity': 'form_2x4',
+        'ohos.extra.param.key.form_dimension': 3
+      }
+    });
+    assert.equal(initWide.data.isWide, true, '2×4 卡片初始化 isWide 必须为 true');
+
+    // 等待异步 DB 同步完成
+    await new Promise((r) => setTimeout(r, 80));
+
+    // 触发系统定时更新 onUpdateForm 与用户点击刷新 onFormEvent，校验 2×2 卡片尺寸不被覆盖为 true！
+    mockHarness.widgetUpdates.length = 0;
+    formAbility.onUpdateForm('form_2x2');
+    formAbility.onFormEvent('form_2x4', '{"action":"refresh"}');
+    await new Promise((r) => setTimeout(r, 80));
+
+    const smallUpdate = mockHarness.widgetUpdates.find((u) => u.formId === 'form_2x2');
+    const wideUpdate = mockHarness.widgetUpdates.find((u) => u.formId === 'form_2x4');
+    assert.ok(smallUpdate, '2×2 卡片应收到更新推送');
+    assert.ok(wideUpdate, '2×4 卡片应收到更新推送');
+    assert.equal(smallUpdate.data.isWide, false, '2×2 卡片在 onUpdateForm 后仍须保持 isWide=false');
+    assert.equal(wideUpdate.data.isWide, true, '2×4 卡片在 onFormEvent 后仍须保持 isWide=true');
+
+    // 开启全局金额脱敏开关 -> 所有桌面卡片应实时收到 ¥ **** 且保留各自尺寸
+    mockHarness.widgetUpdates.length = 0;
+    await app.setAmountMasked(true);
+    const smallMasked = mockHarness.widgetUpdates.find((u) => u.formId === 'form_2x2');
+    const wideMasked = mockHarness.widgetUpdates.find((u) => u.formId === 'form_2x4');
+    assert.ok(smallMasked && wideMasked);
+    assert.equal(smallMasked.data.netText, '¥ ****');
+    assert.equal(smallMasked.data.isWide, false, '脱敏推送后 2×2 卡片仍须保持 isWide=false');
+    assert.equal(wideMasked.data.receivedText, '¥ ****');
+    assert.equal(wideMasked.data.isWide, true);
+
+    // 失效卡片自动清理
+    mockHarness.invalidWidgetIds.add('form_2x2');
+    await app.setAmountMasked(false);
+    const remainingIds = await privacy.getFormIds();
+    assert.equal(remainingIds.includes('form_2x2'), false, '失效的卡片 ID 应自动清理');
+    assert.equal(remainingIds.includes('form_2x4'), true);
+
+    formAbility.onRemoveForm('form_2x4');
+    await new Promise((r) => setTimeout(r, 50));
+    assert.equal((await privacy.getFormIds()).includes('form_2x4'), false);
+  });
+
+  await test('生命周期 - EntryAbility 卡片深链路由与后台自动落锁/Picker防误锁', async () => {
+    const ability = new EntryAbility();
+    ability.onCreate({ parameters: { targetPage: 'quick_give' } }, { launchReason: 1 });
+    ability.onNewWant({ parameters: { targetPage: 'calendar' } }, { launchReason: 1 });
+    assert.equal(AppStorage.get<string>(APP_STORAGE_WIDGET_ROUTE), 'calendar');
+
+    // 已启用 PIN 锁，进入后台应自动落锁
+    AppStorage.setOrCreate(APP_STORAGE_APP_LOCKED, false);
+    AppStorage.setOrCreate('suppress_next_relock', false);
+    ability.onBackground();
+    assert.equal(AppStorage.get<boolean>(APP_STORAGE_APP_LOCKED), true);
+
+    // 打开系统文件选择器前设置 suppress_next_relock，退后台不应锁屏
+    AppStorage.setOrCreate(APP_STORAGE_APP_LOCKED, false);
+    AppStorage.setOrCreate('suppress_next_relock', true);
+    ability.onBackground();
+    assert.equal(AppStorage.get<boolean>(APP_STORAGE_APP_LOCKED), false);
+    assert.equal(AppStorage.get<boolean>('suppress_next_relock'), false);
+  });
+
+  fs.rmSync(ioDir, { recursive: true, force: true });
+  if (fs.existsSync(mockHarness.dbPath)) {
+    fs.rmSync(mockHarness.dbPath, { force: true });
+  }
+
+  console.log('\\n========================================');
+  console.log(\`端到端集成测试完成：通过 \${passed} 项，失败 \${failed.length} 项\`);
+  console.log('========================================\\n');
+  if (failed.length > 0) {
+    process.exit(1);
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
+`;
+
+try {
+  fs.writeFileSync(path.join(tmpDir, 'kit_mocks.ts'), KIT_MOCK_SOURCE, 'utf8');
+
+  for (const rel of modulesToCopy) {
+    const srcPath = path.join(ETS_ROOT, rel);
+    const dstPath = path.join(tmpDir, rel.replace(/\.ets$/, '.ts'));
+    fs.mkdirSync(path.dirname(dstPath), { recursive: true });
+    let raw = fs.readFileSync(srcPath, 'utf8');
+    const relDepth = path.dirname(dstPath).split(path.sep).length - tmpDir.split(path.sep).length;
+    const prefixToRoot = relDepth === 0 ? './' : '../'.repeat(relDepth);
+    // Redirect @kit.* imports to kit_mocks.ts
+    raw = raw.replace(/from\s+['"]@kit\.[^'"]+['"]/g, `from '${prefixToRoot}kit_mocks.ts'`);
+    // Append .ts to relative imports
+    raw = raw.replace(/(from\s+['"])(\.[^'"]+)(['"])/g, (m, p1, spec, p3) => {
+      if (spec.endsWith('.ts')) return m;
+      return `${p1}${spec}.ts${p3}`;
+    });
+    fs.writeFileSync(dstPath, raw, 'utf8');
+  }
+
+  const runnerPath = path.join(tmpDir, 'run-e2e.ts');
+  fs.writeFileSync(runnerPath, E2E_RUNNER_SOURCE, 'utf8');
+
+  execFileSync(process.execPath, ['--experimental-transform-types', runnerPath], {
+    cwd: tmpDir,
+    stdio: 'inherit'
+  });
+} finally {
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+}

@@ -1,0 +1,126 @@
+export enum GiftDirection {
+  RECEIVE = 'RECEIVE',
+  GIVE = 'GIVE'
+}
+
+export enum RepayStatus {
+  NONE = 'NONE',
+  PENDING = 'PENDING',
+  REPAID = 'REPAID'
+}
+
+export enum ReminderStatus {
+  UPCOMING = 'UPCOMING',
+  DONE = 'DONE',
+  CANCELLED = 'CANCELLED'
+}
+
+export class CategoryOption {
+  id: string = '';
+  label: string = '';
+  sealChar: string = '';
+  color: string = '#B82925';
+  defaultDirection: GiftDirection = GiftDirection.GIVE;
+
+  constructor(
+    id: string,
+    label: string,
+    sealChar: string,
+    color: string,
+    defaultDirection: GiftDirection
+  ) {
+    this.id = id;
+    this.label = label;
+    this.sealChar = sealChar;
+    this.color = color;
+    this.defaultDirection = defaultDirection;
+  }
+}
+
+export class BookCoverOption {
+  id: string = '';
+  label: string = '';
+  primaryColor: string = '#B82925';
+  secondaryColor: string = '#8C1B18';
+
+  constructor(id: string, label: string, primaryColor: string, secondaryColor: string) {
+    this.id = id;
+    this.label = label;
+    this.primaryColor = primaryColor;
+    this.secondaryColor = secondaryColor;
+  }
+}
+
+export class AppConstants {
+  static readonly DB_NAME: string = 'liji_giftbook.db';
+  static readonly DB_VERSION: number = 1;
+  static readonly PREFS_NAME: string = 'liji_giftbook_prefs';
+
+  static readonly TABLE_BOOKS: string = 'gift_books';
+  static readonly TABLE_CONTACTS: string = 'contacts';
+  static readonly TABLE_RECORDS: string = 'gift_records';
+  static readonly TABLE_REMINDERS: string = 'reminder_events';
+
+  static readonly RELATION_GROUPS: string[] = [
+    '亲戚',
+    '朋友',
+    '同事',
+    '同学',
+    '邻里',
+    '长辈',
+    '其他'
+  ];
+
+  static readonly PRESET_AMOUNTS: number[] = [
+    200,
+    300,
+    500,
+    600,
+    800,
+    1000,
+    2000,
+    5000
+  ];
+
+  static readonly CATEGORIES: CategoryOption[] = [
+    new CategoryOption('wedding', '婚礼', '囍', '#B82925', GiftDirection.GIVE),
+    new CategoryOption('fullmoon', '满月', '诞', '#D15B3E', GiftDirection.RECEIVE),
+    new CategoryOption('birthday_one', '周岁', '岁', '#C69749', GiftDirection.GIVE),
+    new CategoryOption('housewarming', '乔迁', '居', '#276B59', GiftDirection.GIVE),
+    new CategoryOption('longevity', '贺寿', '寿', '#A8382B', GiftDirection.GIVE),
+    new CategoryOption('graduation', '升学', '榜', '#3D6A8A', GiftDirection.GIVE),
+    new CategoryOption('opening', '开业', '兴', '#C87A19', GiftDirection.GIVE),
+    new CategoryOption('festival', '压岁', '福', '#C0392B', GiftDirection.GIVE),
+    new CategoryOption('visit', '探望', '安', '#4F7A65', GiftDirection.GIVE),
+    new CategoryOption('funeral', '奠仪', '奠', '#5D646B', GiftDirection.GIVE),
+    new CategoryOption('other', '其他', '礼', '#7A6356', GiftDirection.GIVE)
+  ];
+
+  static readonly BOOK_COVERS: BookCoverOption[] = [
+    new BookCoverOption('vermilion', '朱砂囍红', '#B82925', '#8C1B18'),
+    new BookCoverOption('gold', '鎏金雅褐', '#A67832', '#7A541F'),
+    new BookCoverOption('jade', '黛青松墨', '#276B59', '#1A4C3F'),
+    new BookCoverOption('plum', '绛紫瑞云', '#7B334E', '#572035'),
+    new BookCoverOption('slate', '素雅玄墨', '#4E565E', '#333940')
+  ];
+
+  static getCategoryOption(labelOrId: string): CategoryOption {
+    for (let i = 0; i < AppConstants.CATEGORIES.length; i++) {
+      const opt: CategoryOption = AppConstants.CATEGORIES[i];
+      if (opt.label === labelOrId || opt.id === labelOrId) {
+        return opt;
+      }
+    }
+    return AppConstants.CATEGORIES[AppConstants.CATEGORIES.length - 1];
+  }
+
+  static getCoverOption(colorOrId: string): BookCoverOption {
+    for (let i = 0; i < AppConstants.BOOK_COVERS.length; i++) {
+      const opt: BookCoverOption = AppConstants.BOOK_COVERS[i];
+      if (opt.id === colorOrId || opt.primaryColor === colorOrId) {
+        return opt;
+      }
+    }
+    return AppConstants.BOOK_COVERS[0];
+  }
+}

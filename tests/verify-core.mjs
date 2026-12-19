@@ -1,0 +1,590 @@
+#!/usr/bin/env node
+/**
+ * 礼记·人情簿（HarmonyOS NEXT API 12+）零依赖自动化验证脚本
+ * 1. 工程配置、资源引用（$string/$color/$media/$profile）、页面路由与卡片路径完整性校验
+ * 2. 全部 .ets 文件相对路径、大小写敏感及循环依赖检查
+ * 3. ArkTS 严格模式静态规则审计（禁 any/unknown/解构/for..in/对象展开/delete/catch 类型标注 等）
+ * 4. 编译并运行核心纯业务 .ets 模块（农历、中文大写金额、SHA-256、JSON/CSV 编解码、统计引擎）单元测试
+ */
+
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(__dirname, '..');
+const ENTRY_MAIN = path.join(ROOT, 'entry', 'src', 'main');
+const ETS_ROOT = path.join(ENTRY_MAIN, 'ets');
+
+let passedChecks = 0;
+const failures = [];
+
+function check(name, fn) {
+  try {
+    fn();
+    passedChecks++;
+    console.log(`  [PASS] ${name}`);
+  } catch (err) {
+    failures.push({ name, error: err instanceof Error ? err.message : String(err) });
+    console.error(`  [FAIL] ${name}: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+function readJson5(filePath) {
+  const raw = fs.readFileSync(filePath, 'utf8');
+  // Strip single-line and multi-line comments outside strings carefully
+  const cleaned = raw
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|\s)\/\/.*$/gm, '$1')
+    .replace(/,\s*([}\]])/g, '$1');
+  return JSON.parse(cleaned);
+}
+
+function walkFiles(dir, extFilter) {
+  const results = [];
+  if (!fs.existsSync(dir)) {
+    return results;
+  }
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...walkFiles(full, extFilter));
+    } else if (!extFilter || extFilter.some((ext) => entry.name.endsWith(ext))) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+console.log('\n=== 1. HarmonyOS NEXT 工程配置与资源完整性校验 ===');
+
+const jsonFiles = [
+  'build-profile.json5',
+  'oh-package.json5',
+  'code-linter.json5',
+  'hvigor/hvigor-config.json5',
+  'AppScope/app.json5',
+  'AppScope/resources/base/element/string.json',
+  'AppScope/resources/base/media/layered_image.json',
+  'entry/build-profile.json5',
+  'entry/oh-package.json5',
+  'entry/src/main/module.json5',
+  'entry/src/main/resources/base/element/color.json',
+  'entry/src/main/resources/base/element/float.json',
+  'entry/src/main/resources/base/element/string.json',
+  'entry/src/main/resources/base/media/layered_image.json',
+  'entry/src/main/resources/base/profile/main_pages.json',
+  'entry/src/main/resources/base/profile/form_config.json',
+  'entry/src/ohosTest/module.json5'
+];
+
+const parsedConfigs = new Map();
+for (const rel of jsonFiles) {
+  check(`JSON/JSON5 语法合法: ${rel}`, () => {
+    const full = path.join(ROOT, rel);
+    assert.ok(fs.existsSync(full), `文件不存在: ${rel}`);
+    parsedConfigs.set(rel, readJson5(full));
+  });
+}
+
+check('AppScope 与 entry 资源引用全部存在 ($string/$color/$media/$profile)', () => {
+  const appStrings = new Set(parsedConfigs.get('AppScope/resources/base/element/string.json').string.map((x) => x.name));
+  const entryStrings = new Set(parsedConfigs.get('entry/src/main/resources/base/element/string.json').string.map((x) => x.name));
+  const entryColors = new Set(parsedConfigs.get('entry/src/main/resources/base/element/color.json').color.map((x) => x.name));
+
+  const appMediaDir = path.join(ROOT, 'AppScope/resources/base/media');
+  const entryMediaDir = path.join(ENTRY_MAIN, 'resources/base/media');
+  const entryProfileDir = path.join(ENTRY_MAIN, 'resources/base/profile');
+
+  const mediaBasenames = new Set([
+    ...fs.readdirSync(appMediaDir).map((f) => path.parse(f).name),
+    ...fs.readdirSync(entryMediaDir).map((f) => path.parse(f).name)
+  ]);
+  const profileBasenames = new Set(
+    fs.readdirSync(entryProfileDir).map((f) => path.parse(f).name)
+  );
+
+  const checkRef = (ref, scope) => {
+    if (typeof ref !== 'string' || !ref.startsWith('$')) return;
+    const [kind, name] = ref.slice(1).split(':');
+    if (kind === 'string') {
+      const ok = scope === 'app' ? appStrings.has(name) : (entryStrings.has(name) || appStrings.has(name));
+      assert.ok(ok, `未定义的字符串资源: ${ref}`);
+    } else if (kind === 'color') {
+      assert.ok(entryColors.has(name), `未定义的颜色资源: ${ref}`);
+    } else if (kind === 'media') {
+      assert.ok(mediaBasenames.has(name), `未定义的媒体资源: ${ref}`);
+    } else if (kind === 'profile') {
+      assert.ok(profileBasenames.has(name), `未定义的 profile 资源: ${ref}`);
+    }
+  };
+
+  const scanObj = (obj, scope) => {
+    if (typeof obj === 'string') checkRef(obj, scope);
+    else if (Array.isArray(obj)) obj.forEach((v) => scanObj(v, scope));
+    else if (obj && typeof obj === 'object') Object.values(obj).forEach((v) => scanObj(v, scope));
+  };
+
+  scanObj(parsedConfigs.get('AppScope/app.json5'), 'app');
+  scanObj(parsedConfigs.get('entry/src/main/module.json5'), 'entry');
+  scanObj(parsedConfigs.get('entry/src/main/resources/base/profile/form_config.json'), 'entry');
+});
+
+check('module.json5 Ability / ExtensionAbility 源码文件与 main_pages.json 全部匹配', () => {
+  const mod = parsedConfigs.get('entry/src/main/module.json5').module;
+  for (const ab of mod.abilities) {
+    const abs = path.resolve(ENTRY_MAIN, ab.srcEntry);
+    assert.ok(fs.existsSync(abs), `Ability 文件缺失: ${ab.srcEntry}`);
+  }
+  for (const ext of mod.extensionAbilities) {
+    const abs = path.resolve(ENTRY_MAIN, ext.srcEntry);
+    assert.ok(fs.existsSync(abs), `ExtensionAbility 文件缺失: ${ext.srcEntry}`);
+  }
+  const pages = parsedConfigs.get('entry/src/main/resources/base/profile/main_pages.json').src;
+  for (const p of pages) {
+    const abs = path.join(ETS_ROOT, `${p}.ets`);
+    assert.ok(fs.existsSync(abs), `main_pages.json 声明的页面不存在: ${p}.ets`);
+  }
+  const forms = parsedConfigs.get('entry/src/main/resources/base/profile/form_config.json').forms;
+  for (const f of forms) {
+    const abs = path.resolve(ENTRY_MAIN, f.src);
+    assert.ok(fs.existsSync(abs), `form_config.json 声明的卡片文件不存在: ${f.src}`);
+  }
+});
+
+console.log('\n=== 2. ArkTS 模块依赖、路由与严格模式静态审计 ===');
+
+const allEtsFiles = walkFiles(path.join(ROOT, 'entry', 'src'), ['.ets']);
+const mainPagesSet = new Set(parsedConfigs.get('entry/src/main/resources/base/profile/main_pages.json').src);
+
+check(`扫描全部 ${allEtsFiles.length} 个 .ets 文件的相对导入与大小写一致性`, () => {
+  const importRegex = /from\s+['"](\.[^'"]+)['"]/g;
+  const graph = new Map();
+
+  for (const file of allEtsFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    const deps = [];
+    let match;
+    while ((match = importRegex.exec(content)) !== null) {
+      const spec = match[1];
+      const base = path.resolve(path.dirname(file), spec);
+      const target = base.endsWith('.ets') ? base : `${base}.ets`;
+      assert.ok(fs.existsSync(target), `导入路径不存在: ${path.relative(ROOT, file)} -> ${spec}`);
+      // Verify exact filename casing
+      const actualNames = fs.readdirSync(path.dirname(target));
+      assert.ok(
+        actualNames.includes(path.basename(target)),
+        `导入大小写不匹配: ${path.relative(ROOT, file)} -> ${spec}`
+      );
+      deps.push(target);
+    }
+    graph.set(file, deps);
+  }
+
+  // Cycle detection via DFS
+  const visiting = new Set();
+  const visited = new Set();
+  const dfs = (node, trail) => {
+    if (visiting.has(node)) {
+      throw new Error(`发现循环依赖: ${[...trail, node].map((n) => path.relative(ROOT, n)).join(' -> ')}`);
+    }
+    if (visited.has(node)) return;
+    visiting.add(node);
+    for (const next of graph.get(node) || []) {
+      dfs(next, [...trail, node]);
+    }
+    visiting.delete(node);
+    visited.add(node);
+  };
+  for (const file of allEtsFiles) {
+    dfs(file, []);
+  }
+});
+
+check('全部 router.pushUrl 页面均已在 main_pages.json 注册', () => {
+  const routerRegex = /url:\s*['"](pages\/[^'"]+)['"]/g;
+  for (const file of allEtsFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    let m;
+    while ((m = routerRegex.exec(content)) !== null) {
+      assert.ok(
+        mainPagesSet.has(m[1]),
+        `页面未在 main_pages.json 中注册: ${m[1]} (引用于 ${path.relative(ROOT, file)})`
+      );
+    }
+  }
+});
+
+check('ArkTS 严格模式语法规则静态审计（禁 any/unknown/var/delete/解构/对象展开/catch 显式类型/@ts-ignore）', () => {
+  const bannedRules = [
+    { name: 'arkts-no-any', regex: /:\s*any\b|\bas\s+any\b|<any>/ },
+    { name: 'arkts-no-unknown', regex: /:\s*unknown\b|\bas\s+unknown\b|<unknown>/ },
+    { name: 'arkts-no-var', regex: /\bvar\s+\w+/ },
+    { name: 'arkts-no-delete', regex: /\bdelete\s+[A-Za-z_]/ },
+    { name: 'arkts-no-for-in', regex: /\bfor\s*\([^)]*\bin\b/ },
+    { name: 'arkts-no-ts-suppress', regex: /@ts-ignore|@ts-nocheck|@ts-expect-error/ },
+    { name: 'arkts-no-typed-catch', regex: /\bcatch\s*\(\s*\w+\s*:/ },
+    { name: 'arkts-no-destructure-decl', regex: /\b(?:const|let)\s*(?:\{[^}]+\}|\[[^\]]+\])\s*=/ },
+    { name: 'arkts-no-obj-spread', regex: /\{\s*\.\.\.\w+/ },
+    { name: 'arkts-no-untyped-obj-literal', regex: /\b(?:const|let)\s+\w+\s*=\s*\{/ },
+    { name: 'arkts-no-untyped-empty-arr', regex: /\b(?:const|let)\s+\w+\s*=\s*\[\s*\]/ }
+  ];
+
+  const violations = [];
+  for (const file of allEtsFiles) {
+    const lines = fs.readFileSync(file, 'utf8').split('\n');
+    for (let idx = 0; idx < lines.length; idx++) {
+      const stripped = lines[idx].replace(/\/\/.*$/, '');
+      if (stripped.trim().startsWith('*') || stripped.trim().startsWith('/*')) continue;
+      for (const rule of bannedRules) {
+        if (rule.regex.test(stripped)) {
+          violations.push(`${path.relative(ROOT, file)}:${idx + 1} [${rule.name}] ${stripped.trim()}`);
+        }
+      }
+    }
+  }
+  assert.equal(violations.length, 0, `存在 ArkTS 严格模式违规:\n${violations.join('\n')}`);
+});
+
+check('GiftWidgetCard.ets 遵循 ArkTS 服务卡片隔离约束（无外部业务模块导入）', () => {
+  const cardPath = path.join(ETS_ROOT, 'widget/pages/GiftWidgetCard.ets');
+  const content = fs.readFileSync(cardPath, 'utf8');
+  assert.ok(!/^\s*import\s+/m.test(content), 'GiftWidgetCard.ets 不应导入外部模块，确保桌面卡片沙箱安全');
+  assert.ok(content.includes('postCardAction'), 'GiftWidgetCard.ets 应支持 postCardAction 交互');
+});
+
+check('全部 .ets 文件无未使用的命名导入（CodeLinter 零告警）', () => {
+  const unused = [];
+  for (const file of allEtsFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    const importRegex = /import\s+\{([^}]+)\}\s+from\s+['"][^'"]+['"]/g;
+    let m;
+    while ((m = importRegex.exec(content)) !== null) {
+      const names = m[1].split(',').map((s) => s.trim()).filter(Boolean).map((s) => {
+        const parts = s.split(/\s+as\s+/);
+        return parts[parts.length - 1].trim();
+      });
+      const body = content.slice(m.index + m[0].length);
+      for (const name of names) {
+        if (!new RegExp(`\\b${name}\\b`).test(body)) {
+          unused.push(`${path.relative(ROOT, file)} -> ${name}`);
+        }
+      }
+    }
+  }
+  assert.equal(unused.length, 0, `存在未使用导入:\n${unused.join('\n')}`);
+});
+
+console.log('\n=== 3. 核心业务 .ets 模块真实代码单元测试 ===');
+
+const pureModules = [
+  'constants/ThemeConstants.ets',
+  'constants/AppConstants.ets',
+  'model/GiftBook.ets',
+  'model/GiftRecord.ets',
+  'model/Contact.ets',
+  'model/ReminderEvent.ets',
+  'model/StatisticsModel.ets',
+  'model/SettingsModel.ets',
+  'utils/DateUtil.ets',
+  'utils/FormatUtil.ets',
+  'utils/CryptoUtil.ets',
+  'utils/BackupCodec.ets',
+  'utils/AnalyticsEngine.ets'
+];
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'liji-arkts-test-'));
+try {
+  for (const rel of pureModules) {
+    const srcPath = path.join(ETS_ROOT, rel);
+    const dstPath = path.join(tmpDir, rel.replace(/\.ets$/, '.ts'));
+    fs.mkdirSync(path.dirname(dstPath), { recursive: true });
+    const raw = fs.readFileSync(srcPath, 'utf8');
+    // Append .ts to relative ESM imports for Node native TypeScript execution
+    const rewritten = raw.replace(/(from\s+['"])(\.[^'"]+)(['"])/g, '$1$2.ts$3');
+    fs.writeFileSync(dstPath, rewritten, 'utf8');
+  }
+
+  const runnerScript = `
+import assert from 'node:assert/strict';
+import { AppConstants, GiftDirection, ReminderStatus, RepayStatus } from './constants/AppConstants.ts';
+import { Contact } from './model/Contact.ts';
+import { GiftBook } from './model/GiftBook.ts';
+import { GiftRecord, RecordFilter } from './model/GiftRecord.ts';
+import { ReminderEvent } from './model/ReminderEvent.ts';
+import { BackupPayload } from './model/SettingsModel.ts';
+import { AnalyticsEngine } from './utils/AnalyticsEngine.ts';
+import { BackupCodec } from './utils/BackupCodec.ts';
+import { CryptoUtil } from './utils/CryptoUtil.ts';
+import { DateUtil } from './utils/DateUtil.ts';
+import { FormatUtil } from './utils/FormatUtil.ts';
+
+function run(label, fn) {
+  fn();
+  console.log('  [PASS] ' + label);
+}
+
+run('农历转换：2024/2025/2026 春节、中秋、闰月与干支生肖准确', () => {
+  const cny2024 = DateUtil.solarToLunar('2024-02-10');
+  assert.equal(cny2024.shortText, '正月初一');
+  assert.equal(cny2024.ganZhiYear, '甲辰年');
+  assert.equal(cny2024.zodiac, '龙');
+  assert.equal(cny2024.festival, '春节');
+
+  const cny2025 = DateUtil.solarToLunar('2025-01-29');
+  assert.equal(cny2025.shortText, '正月初一');
+  assert.equal(cny2025.ganZhiYear, '乙巳年');
+  assert.equal(cny2025.zodiac, '蛇');
+
+  // 2025 闰六月初一为 2025-07-25
+  const leap2025 = DateUtil.solarToLunar('2025-07-25');
+  assert.equal(leap2025.isLeap, true);
+  assert.equal(leap2025.shortText, '闰六月初一');
+
+  const cny2026 = DateUtil.solarToLunar('2026-02-17');
+  assert.equal(cny2026.shortText, '正月初一');
+  assert.equal(cny2026.ganZhiYear, '丙午年');
+  assert.equal(cny2026.zodiac, '马');
+
+  const midAutumn2026 = DateUtil.solarToLunar('2026-09-25');
+  assert.equal(midAutumn2026.shortText, '八月十五');
+  assert.equal(midAutumn2026.festival, '中秋节');
+
+  assert.equal(DateUtil.daysBetween('2026-12-19', '2026-12-28'), 9);
+  assert.equal(DateUtil.addDays('2026-12-19', 12), '2026-12-31');
+  assert.equal(DateUtil.isValidDateString('2026-02-29'), false);
+  assert.equal(DateUtil.isValidDateString('2024-02-29'), true);
+});
+
+run('金额格式化、隐私脱敏与传统礼簿中文大写金额准确', () => {
+  assert.equal(FormatUtil.formatAmount(1200, false), '¥1,200');
+  assert.equal(FormatUtil.formatAmount(1288.5, false), '¥1,288.50');
+  assert.equal(FormatUtil.formatAmount(1200, true), '¥ ****');
+  assert.equal(FormatUtil.formatSignedAmount(600, GiftDirection.RECEIVE, false), '+¥600');
+  assert.equal(FormatUtil.formatSignedAmount(600, GiftDirection.GIVE, false), '-¥600');
+  assert.equal(FormatUtil.formatNetBalance(500, false), '+¥500');
+  assert.equal(FormatUtil.formatNetBalance(-300, false), '-¥300');
+
+  assert.equal(FormatUtil.toChineseCapitalAmount(0), '零元整');
+  assert.equal(FormatUtil.toChineseCapitalAmount(0.5), '伍角');
+  assert.equal(FormatUtil.toChineseCapitalAmount(0.09), '玖分');
+  assert.equal(FormatUtil.toChineseCapitalAmount(200), '贰佰元整');
+  assert.equal(FormatUtil.toChineseCapitalAmount(600), '陆佰元整');
+  assert.equal(FormatUtil.toChineseCapitalAmount(1005), '壹仟零伍元整');
+  assert.equal(FormatUtil.toChineseCapitalAmount(1288.5), '壹仟贰佰捌拾捌元伍角');
+  assert.equal(FormatUtil.toChineseCapitalAmount(10000), '壹万元整');
+  assert.equal(FormatUtil.toChineseCapitalAmount(10086.09), '壹万零捌拾陆元零玖分');
+  assert.equal(FormatUtil.toChineseCapitalAmount(100500), '壹拾万零伍佰元整');
+  assert.equal(FormatUtil.toChineseCapitalAmount(102000), '壹拾万零贰仟元整');
+  assert.equal(FormatUtil.toChineseCapitalAmount(100000001), '壹亿零壹元整');
+});
+
+run('纯 ArkTS SHA-256 符合 NIST 标准向量且加盐 PIN 校验准确', () => {
+  assert.equal(
+    CryptoUtil.sha256Hex(''),
+    'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+  );
+  assert.equal(
+    CryptoUtil.sha256Hex('abc'),
+    'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+  );
+  const salt = CryptoUtil.generateSalt();
+  assert.equal(salt.length, 16);
+  const hash = CryptoUtil.hashPin('6888', salt);
+  assert.equal(CryptoUtil.verifyPin('6888', salt, hash), true);
+  assert.equal(CryptoUtil.verifyPin('6889', salt, hash), false);
+});
+
+run('JSON 全量备份与带 UTF-8 BOM 的 RFC 4180 CSV 编解码往返一致', () => {
+  const book = new GiftBook();
+  book.id = 'book_1';
+  book.title = '新婚答谢喜宴';
+  book.category = '婚礼';
+  book.eventDate = '2026-05-18';
+  book.lunarDate = DateUtil.toLunarText(book.eventDate);
+
+  const contact = new Contact();
+  contact.id = 'ct_1';
+  contact.name = '林致远';
+  contact.relationGroup = '同事';
+
+  const rec = new GiftRecord();
+  rec.id = 'rec_1';
+  rec.direction = GiftDirection.RECEIVE;
+  rec.bookId = book.id;
+  rec.contactId = contact.id;
+  rec.contactName = '林致远';
+  rec.relationGroup = '同事';
+  rec.category = '婚礼';
+  rec.amount = 1000;
+  rec.eventDate = '2026-05-18';
+  rec.lunarDate = DateUtil.toLunarText(rec.eventDate);
+  rec.repayStatus = RepayStatus.PENDING;
+  rec.note = '备注含逗号,引号"与换行\\n测试';
+
+  const rem = new ReminderEvent();
+  rem.id = 'rem_1';
+  rem.title = '致远乔迁宴';
+  rem.contactName = '林致远';
+  rem.eventDate = '2026-12-28';
+  rem.lunarDate = DateUtil.toLunarText(rem.eventDate);
+  rem.plannedAmount = 1000;
+  rem.status = ReminderStatus.UPCOMING;
+
+  const payload = new BackupPayload();
+  payload.books = [book];
+  payload.contacts = [contact];
+  payload.records = [rec];
+  payload.reminders = [rem];
+
+  const json = BackupCodec.encodeBackupJson(payload);
+  const decoded = BackupCodec.decodeBackupJson(json);
+  assert.equal(decoded.books.length, 1);
+  assert.equal(decoded.contacts.length, 1);
+  assert.equal(decoded.records.length, 1);
+  assert.equal(decoded.reminders.length, 1);
+  assert.equal(decoded.records[0].note, rec.note);
+  assert.equal(decoded.records[0].repayStatus, RepayStatus.PENDING);
+
+  const csv = BackupCodec.encodeRecordsToCsv([rec], [book]);
+  assert.ok(csv.startsWith('\\uFEFF'), 'CSV 必须包含 UTF-8 BOM 以防 Excel 中文乱码');
+  const parsedCsv = BackupCodec.parseRecordsFromCsv(csv);
+  assert.equal(parsedCsv.records.length, 1);
+  assert.equal(parsedCsv.skippedRows, 0);
+  assert.equal(parsedCsv.records[0].contactName, '林致远');
+  assert.equal(parsedCsv.records[0].direction, GiftDirection.RECEIVE);
+  assert.equal(parsedCsv.records[0].repayStatus, RepayStatus.PENDING);
+  assert.equal(parsedCsv.records[0].note, rec.note);
+
+  assert.throws(() => BackupCodec.decodeBackupJson('   '), /为空/);
+  assert.throws(() => BackupCodec.decodeBackupJson('[]'), /有效的 JSON 对象/);
+});
+
+run('AnalyticsEngine 统计汇总、礼簿聚合、分类占比、月度趋势与桌面卡片快照准确', () => {
+  const b1 = new GiftBook();
+  b1.id = 'b1';
+  b1.title = '婚礼礼簿';
+  b1.category = '婚礼';
+  b1.eventDate = '2026-05-18';
+
+  const c1 = new Contact();
+  c1.id = 'c1';
+  c1.name = '苏晚晴';
+  c1.relationGroup = '同学';
+
+  const c2 = new Contact();
+  c2.id = 'c2';
+  c2.name = '周景行';
+  c2.relationGroup = '朋友';
+
+  const mkRec = (id, dir, bookId, ct, cat, amount, date, repay) => {
+    const r = new GiftRecord();
+    r.id = id;
+    r.direction = dir;
+    r.bookId = bookId;
+    r.contactId = ct.id;
+    r.contactName = ct.name;
+    r.relationGroup = ct.relationGroup;
+    r.category = cat;
+    r.amount = amount;
+    r.eventDate = date;
+    r.lunarDate = DateUtil.toLunarText(date);
+    r.repayStatus = repay;
+    return r;
+  };
+
+  const records = [
+    mkRec('r1', GiftDirection.RECEIVE, 'b1', c1, '婚礼', 1200, '2026-05-18', RepayStatus.PENDING),
+    mkRec('r2', GiftDirection.RECEIVE, 'b1', c2, '婚礼', 800, '2026-05-18', RepayStatus.NONE),
+    mkRec('r3', GiftDirection.GIVE, '', c1, '满月', 1000, '2026-08-12', RepayStatus.NONE),
+    mkRec('r4', GiftDirection.GIVE, '', c2, '乔迁', 500, '2025-11-02', RepayStatus.NONE)
+  ];
+
+  const ov2026 = AnalyticsEngine.computeOverview(records, 2026);
+  assert.equal(ov2026.totalReceived, 2000);
+  assert.equal(ov2026.totalGiven, 1000);
+  assert.equal(ov2026.netBalance, 1000);
+  assert.equal(ov2026.pendingRepayCount, 1);
+  assert.equal(ov2026.pendingRepayAmount, 1200);
+
+  const booksSum = AnalyticsEngine.computeBookSummaries([b1], records);
+  assert.equal(booksSum[0].totalAmount, 2000);
+  assert.equal(booksSum[0].recordCount, 2);
+  assert.equal(booksSum[0].maxAmount, 1200);
+  assert.equal(booksSum[0].avgAmount, 1000);
+
+  const cats = AnalyticsEngine.computeCategoryBreakdown(records, 'ALL', 2026);
+  assert.equal(cats.length, 2);
+  assert.equal(cats[0].category, '婚礼');
+  const ratioSum = cats.reduce((acc, x) => acc + x.ratio, 0);
+  assert.ok(Math.abs(ratioSum - 1.0) < 0.0001);
+
+  const trend = AnalyticsEngine.computeMonthlyTrend(records, 2026);
+  assert.equal(trend.length, 12);
+  assert.equal(trend[4].received, 2000); // May
+  assert.equal(trend[7].given, 1000);    // August
+
+  const contactSums = AnalyticsEngine.computeContactSummaries([c1, c2], records);
+  assert.equal(contactSums[0].contact.name, '苏晚晴'); // Pending repay prioritized first
+  assert.equal(contactSums[0].netBalance, 200);
+
+  const filter = new RecordFilter();
+  filter.onlyPendingRepay = true;
+  assert.equal(AnalyticsEngine.filterRecords(records, filter).length, 1);
+
+  const rem = new ReminderEvent();
+  rem.id = 'rem1';
+  rem.title = '好友周岁宴';
+  rem.eventDate = '2026-12-26';
+  rem.lunarDate = DateUtil.toLunarText(rem.eventDate);
+  rem.status = ReminderStatus.UPCOMING;
+
+  const snapOpen = AnalyticsEngine.buildWidgetSnapshot(records, [rem], false, '2026-12-19');
+  assert.equal(snapOpen.receivedText, '¥2,000');
+  assert.equal(snapOpen.givenText, '¥1,000');
+  assert.equal(snapOpen.netText, '+¥1,000');
+  assert.equal(snapOpen.nextEventTitle, '好友周岁宴');
+  assert.equal(snapOpen.nextEventDaysText, '还有 7 天');
+
+  const snapMasked = AnalyticsEngine.buildWidgetSnapshot(records, [rem], true, '2026-12-19');
+  assert.equal(snapMasked.receivedText, '¥ ****');
+  assert.equal(snapMasked.netText, '¥ ****');
+
+  assert.equal(AppConstants.getCategoryOption('婚礼').sealChar, '囍');
+});
+`;
+
+  const runnerPath = path.join(tmpDir, 'run-tests.ts');
+  fs.writeFileSync(runnerPath, runnerScript, 'utf8');
+
+  try {
+    const out = execFileSync(process.execPath, ['--experimental-transform-types', runnerPath], {
+      cwd: tmpDir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    process.stdout.write(out);
+    passedChecks += 5;
+  } catch (err) {
+    const stderr = err.stderr ? err.stderr.toString() : '';
+    const stdout = err.stdout ? err.stdout.toString() : '';
+    if (stdout) process.stdout.write(stdout);
+    failures.push({ name: '核心纯业务模块测试执行', error: stderr || String(err) });
+    console.error(`  [FAIL] 核心纯业务模块测试执行:\n${stderr}`);
+  }
+} finally {
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+}
+
+console.log(`\n========================================`);
+console.log(`校验完成：通过 ${passedChecks} 项，失败 ${failures.length} 项`);
+console.log(`========================================\n`);
+
+if (failures.length > 0) {
+  process.exit(1);
+}
