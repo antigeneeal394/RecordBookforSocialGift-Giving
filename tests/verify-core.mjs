@@ -657,8 +657,7 @@ check('表单排版、卡片日期选择、底部导航顺序与红白事包容�
   const datePickerHosts = [
     'pages/RecordEditorPage.ets',
     'pages/ReminderEditorPage.ets',
-    'pages/GiftBookListPage.ets',
-    'views/CalendarProfileView.ets'
+    'pages/GiftBookListPage.ets'
   ];
   for (const rel of datePickerHosts) {
     const src = fs.readFileSync(path.join(ETS_ROOT, rel), 'utf8');
@@ -667,8 +666,20 @@ check('表单排版、卡片日期选择、底部导航顺序与红白事包容�
     assert.ok(src.includes('aboutToDisappear()') && src.includes('datePickerController.close()'), `${rel} 应在 aboutToDisappear 中关闭并释放 datePickerController`);
   }
 
+  const calViewSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/CalendarProfileView.ets'), 'utf8');
+  assert.ok(!calViewSrc.includes('LunarDatePickerDialog'), 'CalendarProfileView 本身已是月历页，不应再弹出套娃式 LunarDatePickerDialog');
+  assert.ok(!calViewSrc.includes('CustomDialogController'), 'CalendarProfileView 不应存在冗余的日期选择弹窗控制器');
+  assert.ok(
+    calViewSrc.includes('showYearMonthPicker') &&
+    calViewSrc.includes('shiftCalendarMonth(-12)') &&
+    calViewSrc.includes('shiftCalendarMonth(12)') &&
+    calViewSrc.includes('selectYearMonth') &&
+    calViewSrc.includes('getEventMonthsInYear'),
+    'CalendarProfileView 应在页内直接提供跨年/跨月与 4×3 月份直选功能'
+  );
+
   const pickerSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/LunarDatePickerDialog.ets'), 'utf8');
-  assert.ok(pickerSrc.includes('ThemeColors.JADE') && pickerSrc.includes('ThemeColors.JADE_DARK'), 'LunarDatePickerDialog 应采用黛青松墨配色以区分底层朱砂日历');
+  assert.ok(pickerSrc.includes('ThemeColors.JADE') && pickerSrc.includes('ThemeColors.JADE_DARK'), 'LunarDatePickerDialog 应采用黛青松墨配色以区分表单日期选择与朱砂日历');
   assert.ok(!pickerSrc.includes('ThemeColors.VERMILION'), 'LunarDatePickerDialog 不应与日程底页共用朱砂红主色造成视觉混淆');
 
   const rowSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/GiftRecordRow.ets'), 'utf8');
@@ -1056,6 +1067,32 @@ run('CalendarHelper 月历翻月、月末日期对齐、农历节日与有事日
   assert.equal(CalendarHelper.filterRemindersByDate([remUpcoming, remDone], '2026-02-17').length, 1);
   assert.equal(CalendarHelper.filterRecordsByDate([rec1], '2026-02-17').length, 1);
   assert.equal(CalendarHelper.filterBooksByDate([bk1], '2026-02-25').length, 1);
+
+  const remOct = new ReminderEvent();
+  remOct.id = 'cr_3';
+  remOct.title = '十月婚礼提醒';
+  remOct.eventDate = '2026-10-03';
+  remOct.status = ReminderStatus.UPCOMING;
+
+  const recPrevYear = new GiftRecord();
+  recPrevYear.id = 'cg_prev';
+  recPrevYear.direction = GiftDirection.RECEIVE;
+  recPrevYear.contactName = '去年往来';
+  recPrevYear.amount = 500;
+  recPrevYear.eventDate = '2025-07-15';
+
+  assert.deepEqual(
+    CalendarHelper.getEventMonthsInYear(2026, [remUpcoming, remDone, remOct], [rec1, recPrevYear], [bk1]),
+    [2, 10]
+  );
+  assert.deepEqual(
+    CalendarHelper.getEventMonthsInYear(2025, [remUpcoming, remDone, remOct], [rec1, recPrevYear], [bk1]),
+    [7]
+  );
+  assert.deepEqual(
+    CalendarHelper.getEventMonthsInYear(2027, [remUpcoming, remDone, remOct], [rec1, recPrevYear], [bk1]),
+    []
+  );
 });
 
 run('大数据量待还人情备忘筛选、动态事由分组、多维排序与汇总准确', () => {

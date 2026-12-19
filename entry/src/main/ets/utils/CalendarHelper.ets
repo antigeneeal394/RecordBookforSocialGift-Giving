@@ -208,6 +208,37 @@ export class CalendarHelper {
     return summary;
   }
 
+  static getEventMonthsInYear(
+    year: number,
+    reminders: ReminderEvent[],
+    records: GiftRecord[],
+    books: GiftBook[]
+  ): number[] {
+    const prefix: string = `${year}-`;
+    const monthFlags: boolean[] = [
+      false, false, false, false, false, false, false, false, false, false, false, false, false
+    ];
+    const markers: Map<string, CalendarDayMarker> = CalendarHelper.buildMarkerMap(reminders, records, books);
+    markers.forEach((marker: CalendarDayMarker, dateKey: string) => {
+      if (dateKey.startsWith(prefix)) {
+        const count: number = marker.upcomingReminderCount + marker.doneReminderCount + marker.recordCount + marker.bookCount;
+        if (count > 0) {
+          const p: DateParts = DateUtil.parseDateParts(dateKey);
+          if (p.month >= 1 && p.month <= 12) {
+            monthFlags[p.month] = true;
+          }
+        }
+      }
+    });
+    const months: number[] = [];
+    for (let m: number = 1; m <= 12; m++) {
+      if (monthFlags[m]) {
+        months.push(m);
+      }
+    }
+    return months;
+  }
+
   static filterRemindersByDate(reminders: ReminderEvent[], dateStr: string): ReminderEvent[] {
     const result: ReminderEvent[] = [];
     for (let i: number = 0; i < reminders.length; i++) {
