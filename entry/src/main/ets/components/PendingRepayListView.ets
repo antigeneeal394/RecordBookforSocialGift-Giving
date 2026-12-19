@@ -153,7 +153,7 @@ export struct PendingRepayListView {
               amount: this.filteredSummary.totalAmount,
               mode: 'plain',
               textFontSize: 18,
-              textColor: ThemeColors.VERMILION,
+              textColor: ThemeColors.AMBER,
               textFontWeight: FontWeight.Bold
             })
           }
@@ -246,8 +246,8 @@ export struct PendingRepayListView {
                   .textAlign(TextAlign.Center)
                   .fontSize(11)
                   .fontWeight(this.sortMode === opt.key ? FontWeight.Medium : FontWeight.Regular)
-                  .fontColor(this.sortMode === opt.key ? ThemeColors.VERMILION : ThemeColors.INK_SECONDARY)
-                  .backgroundColor(this.sortMode === opt.key ? ThemeColors.VERMILION_SOFT : ThemeColors.PAPER_SURFACE)
+                  .fontColor(this.sortMode === opt.key ? ThemeColors.AMBER : ThemeColors.INK_SECONDARY)
+                  .backgroundColor(this.sortMode === opt.key ? ThemeColors.AMBER_SOFT : ThemeColors.PAPER_SURFACE)
                   .borderRadius(14)
                   .onClick(() => {
                     this.sortMode = opt.key;

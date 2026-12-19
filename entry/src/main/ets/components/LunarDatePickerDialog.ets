@@ -106,25 +106,49 @@ export struct LunarDatePickerDialog {
     this.rebuildGrid();
   }
 
+  private isViewingSelectedMonth(): boolean {
+    const p: DateParts = DateUtil.parseDateParts(this.selectedDate);
+    return p.year === this.displayYear && p.month === this.displayMonth;
+  }
+
+  private jumpToSelectedMonth(): void {
+    const p: DateParts = DateUtil.parseDateParts(this.selectedDate);
+    this.displayYear = this.clampYear(p.year);
+    this.displayMonth = p.month;
+    this.rebuildGrid();
+  }
+
   private getCellBg(cell: CalendarDayCell): string {
     if (this.selectedDate === cell.dateStr) {
-      return ThemeColors.VERMILION;
+      return ThemeColors.JADE;
     }
     if (cell.isToday) {
-      return ThemeColors.VERMILION_SOFT;
+      return ThemeColors.JADE_SOFT;
     }
     return '#00000000';
   }
 
   build() {
     Column() {
-      // 顶部朱砂抬头卡：标题 + 已选公历/星期 + 农历 + 回今天
+      // 顶部黛青松墨抬头卡：与主页面朱砂红日历明确区分，层级一目了然
       Row({ space: 10 }) {
         Column({ space: 2 }) {
-          Text(this.dialogTitle)
-            .fontSize(11)
-            .fontColor('#F5D6D2')
-            .maxLines(1)
+          Row({ space: 6 }) {
+            Text(this.dialogTitle)
+              .fontSize(11)
+              .fontColor('#C8E8DD')
+              .maxLines(1)
+            if (!this.isViewingSelectedMonth()) {
+              Text('已选')
+                .fontSize(10)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(ThemeColors.JADE_DARK)
+                .backgroundColor('#C8E8DD')
+                .padding({ left: 6, right: 6, top: 1, bottom: 1 })
+                .borderRadius(8)
+            }
+          }
+          .alignItems(VerticalAlign.Center)
 
           Text(`${DateUtil.toDisplayDate(this.selectedDate)} ${this.selectedWeekday}`)
             .fontSize(16)
@@ -141,15 +165,20 @@ export struct LunarDatePickerDialog {
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
+        .onClick(() => {
+          if (!this.isViewingSelectedMonth()) {
+            this.jumpToSelectedMonth();
+          }
+        })
 
         Text('今天')
           .height(28)
-          .padding({ left: 10, right: 10 })
+          .padding({ left: 11, right: 11 })
           .textAlign(TextAlign.Center)
           .fontSize(12)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(ThemeColors.VERMILION_DARK)
-          .backgroundColor('#FCE9C2')
+          .fontWeight(FontWeight.Bold)
+          .fontColor(ThemeColors.JADE_DARK)
+          .backgroundColor(ThemeColors.JADE_SOFT)
           .borderRadius(14)
           .onClick(() => {
             this.jumpToToday();
@@ -160,13 +189,13 @@ export struct LunarDatePickerDialog {
       .linearGradient({
         angle: 135,
         colors: [
-          [ThemeColors.VERMILION, 0.0],
-          [ThemeColors.VERMILION_DARK, 1.0]
+          [ThemeColors.JADE, 0.0],
+          [ThemeColors.JADE_DARK, 1.0]
         ]
       })
       .alignItems(VerticalAlign.Center)
 
-      // 年月翻页栏
+      // 年月翻页栏（黛青浅底，与底层宣纸/朱砂日历明显区隔）
       Row({ space: 4 }) {
         Text('«')
           .width(32)
@@ -174,8 +203,8 @@ export struct LunarDatePickerDialog {
           .textAlign(TextAlign.Center)
           .fontSize(16)
           .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeColors.INK_SECONDARY)
-          .backgroundColor(ThemeColors.PAPER_SURFACE)
+          .fontColor(ThemeColors.JADE)
+          .backgroundColor(ThemeColors.JADE_SOFT)
           .borderRadius(8)
           .onClick(() => {
             this.shiftMonth(-12);
@@ -187,8 +216,8 @@ export struct LunarDatePickerDialog {
           .textAlign(TextAlign.Center)
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeColors.INK_PRIMARY)
-          .backgroundColor(ThemeColors.PAPER_SURFACE)
+          .fontColor(ThemeColors.JADE_DARK)
+          .backgroundColor(ThemeColors.JADE_SOFT)
           .borderRadius(8)
           .onClick(() => {
             this.shiftMonth(-1);
@@ -199,7 +228,7 @@ export struct LunarDatePickerDialog {
           .textAlign(TextAlign.Center)
           .fontSize(15)
           .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeColors.INK_PRIMARY)
+          .fontColor(ThemeColors.JADE_DARK)
           .maxLines(1)
 
         Text('›')
@@ -208,8 +237,8 @@ export struct LunarDatePickerDialog {
           .textAlign(TextAlign.Center)
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeColors.INK_PRIMARY)
-          .backgroundColor(ThemeColors.PAPER_SURFACE)
+          .fontColor(ThemeColors.JADE_DARK)
+          .backgroundColor(ThemeColors.JADE_SOFT)
           .borderRadius(8)
           .onClick(() => {
             this.shiftMonth(1);
@@ -221,8 +250,8 @@ export struct LunarDatePickerDialog {
           .textAlign(TextAlign.Center)
           .fontSize(16)
           .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeColors.INK_SECONDARY)
-          .backgroundColor(ThemeColors.PAPER_SURFACE)
+          .fontColor(ThemeColors.JADE)
+          .backgroundColor(ThemeColors.JADE_SOFT)
           .borderRadius(8)
           .onClick(() => {
             this.shiftMonth(12);
@@ -240,7 +269,7 @@ export struct LunarDatePickerDialog {
             .textAlign(TextAlign.Center)
             .fontSize(11)
             .fontWeight(FontWeight.Medium)
-            .fontColor(wIdx === 0 || wIdx === 6 ? ThemeColors.VERMILION : ThemeColors.INK_MUTED)
+            .fontColor(wIdx === 0 || wIdx === 6 ? ThemeColors.JADE : ThemeColors.INK_MUTED)
         }, (dayLabel: string): string => `dp_wk_${dayLabel}`)
       }
       .width('100%')
@@ -258,15 +287,15 @@ export struct LunarDatePickerDialog {
                   .fontColor(this.selectedDate === cell.dateStr
                     ? ThemeColors.WHITE
                     : (cell.isToday
-                      ? ThemeColors.VERMILION
+                      ? ThemeColors.JADE
                       : (cell.inCurrentMonth ? ThemeColors.INK_PRIMARY : ThemeColors.INK_MUTED)))
                   .maxLines(1)
 
                 Text(cell.lunarLabel)
                   .fontSize(9)
                   .fontColor(this.selectedDate === cell.dateStr
-                    ? '#FCE9C2'
-                    : (cell.isFestival && cell.inCurrentMonth ? ThemeColors.VERMILION : ThemeColors.INK_MUTED))
+                    ? '#D6EFE6'
+                    : (cell.isFestival && cell.inCurrentMonth ? ThemeColors.GOLD_DARK : ThemeColors.INK_MUTED))
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
               }
@@ -278,7 +307,7 @@ export struct LunarDatePickerDialog {
               .borderRadius(10)
               .border({
                 width: this.selectedDate !== cell.dateStr && cell.isToday ? 1 : 0,
-                color: ThemeColors.VERMILION
+                color: ThemeColors.JADE
               })
               .opacity(cell.inCurrentMonth ? 1.0 : 0.38)
               .onClick(() => {
@@ -329,7 +358,7 @@ export struct LunarDatePickerDialog {
           .fontSize(14)
           .fontWeight(FontWeight.Bold)
           .fontColor(ThemeColors.WHITE)
-          .backgroundColor(ThemeColors.VERMILION)
+          .backgroundColor(ThemeColors.JADE)
           .borderRadius(10)
           .onClick(() => {
             const chosen: string = this.selectedDate;
@@ -347,8 +376,8 @@ export struct LunarDatePickerDialog {
     .constraintSize({ maxWidth: 360 })
     .backgroundColor(ThemeColors.PAPER_CARD)
     .borderRadius(20)
-    .border({ width: 1, color: ThemeColors.PAPER_BORDER })
-    .shadow({ radius: 24, color: '#331F1612', offsetY: 10 })
+    .border({ width: 1.5, color: ThemeColors.JADE_BORDER })
+    .shadow({ radius: 28, color: '#5916100E', offsetY: 12 })
     .clip(true)
   }
 }

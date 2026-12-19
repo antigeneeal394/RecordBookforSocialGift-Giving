@@ -663,8 +663,19 @@ check('表单排版、卡片日期选择、底部导航顺序与红白事包容�
   for (const rel of datePickerHosts) {
     const src = fs.readFileSync(path.join(ETS_ROOT, rel), 'utf8');
     assert.ok(src.includes('LunarDatePickerDialog'), `${rel} 应使用卡片式 LunarDatePickerDialog`);
+    assert.ok(src.includes('maskColor: ThemeColors.DIALOG_MASK'), `${rel} 的日期选择弹窗应配置深色遮罩 maskColor 以区分前景与底页`);
     assert.ok(src.includes('aboutToDisappear()') && src.includes('datePickerController.close()'), `${rel} 应在 aboutToDisappear 中关闭并释放 datePickerController`);
   }
+
+  const pickerSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/LunarDatePickerDialog.ets'), 'utf8');
+  assert.ok(pickerSrc.includes('ThemeColors.JADE') && pickerSrc.includes('ThemeColors.JADE_DARK'), 'LunarDatePickerDialog 应采用黛青松墨配色以区分底层朱砂日历');
+  assert.ok(!pickerSrc.includes('ThemeColors.VERMILION'), 'LunarDatePickerDialog 不应与日程底页共用朱砂红主色造成视觉混淆');
+
+  const rowSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/GiftRecordRow.ets'), 'utf8');
+  assert.ok(rowSrc.includes('this.getCategory().softBg'), 'GiftRecordRow 事由徽章应使用各事由语义底色 softBg');
+
+  const catGridSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/CategoryGridSelector.ets'), 'utf8');
+  assert.ok(catGridSrc.includes('cat.softBg') && catGridSrc.includes('cat.color'), 'CategoryGridSelector 选中态应匹配事由自身语义色（奠仪为素雅灰）');
 
   const indexSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/Index.ets'), 'utf8');
   const calendarNavIdx = indexSrc.indexOf("this.NavTabItem(2, '历', '日程')");
@@ -1112,6 +1123,10 @@ run('响应式网格分行工具与红白事默认文案断言正确', () => {
   const emptyWidget = AnalyticsEngine.buildWidgetSnapshot([], [], false, '2026-12-19');
   assert.equal(emptyWidget.nextEventTitle, '近期暂无日程提醒');
   assert.ok(!emptyWidget.nextEventTitle.includes('喜事'));
+
+  assert.equal(AppConstants.getCategoryOption('婚礼').softBg, '#FDF0EE');
+  assert.equal(AppConstants.getCategoryOption('奠仪').softBg, '#EEF0F2');
+  assert.notEqual(AppConstants.getCategoryOption('奠仪').softBg, AppConstants.getCategoryOption('婚礼').softBg);
 });
 `;
 

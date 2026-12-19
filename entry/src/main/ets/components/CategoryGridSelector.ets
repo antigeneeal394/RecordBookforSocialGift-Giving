@@ -33,7 +33,7 @@ export struct CategoryGridSelector {
               Text(cat.label)
                 .fontSize(12)
                 .fontWeight(this.selectedCategory === cat.label ? FontWeight.Bold : FontWeight.Normal)
-                .fontColor(this.selectedCategory === cat.label ? ThemeColors.VERMILION : ThemeColors.INK_PRIMARY)
+                .fontColor(this.selectedCategory === cat.label ? cat.color : ThemeColors.INK_PRIMARY)
                 .maxLines(1)
             }
             .layoutWeight(1)
@@ -41,11 +41,11 @@ export struct CategoryGridSelector {
             .padding({ left: 4, right: 4 })
             .justifyContent(FlexAlign.Center)
             .alignItems(VerticalAlign.Center)
-            .backgroundColor(this.selectedCategory === cat.label ? ThemeColors.VERMILION_SOFT : ThemeColors.PAPER_BG)
+            .backgroundColor(this.selectedCategory === cat.label ? cat.softBg : ThemeColors.PAPER_BG)
             .borderRadius(10)
             .border({
               width: 1,
-              color: this.selectedCategory === cat.label ? ThemeColors.VERMILION : ThemeColors.PAPER_BORDER
+              color: this.selectedCategory === cat.label ? cat.color : ThemeColors.PAPER_BORDER
             })
             .onClick(() => {
               this.onSelect(cat.label);

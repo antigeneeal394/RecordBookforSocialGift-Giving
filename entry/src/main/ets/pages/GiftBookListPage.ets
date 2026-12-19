@@ -52,7 +52,8 @@ struct GiftBookListPage {
     }),
     autoCancel: true,
     alignment: DialogAlignment.Center,
-    customStyle: true
+    customStyle: true,
+    maskColor: ThemeColors.DIALOG_MASK
   });
 
   private scrollToTop(): void {
@@ -201,16 +202,31 @@ struct GiftBookListPage {
         Column({ space: 14 }) {
           if (this.showFormPanel) {
             Column({ space: 12 }) {
-              Text(this.editingBookId.length > 0 ? '编辑礼簿信息' : '新建专题收礼礼簿')
-                .fontSize(16)
-                .fontWeight(FontWeight.Bold)
-                .fontColor(ThemeColors.INK_PRIMARY)
+              Row({ space: 8 }) {
+                Text(this.editingBookId.length > 0 ? '编辑礼簿信息' : '新建专题收礼礼簿')
+                  .fontSize(16)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(ThemeColors.INK_PRIMARY)
+                  .layoutWeight(1)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                Text(this.editingBookId.length > 0 ? '编辑中' : '新建模式')
+                  .fontSize(11)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(ThemeColors.GOLD_DARK)
+                  .backgroundColor(ThemeColors.GOLD_SOFT)
+                  .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+                  .borderRadius(8)
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
 
               TextInput({ placeholder: '礼簿标题，如：结婚喜宴礼簿、乔迁宴或奠仪簿', text: this.formTitle })
                 .height(42)
                 .fontSize(14)
-                .backgroundColor(ThemeColors.PAPER_BG)
+                .backgroundColor(ThemeColors.PAPER_CARD)
                 .borderRadius(10)
+                .border({ width: 1, color: ThemeColors.PAPER_BORDER })
                 .padding({ left: 12, right: 12 })
                 .onChange((v: string) => {
                   this.formTitle = v;
@@ -268,8 +284,10 @@ struct GiftBookListPage {
                   .fontColor(ThemeColors.INK_PRIMARY)
                 Text('更改日期 >')
                   .fontSize(13)
-                  .fontColor(ThemeColors.VERMILION)
-                  .backgroundColor(ThemeColors.VERMILION_SOFT)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(ThemeColors.JADE)
+                  .backgroundColor(ThemeColors.JADE_SOFT)
+                  .border({ width: 1, color: ThemeColors.JADE_BORDER })
                   .padding({ left: 10, right: 10, top: 6, bottom: 6 })
                   .borderRadius(10)
                   .onClick(() => {
@@ -283,8 +301,9 @@ struct GiftBookListPage {
               TextInput({ placeholder: '地点或备注（选填）', text: this.formNote })
                 .height(40)
                 .fontSize(13)
-                .backgroundColor(ThemeColors.PAPER_BG)
+                .backgroundColor(ThemeColors.PAPER_CARD)
                 .borderRadius(10)
+                .border({ width: 1, color: ThemeColors.PAPER_BORDER })
                 .padding({ left: 12, right: 12 })
                 .onChange((v: string) => {
                   this.formNote = v;
@@ -315,7 +334,7 @@ struct GiftBookListPage {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor(ThemeColors.PAPER_CARD)
+            .backgroundColor(ThemeColors.EDITOR_PANEL_BG)
             .borderRadius(16)
             .border({ width: 1.5, color: ThemeColors.GOLD })
             .alignItems(HorizontalAlign.Start)

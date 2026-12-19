@@ -49,7 +49,8 @@ struct ReminderEditorPage {
     }),
     autoCancel: true,
     alignment: DialogAlignment.Center,
-    customStyle: true
+    customStyle: true,
+    maskColor: ThemeColors.DIALOG_MASK
   });
 
   aboutToAppear(): void {
@@ -306,8 +307,10 @@ struct ReminderEditorPage {
 
               Text(`${this.eventDate} >`)
                 .fontSize(14)
-                .fontColor(ThemeColors.VERMILION)
-                .backgroundColor(ThemeColors.VERMILION_SOFT)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(ThemeColors.JADE)
+                .backgroundColor(ThemeColors.JADE_SOFT)
+                .border({ width: 1, color: ThemeColors.JADE_BORDER })
                 .padding({ left: 10, right: 10, top: 8, bottom: 8 })
                 .borderRadius(10)
                 .onClick(() => {

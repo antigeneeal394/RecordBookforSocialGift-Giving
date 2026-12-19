@@ -443,7 +443,8 @@ struct BackupPrivacyPage {
               }
               .width('100%')
               .padding(12)
-              .backgroundColor(ThemeColors.VERMILION_SOFT)
+              .backgroundColor(ThemeColors.EDITOR_PANEL_BG)
+              .border({ width: 1, color: ThemeColors.GOLD })
               .borderRadius(12)
               .margin({ bottom: 8 })
             }

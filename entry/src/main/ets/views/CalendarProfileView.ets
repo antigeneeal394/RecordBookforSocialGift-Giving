@@ -73,7 +73,8 @@ export struct CalendarProfileView {
     }),
     autoCancel: true,
     alignment: DialogAlignment.Center,
-    customStyle: true
+    customStyle: true,
+    maskColor: ThemeColors.DIALOG_MASK
   });
 
   aboutToAppear(): void {
@@ -478,7 +479,7 @@ export struct CalendarProfileView {
                 .layoutWeight(1)
                 .alignItems(HorizontalAlign.Start)
 
-                if (this.selectedDate === this.todayStr) {
+                if (this.isViewingToday()) {
                   Text('今日')
                     .fontSize(11)
                     .fontWeight(FontWeight.Medium)
@@ -515,8 +516,8 @@ export struct CalendarProfileView {
 
               // 月历主体
               Column({ space: 10 }) {
-                // 月份翻动顶栏
-                Row({ space: 6 }) {
+                // 月份翻动顶栏（中央年月胶囊使用黛青视觉线索，呼应弹出式黛青日历选框）
+                Row({ space: 8 }) {
                   Text('‹')
                     .width(38)
                     .height(36)
@@ -530,38 +531,26 @@ export struct CalendarProfileView {
                       this.shiftCalendarMonth(-1);
                     })
 
-                  Row({ space: 4 }) {
+                  Row({ space: 5 }) {
                     Text(`${this.displayYear}年${this.displayMonth}月`)
-                      .fontSize(16)
+                      .fontSize(15)
                       .fontWeight(FontWeight.Bold)
-                      .fontColor(ThemeColors.INK_PRIMARY)
+                      .fontColor(ThemeColors.JADE_DARK)
                       .maxLines(1)
                     Text('▾')
                       .fontSize(12)
-                      .fontColor(ThemeColors.VERMILION)
+                      .fontColor(ThemeColors.JADE)
                   }
                   .layoutWeight(1)
                   .height(36)
                   .justifyContent(FlexAlign.Center)
                   .alignItems(VerticalAlign.Center)
+                  .backgroundColor(ThemeColors.JADE_SOFT)
+                  .border({ width: 1, color: ThemeColors.JADE_BORDER })
+                  .borderRadius(10)
                   .onClick(() => {
                     this.openCalendarDatePicker();
                   })
-
-                  if (!this.isViewingToday()) {
-                    Text('今天')
-                      .height(30)
-                      .padding({ left: 10, right: 10 })
-                      .textAlign(TextAlign.Center)
-                      .fontSize(12)
-                      .fontWeight(FontWeight.Medium)
-                      .fontColor(ThemeColors.VERMILION)
-                      .backgroundColor(ThemeColors.VERMILION_SOFT)
-                      .borderRadius(15)
-                      .onClick(() => {
-                        this.jumpToToday();
-                      })
-                  }
 
                   Text('›')
                     .width(38)
@@ -782,8 +771,12 @@ export struct CalendarProfileView {
                           Text(rem.status === ReminderStatus.UPCOMING ? '提醒' : '已办')
                             .fontSize(10)
                             .fontWeight(FontWeight.Medium)
-                            .fontColor(rem.status === ReminderStatus.UPCOMING ? ThemeColors.VERMILION : ThemeColors.JADE)
-                            .backgroundColor(rem.status === ReminderStatus.UPCOMING ? ThemeColors.VERMILION_SOFT : ThemeColors.JADE_SOFT)
+                            .fontColor(rem.status === ReminderStatus.UPCOMING
+                              ? (rem.category === '奠仪' ? ThemeColors.SLATE : ThemeColors.VERMILION)
+                              : ThemeColors.JADE)
+                            .backgroundColor(rem.status === ReminderStatus.UPCOMING
+                              ? (rem.category === '奠仪' ? ThemeColors.SLATE_SOFT : ThemeColors.VERMILION_SOFT)
+                              : ThemeColors.JADE_SOFT)
                             .padding({ left: 6, right: 6, top: 2, bottom: 2 })
                             .borderRadius(6)
 
@@ -999,9 +992,11 @@ export struct CalendarProfileView {
                               .fontSize(11)
                               .fontWeight(FontWeight.Bold)
                               .fontColor(DateUtil.daysFromToday(item.eventDate) <= 3
-                                ? ThemeColors.WHITE : ThemeColors.VERMILION)
+                                ? ThemeColors.WHITE
+                                : (item.category === '奠仪' ? ThemeColors.SLATE : ThemeColors.VERMILION))
                               .backgroundColor(DateUtil.daysFromToday(item.eventDate) <= 3
-                                ? ThemeColors.VERMILION : ThemeColors.VERMILION_SOFT)
+                                ? (item.category === '奠仪' ? ThemeColors.SLATE : ThemeColors.VERMILION)
+                                : (item.category === '奠仪' ? ThemeColors.SLATE_SOFT : ThemeColors.VERMILION_SOFT))
                               .padding({ left: 8, right: 8, top: 3, bottom: 3 })
                               .borderRadius(10)
                               .maxLines(1)

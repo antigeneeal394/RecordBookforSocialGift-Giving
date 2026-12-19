@@ -54,7 +54,7 @@ export struct GiftRecordRow {
             Text(this.record.category)
               .fontSize(11)
               .fontColor(this.getCategory().color)
-              .backgroundColor(ThemeColors.VERMILION_SOFT)
+              .backgroundColor(this.getCategory().softBg)
               .padding({ left: 6, right: 6, top: 1, bottom: 1 })
               .borderRadius(5)
               .maxLines(1)

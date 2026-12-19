@@ -12,15 +12,23 @@ export class ThemeColors {
   static readonly GOLD_SOFT: string = '#FAF3E4';
 
   static readonly JADE: string = '#276B59';
+  static readonly JADE_DARK: string = '#1A4C3F';
   static readonly JADE_SOFT: string = '#EDF6F3';
+  static readonly JADE_BORDER: string = '#BFE0D5';
 
   static readonly AMBER: string = '#C87A19';
   static readonly AMBER_SOFT: string = '#FDF5E7';
+
+  static readonly SLATE: string = '#5D646B';
+  static readonly SLATE_SOFT: string = '#EEF0F2';
+  static readonly SLATE_BORDER: string = '#D2D7DC';
 
   static readonly PAPER_BG: string = '#F8F4EC';
   static readonly PAPER_CARD: string = '#FFFFFF';
   static readonly PAPER_SURFACE: string = '#F3ECE0';
   static readonly PAPER_BORDER: string = '#EAE1D3';
+  static readonly EDITOR_PANEL_BG: string = '#FFFDF7';
+  static readonly DIALOG_MASK: string = '#8016100E';
 
   static readonly INK_PRIMARY: string = '#231A17';
   static readonly INK_SECONDARY: string = '#6B5B53';

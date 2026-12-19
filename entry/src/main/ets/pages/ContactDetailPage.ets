@@ -32,6 +32,7 @@ struct ContactDetailPage {
   @State editNote: string = '';
 
   private pageScroller: Scroller = new Scroller();
+  private readonly relationRows: string[][] = AppConstants.chunkStrings(AppConstants.RELATION_GROUPS, 4);
 
   aboutToAppear(): void {
     const rawParams: Object | undefined | null = UiHelper.getParams(this.getUIContext());
@@ -303,42 +304,71 @@ struct ContactDetailPage {
           .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
 
-          // 编辑资料面板
+          // 编辑资料面板（暖米金框独立底色，与上方静态资料卡明确区分）
           if (this.editingProfile) {
             Column({ space: 10 }) {
-              Text('编辑亲友档案')
-                .fontSize(15)
-                .fontWeight(FontWeight.Bold)
-                .fontColor(ThemeColors.INK_PRIMARY)
+              Row({ space: 8 }) {
+                Text('编辑亲友档案')
+                  .fontSize(15)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(ThemeColors.INK_PRIMARY)
+                  .layoutWeight(1)
+                Text('编辑中')
+                  .fontSize(11)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(ThemeColors.GOLD_DARK)
+                  .backgroundColor(ThemeColors.GOLD_SOFT)
+                  .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+                  .borderRadius(8)
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
 
               TextInput({ placeholder: '亲友姓名', text: this.editName })
                 .height(40)
-                .backgroundColor(ThemeColors.PAPER_BG)
+                .backgroundColor(ThemeColors.PAPER_CARD)
                 .borderRadius(10)
+                .border({ width: 1, color: ThemeColors.PAPER_BORDER })
                 .padding({ left: 12, right: 12 })
                 .onChange((v: string) => {
                   this.editName = v;
                 })
 
-              Flex({ wrap: FlexWrap.Wrap }) {
-                ForEach(AppConstants.RELATION_GROUPS, (rel: string) => {
-                  Text(rel)
-                    .fontSize(12)
-                    .fontColor(this.editRelation === rel ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-                    .backgroundColor(this.editRelation === rel ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
-                    .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-                    .borderRadius(12)
-                    .margin({ right: 8, bottom: 8 })
-                    .onClick(() => {
-                      this.editRelation = rel;
-                    })
-                }, (rel: string): string => `er_${rel}`)
+              Column({ space: 8 }) {
+                ForEach(this.relationRows, (row: string[], rIdx: number) => {
+                  Row({ space: 6 }) {
+                    ForEach(row, (rel: string) => {
+                      Text(rel)
+                        .layoutWeight(1)
+                        .height(34)
+                        .textAlign(TextAlign.Center)
+                        .fontSize(12)
+                        .fontWeight(this.editRelation === rel ? FontWeight.Bold : FontWeight.Normal)
+                        .fontColor(this.editRelation === rel ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
+                        .backgroundColor(this.editRelation === rel ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
+                        .borderRadius(10)
+                        .maxLines(1)
+                        .onClick(() => {
+                          this.editRelation = rel;
+                        })
+                    }, (rel: string): string => `er_${rel}_${this.editRelation === rel ? 1 : 0}`)
+
+                    ForEach(AppConstants.buildSpacerIndices(row.length, 4), (spIdx: number) => {
+                      Column()
+                        .layoutWeight(1)
+                        .height(34)
+                    }, (spIdx: number): string => `er_sp_${rIdx}_${spIdx}`)
+                  }
+                  .width('100%')
+                }, (_row: string[], rIdx: number): string => `er_row_${rIdx}_${this.editRelation}`)
               }
+              .width('100%')
 
               TextInput({ placeholder: '联系电话（选填）', text: this.editPhone })
                 .height(40)
-                .backgroundColor(ThemeColors.PAPER_BG)
+                .backgroundColor(ThemeColors.PAPER_CARD)
                 .borderRadius(10)
+                .border({ width: 1, color: ThemeColors.PAPER_BORDER })
                 .padding({ left: 12, right: 12 })
                 .onChange((v: string) => {
                   this.editPhone = v;
@@ -346,8 +376,9 @@ struct ContactDetailPage {
 
               TextInput({ placeholder: '亲友备注（如：大学室友、大舅家）', text: this.editNote })
                 .height(40)
-                .backgroundColor(ThemeColors.PAPER_BG)
+                .backgroundColor(ThemeColors.PAPER_CARD)
                 .borderRadius(10)
+                .border({ width: 1, color: ThemeColors.PAPER_BORDER })
                 .padding({ left: 12, right: 12 })
                 .onChange((v: string) => {
                   this.editNote = v;
@@ -365,7 +396,7 @@ struct ContactDetailPage {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor(ThemeColors.PAPER_CARD)
+            .backgroundColor(ThemeColors.EDITOR_PANEL_BG)
             .borderRadius(16)
             .border({ width: 1.5, color: ThemeColors.GOLD })
             .alignItems(HorizontalAlign.Start)

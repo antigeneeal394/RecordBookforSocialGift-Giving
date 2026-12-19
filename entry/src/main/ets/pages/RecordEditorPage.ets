@@ -56,7 +56,8 @@ struct RecordEditorPage {
     }),
     autoCancel: true,
     alignment: DialogAlignment.Center,
-    customStyle: true
+    customStyle: true,
+    maskColor: ThemeColors.DIALOG_MASK
   });
 
   aboutToAppear(): void {
@@ -516,9 +517,11 @@ struct RecordEditorPage {
 
               Text(`${this.eventDate}  更改 >`)
                 .fontSize(14)
-                .fontColor(ThemeColors.VERMILION)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(ThemeColors.JADE)
                 .padding({ left: 10, right: 10, top: 8, bottom: 8 })
-                .backgroundColor(ThemeColors.VERMILION_SOFT)
+                .backgroundColor(ThemeColors.JADE_SOFT)
+                .border({ width: 1, color: ThemeColors.JADE_BORDER })
                 .borderRadius(10)
                 .onClick(() => {
                   this.openDatePicker();
