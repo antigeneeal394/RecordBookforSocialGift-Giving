@@ -9,8 +9,8 @@ import { FormatUtil } from '../utils/FormatUtil';
 import { Logger } from '../utils/Logger';
 
 /**
- * 基于 HarmonyOS BackgroundTasksKit (reminderAgentManager) 的人情喜事日历代理提醒服务
- * 当应用退后台或进程被回收后，依然由系统按时弹窗提醒重要喜事与还礼日程
+ * 基于 HarmonyOS BackgroundTasksKit (reminderAgentManager) 的人情日程代理提醒服务
+ * 当应用退后台或进程被回收后，依然由系统按时弹窗提醒重要红白事与还礼日程
  */
 export class ReminderSyncService {
   static async ensureNotificationEnabled(context: common.UIAbilityContext): Promise<boolean> {
@@ -102,7 +102,7 @@ export class ReminderSyncService {
       },
       title: `礼记提醒 · ${event.title}`,
       content: detailContent,
-      expiredContent: `喜事已到期：${event.title}`,
+      expiredContent: `日程已到期：${event.title}`,
       slotType: notificationManager.SlotType.SOCIAL_COMMUNICATION
     };
 

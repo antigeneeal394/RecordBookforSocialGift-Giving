@@ -18,7 +18,7 @@
     },
     {
       "name": "widget_ability_desc",
-      "value": "在桌面快速查看本年人情收支汇总与近期喜事提醒"
+      "value": "在桌面快速查看本年人情收支汇总与近期日程提醒"
     },
     {
       "name": "widget_display_name",
@@ -26,7 +26,7 @@
     },
     {
       "name": "widget_desc",
-      "value": "展示本年收礼/随礼汇总、近期喜事倒计时与一键快速记账"
+      "value": "展示本年收礼/随礼汇总、近期人情日程倒计时与一键快速记账"
     },
     {
       "name": "backup_ability_desc",

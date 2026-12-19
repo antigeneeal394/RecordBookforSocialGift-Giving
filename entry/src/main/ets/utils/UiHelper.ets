@@ -4,7 +4,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { Logger } from './Logger';
 
 /**
- * 统一封装基于 UIContext 的 ArkUI 路由、轻提示、弹窗、日期选择器与宿主上下文获取（API 12+ 非废弃接口）
+ * 统一封装基于 UIContext 的 ArkUI 路由、轻提示、弹窗与宿主上下文获取（API 12+ 非废弃接口）
  * 集中捕获 @throws 异常，避免各页面产生废弃接口或未捕获异常编译告警
  */
 export class UiHelper {
@@ -79,29 +79,6 @@ export class UiHelper {
     } catch (e) {
       const err: BusinessError = e as BusinessError;
       Logger.warn('UiHelper', `showAlertDialog failed: code=${err.code}, msg=${err.message}`);
-    }
-  }
-
-  static showDatePicker(
-    uiContext: UIContext,
-    startDate: Date,
-    endDate: Date,
-    selectedDate: Date,
-    onAccept: (val: Date) => void
-  ): void {
-    try {
-      const options: DatePickerDialogOptions = {
-        start: startDate,
-        end: endDate,
-        selected: selectedDate,
-        onDateAccept: (d: Date) => {
-          onAccept(d);
-        }
-      };
-      uiContext.showDatePickerDialog(options);
-    } catch (e) {
-      const err: BusinessError = e as BusinessError;
-      Logger.warn('UiHelper', `showDatePickerDialog failed: code=${err.code}, msg=${err.message}`);
     }
   }
 

@@ -136,4 +136,40 @@ export class AppConstants {
     }
     return AppConstants.BOOK_COVERS[0];
   }
+
+  static chunkCategories(columns: number): CategoryOption[][] {
+    const safeCols: number = columns > 0 ? columns : 4;
+    const rows: CategoryOption[][] = [];
+    for (let i: number = 0; i < AppConstants.CATEGORIES.length; i += safeCols) {
+      rows.push(AppConstants.CATEGORIES.slice(i, i + safeCols));
+    }
+    return rows;
+  }
+
+  static chunkStrings(items: string[], columns: number): string[][] {
+    const safeCols: number = columns > 0 ? columns : 4;
+    const rows: string[][] = [];
+    for (let i: number = 0; i < items.length; i += safeCols) {
+      rows.push(items.slice(i, i + safeCols));
+    }
+    return rows;
+  }
+
+  static chunkNumbers(items: number[], columns: number): number[][] {
+    const safeCols: number = columns > 0 ? columns : 4;
+    const rows: number[][] = [];
+    for (let i: number = 0; i < items.length; i += safeCols) {
+      rows.push(items.slice(i, i + safeCols));
+    }
+    return rows;
+  }
+
+  static buildSpacerIndices(rowLength: number, columns: number): number[] {
+    const list: number[] = [];
+    const missing: number = columns - rowLength;
+    for (let i: number = 0; i < missing; i++) {
+      list.push(i);
+    }
+    return list;
+  }
 }

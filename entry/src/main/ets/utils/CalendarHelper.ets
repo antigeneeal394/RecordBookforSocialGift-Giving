@@ -5,7 +5,7 @@ import { ReminderEvent } from '../model/ReminderEvent';
 import { DateParts, DateUtil, LunarInfo } from './DateUtil';
 
 /**
- * 单个公历日期聚合的事件标记（喜事提醒、已办提醒、礼金往来与收礼礼簿）
+ * 单个公历日期聚合的事件标记（日程提醒、已办提醒、礼金往来与收礼礼簿）
  */
 export class CalendarDayMarker {
   upcomingReminderCount: number = 0;
@@ -46,7 +46,7 @@ export class MonthEventSummary {
 }
 
 /**
- * 喜事与人情月历网格计算引擎（纯 ArkTS，支持翻月、农历节日显示与有事日期多维聚合标记）
+ * 人情日程月历网格计算引擎（纯 ArkTS，支持翻月、农历节日显示与有事日期多维聚合标记）
  */
 export class CalendarHelper {
   static buildMarkerMap(

@@ -378,14 +378,14 @@ check('ArkTS 严格空值校验、异常安全与 API 18+ UIContext 规范审计
       if (/\bAlertDialog\.show\s*\(/.test(codeOnly)) {
         issues.push(`${rel}: 直接调用已废弃 AlertDialog.show，应改用 UiHelper.showConfirmDialog(this.getUIContext(), ...)`);
       }
-      if (/\bDatePickerDialog\.show\s*\(/.test(codeOnly)) {
-        issues.push(`${rel}: 直接调用已废弃 DatePickerDialog.show，应改用 UiHelper.showDatePicker(this.getUIContext(), ...)`);
+      if (/\bDatePickerDialog\.show\s*\(/.test(codeOnly) || /\bshowDatePickerDialog\s*\(/.test(codeOnly) || /\bUiHelper\.showDatePicker\s*\(/.test(codeOnly)) {
+        issues.push(`${rel}: 存在滚轮日期选择器调用，应统一使用卡片式 LunarDatePickerDialog`);
       }
       if (/\bgetContext\s*\(/.test(codeOnly)) {
         issues.push(`${rel}: 直接调用已废弃 getContext()，应改用 UiHelper.getAbilityContext(this.getUIContext())`);
       }
       // Verify every UiHelper method call supplies UIContext as its first argument
-      const uiHelperCallRegex = /UiHelper\.(showToast|pushUrl|back|getParams|showConfirmDialog|showDatePicker|getAbilityContext)\(\s*([^)]*)/g;
+      const uiHelperCallRegex = /UiHelper\.(showToast|pushUrl|back|getParams|showConfirmDialog|getAbilityContext)\(\s*([^)]*)/g;
       let hm;
       while ((hm = uiHelperCallRegex.exec(codeOnly)) !== null) {
         const argPreview = hm[2].trim();
@@ -619,12 +619,14 @@ check('主框架悬浮按钮与隐私锁层级配置正确（Stack 独立层 + z
   assert.ok(lockSrc.includes('.onClick(() => {'), 'PrivacyLockOverlay 应具备底层触摸拦截，防止点击穿透');
 });
 
-check('自定义组件入参属性校验（PrivacyMaskText / SealBadge / EmptyStateView / PendingRepayListView 零非法属性）', () => {
+check('自定义组件入参属性校验（PrivacyMaskText / SealBadge / EmptyStateView / PendingRepayListView / CategoryGridSelector / LunarDatePickerDialog 零非法属性）', () => {
   const allowedProps = {
     PrivacyMaskText: new Set(['amount', 'mode', 'textFontSize', 'textColor', 'textFontWeight']),
     SealBadge: new Set(['sealText', 'accentColor', 'badgeSize', 'filled']),
     EmptyStateView: new Set(['sealChar', 'title', 'subtitle', 'actionLabel', 'onAction']),
-    PendingRepayListView: new Set(['showEmptyBackAction', 'bottomSafePadding'])
+    PendingRepayListView: new Set(['showEmptyBackAction', 'bottomSafePadding']),
+    CategoryGridSelector: new Set(['selectedCategory', 'onSelect']),
+    LunarDatePickerDialog: new Set(['dialogTitle', 'minYear', 'maxYear', 'seedDate', 'openTick', 'onConfirm'])
   };
   const badProps = [];
   for (const file of allUiEtsFiles) {
@@ -645,6 +647,44 @@ check('自定义组件入参属性校验（PrivacyMaskText / SealBadge / EmptySt
     }
   }
   assert.equal(badProps.length, 0, `自定义组件入参属性不合法:\n${badProps.join('\n')}`);
+});
+
+check('表单排版、卡片日期选择、底部导航顺序与红白事包容文案校验', () => {
+  const recordSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/RecordEditorPage.ets'), 'utf8');
+  assert.ok(!recordSrc.includes('recentContacts'), 'RecordEditorPage 应已移除往来亲友常用名条');
+  assert.ok(recordSrc.includes('CategoryGridSelector'), 'RecordEditorPage 人情事由应使用自适应 CategoryGridSelector');
+
+  const datePickerHosts = [
+    'pages/RecordEditorPage.ets',
+    'pages/ReminderEditorPage.ets',
+    'pages/GiftBookListPage.ets',
+    'views/CalendarProfileView.ets'
+  ];
+  for (const rel of datePickerHosts) {
+    const src = fs.readFileSync(path.join(ETS_ROOT, rel), 'utf8');
+    assert.ok(src.includes('LunarDatePickerDialog'), `${rel} 应使用卡片式 LunarDatePickerDialog`);
+    assert.ok(src.includes('aboutToDisappear()') && src.includes('datePickerController.close()'), `${rel} 应在 aboutToDisappear 中关闭并释放 datePickerController`);
+  }
+
+  const indexSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/Index.ets'), 'utf8');
+  const calendarNavIdx = indexSrc.indexOf("this.NavTabItem(2, '历', '日程')");
+  const analyticsNavIdx = indexSrc.indexOf("this.NavTabItem(3, '计', '统计')");
+  assert.ok(calendarNavIdx > 0 && analyticsNavIdx > calendarNavIdx, 'Index 底部导航应将「日程」置于「统计」之前');
+  assert.ok(/target === 'calendar'\)\s*\{\s*this\.currentTab = 2;/.test(indexSrc), '服务卡片 calendar 路由应指向 tab 2');
+  assert.ok(/target === 'analytics'\)\s*\{\s*this\.currentTab = 3;/.test(indexSrc), '服务卡片 analytics 路由应指向 tab 3');
+
+  const wordingHits = [];
+  for (const file of allEtsFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    if (content.includes('喜事')) {
+      wordingHits.push(path.relative(ROOT, file));
+    }
+  }
+  const strJson = fs.readFileSync(path.join(ROOT, 'entry/src/main/resources/base/element/string.json'), 'utf8');
+  if (strJson.includes('喜事')) {
+    wordingHits.push('entry/src/main/resources/base/element/string.json');
+  }
+  assert.equal(wordingHits.length, 0, `以下文件仍存在单一「喜事」文案（应兼顾红白事）:\n${wordingHits.join('\n')}`);
 });
 
 console.log('\n=== 3. 核心业务 .ets 模块真实代码单元测试 ===');
@@ -1049,6 +1089,30 @@ run('大数据量待还人情备忘筛选、动态事由分组、多维排序与
   assert.equal(searchHit.length, 1);
   assert.equal(searchHit[0].contactName, '张大伟');
 });
+
+run('响应式网格分行工具与红白事默认文案断言正确', () => {
+  const catRows = AppConstants.chunkCategories(4);
+  assert.equal(catRows.length, 3);
+  assert.equal(catRows[0].length, 4);
+  assert.equal(catRows[1].length, 4);
+  assert.equal(catRows[2].length, 3);
+  assert.deepEqual(AppConstants.buildSpacerIndices(catRows[2].length, 4), [0]);
+  assert.deepEqual(AppConstants.buildSpacerIndices(4, 4), []);
+
+  const relRows = AppConstants.chunkStrings(AppConstants.RELATION_GROUPS, 4);
+  assert.equal(relRows.length, 2);
+  assert.equal(relRows[0].length, 4);
+  assert.equal(relRows[1].length, 3);
+
+  const amtRows = AppConstants.chunkNumbers(AppConstants.PRESET_AMOUNTS, 4);
+  assert.equal(amtRows.length, 2);
+  assert.equal(amtRows[0].length, 4);
+  assert.equal(amtRows[1].length, 4);
+
+  const emptyWidget = AnalyticsEngine.buildWidgetSnapshot([], [], false, '2026-12-19');
+  assert.equal(emptyWidget.nextEventTitle, '近期暂无日程提醒');
+  assert.ok(!emptyWidget.nextEventTitle.includes('喜事'));
+});
 `;
 
   const runnerPath = path.join(tmpDir, 'run-tests.ts');
@@ -1061,7 +1125,7 @@ run('大数据量待还人情备忘筛选、动态事由分组、多维排序与
       stdio: ['ignore', 'pipe', 'pipe']
     });
     process.stdout.write(out);
-    passedChecks += 7;
+    passedChecks += 8;
   } catch (err) {
     const stderr = err.stderr ? err.stderr.toString() : '';
     const stdout = err.stdout ? err.stdout.toString() : '';

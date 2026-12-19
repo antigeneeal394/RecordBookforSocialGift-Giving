@@ -452,7 +452,7 @@ export class AppStateService {
   }
 
   /**
-   * 首次安装体验数据（含收礼礼簿、亲友往来、待还人情及近期喜事提醒，可在设置页一键清空）
+   * 首次安装体验数据（含收礼礼簿、亲友往来、待还人情及近期人情提醒，可在设置页一键清空）
    */
   async seedSampleData(): Promise<void> {
     const now: number = Date.now();

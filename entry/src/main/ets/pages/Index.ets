@@ -43,9 +43,9 @@ struct Index {
       const params: RecordEditorParams = { presetDirection: GiftDirection.RECEIVE };
       UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
     } else if (target === 'calendar') {
-      this.currentTab = 3;
-    } else if (target === 'analytics') {
       this.currentTab = 2;
+    } else if (target === 'analytics') {
+      this.currentTab = 3;
     }
   }
 
@@ -89,9 +89,9 @@ struct Index {
           } else if (this.currentTab === 1) {
             ContactsView()
           } else if (this.currentTab === 2) {
-            AnalyticsView()
-          } else {
             CalendarProfileView()
+          } else {
+            AnalyticsView()
           }
         }
         .layoutWeight(1)
@@ -106,8 +106,8 @@ struct Index {
             .width(72)
             .height('100%')
 
-          this.NavTabItem(2, '计', '统计')
-          this.NavTabItem(3, '历', '日程')
+          this.NavTabItem(2, '历', '日程')
+          this.NavTabItem(3, '计', '统计')
         }
         .width('100%')
         .height(64)

@@ -1,14 +1,16 @@
 import { common } from '@kit.AbilityKit';
-import { AppConstants, CategoryOption, ReminderStatus } from '../constants/AppConstants';
+import { AppConstants, ReminderStatus } from '../constants/AppConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
+import { CategoryGridSelector } from '../components/CategoryGridSelector';
+import { LunarDatePickerDialog } from '../components/LunarDatePickerDialog';
 import { ReminderEvent } from '../model/ReminderEvent';
 import { ReminderEditorParams } from '../model/RouteParams';
 import { AppStateService } from '../service/AppStateService';
-import { DateParts, DateUtil } from '../utils/DateUtil';
+import { DateUtil } from '../utils/DateUtil';
 import { UiHelper } from '../utils/UiHelper';
 
 /**
- * 新建 / 编辑人情提醒与喜事待办页（支持农历预览与 HarmonyOS 后台代理提醒同步）
+ * 新建 / 编辑人情提醒与红白事待办页（支持农历预览与 HarmonyOS 后台代理提醒同步）
  */
 @Entry
 @Component
@@ -23,12 +25,32 @@ struct ReminderEditorPage {
   @State plannedAmountText: string = '600';
   @State advanceDays: number = 3;
   @State note: string = '';
+  @State pickerSeedDate: string = DateUtil.addDays(DateUtil.todayStr(), 7);
+  @State pickerOpenTick: number = 0;
 
   private existingSystemReminderId: number = -1;
   private existingCreatedAt: number = 0;
   private existingStatus: ReminderStatus = ReminderStatus.UPCOMING;
-  private readonly advanceOptions: number[] = [0, 1, 3, 7, 15];
-  private readonly budgetPresets: number[] = [300, 500, 600, 800, 1000, 2000];
+  private readonly advanceRows: number[][] = AppConstants.chunkNumbers([0, 1, 3, 7, 15], 3);
+  private readonly budgetRows: number[][] = AppConstants.chunkNumbers([300, 500, 600, 800, 1000, 2000], 3);
+  private readonly relationRows: string[][] = AppConstants.chunkStrings(AppConstants.RELATION_GROUPS, 4);
+
+  datePickerController: CustomDialogController | null = new CustomDialogController({
+    builder: LunarDatePickerDialog({
+      dialogTitle: '选择事项日期',
+      minYear: 2020,
+      maxYear: 2050,
+      seedDate: this.pickerSeedDate,
+      openTick: this.pickerOpenTick,
+      onConfirm: (pickedDate: string): void => {
+        this.eventDate = pickedDate;
+        this.lunarDisplay = DateUtil.solarToLunar(pickedDate).fullText;
+      }
+    }),
+    autoCancel: true,
+    alignment: DialogAlignment.Center,
+    customStyle: true
+  });
 
   aboutToAppear(): void {
     const rawParams: Object | undefined | null = UiHelper.getParams(this.getUIContext());
@@ -57,24 +79,25 @@ struct ReminderEditorPage {
     this.lunarDisplay = DateUtil.solarToLunar(this.eventDate).fullText;
   }
 
+  aboutToDisappear(): void {
+    if (this.datePickerController !== null) {
+      this.datePickerController.close();
+      this.datePickerController = null;
+    }
+  }
+
   private pickDate(): void {
-    const p: DateParts = DateUtil.parseDateParts(this.eventDate);
-    UiHelper.showDatePicker(
-      this.getUIContext(),
-      new Date('2020-01-01'),
-      new Date('2050-12-31'),
-      new Date(p.year, p.month - 1, p.day),
-      (d: Date) => {
-        this.eventDate = DateUtil.formatDate(d.getFullYear(), d.getMonth() + 1, d.getDate());
-        this.lunarDisplay = DateUtil.solarToLunar(this.eventDate).fullText;
-      }
-    );
+    this.pickerSeedDate = this.eventDate;
+    this.pickerOpenTick += 1;
+    if (this.datePickerController !== null) {
+      this.datePickerController.open();
+    }
   }
 
   private handleSave(): void {
     const cleanTitle: string = this.title.trim();
     if (cleanTitle.length === 0) {
-      UiHelper.showToast(this.getUIContext(), '请输入喜事或提醒标题');
+      UiHelper.showToast(this.getUIContext(), '请输入事项或提醒标题');
       return;
     }
     const amt: number = Number.parseFloat(this.plannedAmountText.trim());
@@ -94,7 +117,7 @@ struct ReminderEditorPage {
 
     const context: common.UIAbilityContext | null = UiHelper.getAbilityContext(this.getUIContext());
     AppStateService.getInstance().saveReminder(ev, context !== null ? context : undefined).then((saved: ReminderEvent) => {
-      const sysTip: string = saved.systemReminderId >= 0 ? '（已同步系统日历提醒）' : '（已加入应用喜事日程）';
+      const sysTip: string = saved.systemReminderId >= 0 ? '（已同步系统日历提醒）' : '（已加入应用人情日程）';
       UiHelper.showToast(this.getUIContext(), `提醒已保存${sysTip}`);
       UiHelper.back(this.getUIContext());
     });
@@ -132,7 +155,7 @@ struct ReminderEditorPage {
             UiHelper.back(this.getUIContext());
           })
 
-        Text(this.editingId.length > 0 ? '编辑喜事提醒' : '新建喜事提醒')
+        Text(this.editingId.length > 0 ? '编辑人情提醒' : '新建人情提醒')
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
           .maxLines(1)
@@ -180,7 +203,7 @@ struct ReminderEditorPage {
               .fontWeight(FontWeight.Bold)
               .fontColor(ThemeColors.INK_PRIMARY)
 
-            TextInput({ placeholder: '例如：林致远婚礼答谢宴、表弟新房乔迁', text: this.title })
+            TextInput({ placeholder: '例如：林致远婚礼答谢宴、长辈白事吊唁、乔迁宴', text: this.title })
               .height(42)
               .fontSize(15)
               .backgroundColor(ThemeColors.PAPER_BG)
@@ -205,20 +228,35 @@ struct ReminderEditorPage {
                 this.contactName = v;
               })
 
-            Flex({ wrap: FlexWrap.Wrap }) {
-              ForEach(AppConstants.RELATION_GROUPS, (rel: string) => {
-                Text(rel)
-                  .fontSize(12)
-                  .fontColor(this.relationGroup === rel ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-                  .backgroundColor(this.relationGroup === rel ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
-                  .padding({ left: 11, right: 11, top: 5, bottom: 5 })
-                  .borderRadius(12)
-                  .margin({ right: 8, bottom: 8 })
-                  .onClick(() => {
-                    this.relationGroup = rel;
-                  })
-              }, (rel: string): string => `rr_${rel}`)
+            Column({ space: 8 }) {
+              ForEach(this.relationRows, (row: string[], rIdx: number) => {
+                Row({ space: 6 }) {
+                  ForEach(row, (rel: string) => {
+                    Text(rel)
+                      .layoutWeight(1)
+                      .height(34)
+                      .textAlign(TextAlign.Center)
+                      .fontSize(12)
+                      .fontWeight(this.relationGroup === rel ? FontWeight.Bold : FontWeight.Normal)
+                      .fontColor(this.relationGroup === rel ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
+                      .backgroundColor(this.relationGroup === rel ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
+                      .borderRadius(10)
+                      .maxLines(1)
+                      .onClick(() => {
+                        this.relationGroup = rel;
+                      })
+                  }, (rel: string): string => `rr_${rel}_${this.relationGroup === rel ? 1 : 0}`)
+
+                  ForEach(AppConstants.buildSpacerIndices(row.length, 4), (spIdx: number) => {
+                    Column()
+                      .layoutWeight(1)
+                      .height(34)
+                  }, (spIdx: number): string => `rr_sp_${rIdx}_${spIdx}`)
+                }
+                .width('100%')
+              }, (_row: string[], rIdx: number): string => `rr_row_${rIdx}_${this.relationGroup}`)
             }
+            .width('100%')
           }
           .width('100%')
           .padding(16)
@@ -227,27 +265,19 @@ struct ReminderEditorPage {
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
           .alignItems(HorizontalAlign.Start)
 
-          // 事由分类
+          // 事由分类（4 列自适应印章网格，涵盖红事、白事及日常探望）
           Column({ space: 10 }) {
-            Text('喜事类型')
+            Text('事项事由')
               .fontSize(14)
               .fontWeight(FontWeight.Bold)
               .fontColor(ThemeColors.INK_PRIMARY)
 
-            Flex({ wrap: FlexWrap.Wrap }) {
-              ForEach(AppConstants.CATEGORIES, (cat: CategoryOption) => {
-                Text(`${cat.sealChar} ${cat.label}`)
-                  .fontSize(12)
-                  .fontColor(this.category === cat.label ? ThemeColors.WHITE : ThemeColors.INK_PRIMARY)
-                  .backgroundColor(this.category === cat.label ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
-                  .padding({ left: 10, right: 10, top: 6, bottom: 6 })
-                  .borderRadius(12)
-                  .margin({ right: 8, bottom: 8 })
-                  .onClick(() => {
-                    this.category = cat.label;
-                  })
-              }, (cat: CategoryOption): string => `rcat_${cat.id}`)
-            }
+            CategoryGridSelector({
+              selectedCategory: this.category,
+              onSelect: (categoryLabel: string): void => {
+                this.category = categoryLabel;
+              }
+            })
           }
           .width('100%')
           .padding(16)
@@ -260,7 +290,7 @@ struct ReminderEditorPage {
           Column({ space: 12 }) {
             Row() {
               Column({ space: 3 }) {
-                Text('喜事日期')
+                Text('事项日期')
                   .fontSize(14)
                   .fontWeight(FontWeight.Bold)
                   .fontColor(ThemeColors.INK_PRIMARY)
@@ -295,20 +325,33 @@ struct ReminderEditorPage {
                 .fontWeight(FontWeight.Bold)
                 .fontColor(ThemeColors.INK_PRIMARY)
 
-              Flex({ wrap: FlexWrap.Wrap }) {
-                ForEach(this.advanceOptions, (d: number) => {
-                  Text(d === 0 ? '当天' : `提前${d}天`)
-                    .fontSize(12)
-                    .fontWeight(this.advanceDays === d ? FontWeight.Bold : FontWeight.Normal)
-                    .fontColor(this.advanceDays === d ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-                    .backgroundColor(this.advanceDays === d ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
-                    .padding({ left: 12, right: 12, top: 7, bottom: 7 })
-                    .borderRadius(14)
-                    .margin({ right: 8, bottom: 8 })
-                    .onClick(() => {
-                      this.advanceDays = d;
-                    })
-                }, (d: number): string => `adv_${d}`)
+              Column({ space: 8 }) {
+                ForEach(this.advanceRows, (row: number[], rIdx: number) => {
+                  Row({ space: 8 }) {
+                    ForEach(row, (d: number) => {
+                      Text(d === 0 ? '当天' : `提前${d}天`)
+                        .layoutWeight(1)
+                        .height(34)
+                        .textAlign(TextAlign.Center)
+                        .fontSize(12)
+                        .fontWeight(this.advanceDays === d ? FontWeight.Bold : FontWeight.Normal)
+                        .fontColor(this.advanceDays === d ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
+                        .backgroundColor(this.advanceDays === d ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
+                        .borderRadius(10)
+                        .maxLines(1)
+                        .onClick(() => {
+                          this.advanceDays = d;
+                        })
+                    }, (d: number): string => `adv_${d}_${this.advanceDays === d ? 1 : 0}`)
+
+                    ForEach(AppConstants.buildSpacerIndices(row.length, 3), (spIdx: number) => {
+                      Column()
+                        .layoutWeight(1)
+                        .height(34)
+                    }, (spIdx: number): string => `adv_sp_${rIdx}_${spIdx}`)
+                  }
+                  .width('100%')
+                }, (_row: number[], rIdx: number): string => `adv_row_${rIdx}_${this.advanceDays}`)
               }
               .width('100%')
             }
@@ -340,24 +383,31 @@ struct ReminderEditorPage {
                 this.plannedAmountText = v;
               })
 
-            Flex({ wrap: FlexWrap.Wrap }) {
-              ForEach(this.budgetPresets, (amt: number) => {
-                Text(`¥${amt}`)
-                  .fontSize(12)
-                  .fontWeight(this.plannedAmountText === amt.toString() ? FontWeight.Bold : FontWeight.Normal)
-                  .fontColor(this.plannedAmountText === amt.toString() ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-                  .backgroundColor(this.plannedAmountText === amt.toString() ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
-                  .padding({ left: 11, right: 11, top: 6, bottom: 6 })
-                  .borderRadius(12)
-                  .margin({ right: 8, bottom: 8 })
-                  .onClick(() => {
-                    this.plannedAmountText = amt.toString();
-                  })
-              }, (amt: number): string => `bp_${amt}`)
+            Column({ space: 8 }) {
+              ForEach(this.budgetRows, (row: number[], rIdx: number) => {
+                Row({ space: 8 }) {
+                  ForEach(row, (amt: number) => {
+                    Text(`¥${amt}`)
+                      .layoutWeight(1)
+                      .height(34)
+                      .textAlign(TextAlign.Center)
+                      .fontSize(12)
+                      .fontWeight(this.plannedAmountText === amt.toString() ? FontWeight.Bold : FontWeight.Normal)
+                      .fontColor(this.plannedAmountText === amt.toString() ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
+                      .backgroundColor(this.plannedAmountText === amt.toString() ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
+                      .borderRadius(10)
+                      .maxLines(1)
+                      .onClick(() => {
+                        this.plannedAmountText = amt.toString();
+                      })
+                  }, (amt: number): string => `bp_${amt}_${this.plannedAmountText === amt.toString() ? 1 : 0}`)
+                }
+                .width('100%')
+              }, (_row: number[], rIdx: number): string => `bp_row_${rIdx}_${this.plannedAmountText}`)
             }
             .width('100%')
 
-            TextArea({ placeholder: '备注（如酒店地址、回礼参考金额、礼物建议）', text: this.note })
+            TextArea({ placeholder: '备注（如地点、回礼参考金额、吊唁或备礼说明）', text: this.note })
               .height(80)
               .fontSize(14)
               .backgroundColor(ThemeColors.PAPER_BG)
@@ -374,7 +424,7 @@ struct ReminderEditorPage {
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
           .alignItems(HorizontalAlign.Start)
 
-          Button('保存喜事提醒')
+          Button('保存人情提醒')
             .width('100%')
             .height(48)
             .fontSize(16)

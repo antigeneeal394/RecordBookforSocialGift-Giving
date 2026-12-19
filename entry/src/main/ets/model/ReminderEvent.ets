@@ -1,7 +1,7 @@
 import { ReminderStatus } from '../constants/AppConstants';
 
 /**
- * 人情提醒 / 喜事待办日历事项
+ * 人情提醒 / 红白事日程待办事项
  */
 export class ReminderEvent {
   id: string = '';

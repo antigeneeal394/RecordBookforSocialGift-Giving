@@ -21,7 +21,7 @@ export class ReminderDao {
     } catch (e) {
       const err: BusinessError = e as BusinessError;
       Logger.error('ReminderDao', `queryAll failed: code=${err.code}, msg=${err.message}`);
-      throw new Error(`查询喜事提醒失败: ${err.message}`);
+      throw new Error(`查询日程提醒失败: ${err.message}`);
     } finally {
       this.closeResultSet(resultSet);
     }
@@ -62,7 +62,7 @@ export class ReminderDao {
     } catch (e) {
       const err: BusinessError = e as BusinessError;
       Logger.error('ReminderDao', `upsert failed: code=${err.code}, msg=${err.message}`);
-      throw new Error(`保存喜事提醒失败: ${err.message}`);
+      throw new Error(`保存日程提醒失败: ${err.message}`);
     }
   }
 
@@ -109,7 +109,7 @@ export class ReminderDao {
     } catch (e) {
       const err: BusinessError = e as BusinessError;
       Logger.error('ReminderDao', `deleteById failed: code=${err.code}, msg=${err.message}`);
-      throw new Error(`删除喜事提醒失败: ${err.message}`);
+      throw new Error(`删除日程提醒失败: ${err.message}`);
     }
   }
 
@@ -121,7 +121,7 @@ export class ReminderDao {
     } catch (e) {
       const err: BusinessError = e as BusinessError;
       Logger.error('ReminderDao', `clearAll failed: code=${err.code}, msg=${err.message}`);
-      throw new Error(`清空喜事提醒失败: ${err.message}`);
+      throw new Error(`清空日程提醒失败: ${err.message}`);
     }
   }
 
@@ -183,7 +183,7 @@ export class ReminderDao {
     } catch (e) {
       const err: BusinessError = e as BusinessError;
       Logger.error('ReminderDao', `readRow failed: code=${err.code}, msg=${err.message}`);
-      throw new Error(`读取喜事提醒失败: ${err.message}`);
+      throw new Error(`读取日程提醒失败: ${err.message}`);
     }
   }
 }

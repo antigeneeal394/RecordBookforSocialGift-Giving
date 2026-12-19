@@ -297,7 +297,7 @@ struct GiftBookDetailPage {
             EmptyStateView({
               sealChar: '礼',
               title: '礼簿尚未登记宾客礼金',
-              subtitle: '点击“+ 录礼金”，快速录入本场喜事收到的每一份心意',
+              subtitle: '点击“+ 录礼金”，快速录入本场往来收到的每一份心意',
               actionLabel: '录入第一笔礼金',
               onAction: (): void => {
                 this.addGuestRecord();

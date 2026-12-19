@@ -44,7 +44,7 @@ export class WidgetSnapshot {
   givenText: string = '¥0';
   netText: string = '¥0';
   pendingCount: number = 0;
-  nextEventTitle: string = '暂无近期喜事安排';
+  nextEventTitle: string = '近期暂无日程提醒';
   nextEventDate: string = '';
   nextEventDaysText: string = '';
   privacyMasked: boolean = false;

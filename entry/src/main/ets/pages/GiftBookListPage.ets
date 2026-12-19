@@ -1,6 +1,8 @@
-import { AppConstants, BookCoverOption, CategoryOption } from '../constants/AppConstants';
+import { AppConstants, BookCoverOption } from '../constants/AppConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
+import { CategoryGridSelector } from '../components/CategoryGridSelector';
 import { EmptyStateView } from '../components/EmptyStateView';
+import { LunarDatePickerDialog } from '../components/LunarDatePickerDialog';
 import { PrivacyMaskText } from '../components/PrivacyMaskText';
 import { GiftBook, GiftBookSummary } from '../model/GiftBook';
 import { BookDetailParams, GiftBookListParams } from '../model/RouteParams';
@@ -10,7 +12,7 @@ import {
   AppStateService
 } from '../service/AppStateService';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
-import { DateParts, DateUtil } from '../utils/DateUtil';
+import { DateUtil } from '../utils/DateUtil';
 import { FormatUtil } from '../utils/FormatUtil';
 import { UiHelper } from '../utils/UiHelper';
 
@@ -31,9 +33,27 @@ struct GiftBookListPage {
   @State formDate: string = DateUtil.todayStr();
   @State formCoverColor: string = '#B82925';
   @State formNote: string = '';
+  @State pickerSeedDate: string = DateUtil.todayStr();
+  @State pickerOpenTick: number = 0;
 
   private editingCreatedAt: number = 0;
   private listScroller: Scroller = new Scroller();
+
+  datePickerController: CustomDialogController | null = new CustomDialogController({
+    builder: LunarDatePickerDialog({
+      dialogTitle: '选择礼簿日期',
+      minYear: 1980,
+      maxYear: 2050,
+      seedDate: this.pickerSeedDate,
+      openTick: this.pickerOpenTick,
+      onConfirm: (pickedDate: string): void => {
+        this.formDate = pickedDate;
+      }
+    }),
+    autoCancel: true,
+    alignment: DialogAlignment.Center,
+    customStyle: true
+  });
 
   private scrollToTop(): void {
     try {
@@ -51,6 +71,13 @@ struct GiftBookListPage {
       if (params.autoCreate === true) {
         this.openCreateForm();
       }
+    }
+  }
+
+  aboutToDisappear(): void {
+    if (this.datePickerController !== null) {
+      this.datePickerController.close();
+      this.datePickerController = null;
     }
   }
 
@@ -84,16 +111,11 @@ struct GiftBookListPage {
   }
 
   private pickDate(): void {
-    const p: DateParts = DateUtil.parseDateParts(this.formDate);
-    UiHelper.showDatePicker(
-      this.getUIContext(),
-      new Date('1980-01-01'),
-      new Date('2050-12-31'),
-      new Date(p.year, p.month - 1, p.day),
-      (d: Date) => {
-        this.formDate = DateUtil.formatDate(d.getFullYear(), d.getMonth() + 1, d.getDate());
-      }
-    );
+    this.pickerSeedDate = this.formDate;
+    this.pickerOpenTick += 1;
+    if (this.datePickerController !== null) {
+      this.datePickerController.open();
+    }
   }
 
   private handleSaveBook(): void {
@@ -184,7 +206,7 @@ struct GiftBookListPage {
                 .fontWeight(FontWeight.Bold)
                 .fontColor(ThemeColors.INK_PRIMARY)
 
-              TextInput({ placeholder: '礼簿标题，如：结婚喜宴礼簿、乔迁答谢宴', text: this.formTitle })
+              TextInput({ placeholder: '礼簿标题，如：结婚喜宴礼簿、乔迁宴或奠仪簿', text: this.formTitle })
                 .height(42)
                 .fontSize(14)
                 .backgroundColor(ThemeColors.PAPER_BG)
@@ -194,25 +216,13 @@ struct GiftBookListPage {
                   this.formTitle = v;
                 })
 
-              // 事由选择
-              Scroll() {
-                Row({ space: 8 }) {
-                  ForEach(AppConstants.CATEGORIES, (cat: CategoryOption) => {
-                    Text(`${cat.sealChar} ${cat.label}`)
-                      .fontSize(12)
-                      .fontColor(this.formCategory === cat.label ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-                      .backgroundColor(this.formCategory === cat.label ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
-                      .padding({ left: 10, right: 10, top: 6, bottom: 6 })
-                      .borderRadius(12)
-                      .onClick(() => {
-                        this.formCategory = cat.label;
-                      })
-                  }, (cat: CategoryOption): string => `bc_${cat.id}`)
+              // 事由选择（4 列自适应印章网格）
+              CategoryGridSelector({
+                selectedCategory: this.formCategory,
+                onSelect: (categoryLabel: string): void => {
+                  this.formCategory = categoryLabel;
                 }
-              }
-              .width('100%')
-              .scrollable(ScrollDirection.Horizontal)
-              .scrollBar(BarState.Off)
+              })
 
               // 礼簿封面配色
               Row({ space: 10 }) {
@@ -315,7 +325,7 @@ struct GiftBookListPage {
             EmptyStateView({
               sealChar: '簿',
               title: '尚未创建收礼礼簿',
-              subtitle: '办婚礼、满月酒、乔迁宴时，创建一个专题礼簿可统一汇总所有宾客礼金',
+              subtitle: '办婚礼、满月、乔迁、寿宴或白事等往来时，创建一个专题礼簿可统一汇总所有宾客礼金',
               actionLabel: '新建第一个礼簿',
               onAction: (): void => {
                 this.openCreateForm();

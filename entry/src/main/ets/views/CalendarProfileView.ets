@@ -1,6 +1,7 @@
 import { AppConstants, CategoryOption, GiftDirection, ReminderStatus, RepayStatus } from '../constants/AppConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
+import { LunarDatePickerDialog } from '../components/LunarDatePickerDialog';
 import { PendingRepayListView } from '../components/PendingRepayListView';
 import { PrivacyMaskText } from '../components/PrivacyMaskText';
 import { SealBadge } from '../components/SealBadge';
@@ -22,14 +23,14 @@ const MAX_INLINE_UPCOMING_REMINDERS: number = 3;
 const MAX_INLINE_DAY_RECORDS: number = 5;
 
 /**
- * Tab 4：日程与待办中心（顶部双分段：「喜事日历」与「待还备忘」平级切换，纯粹聚焦时间与待办）
+ * Tab 3：日程与待办中心（顶部双分段：「人情日历」与「待还备忘」平级切换，涵盖红白事提醒与待还备忘）
  */
 @Component
 export struct CalendarProfileView {
   @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
   @StorageProp(APP_STORAGE_AMOUNT_MASKED) amountMasked: boolean = false;
 
-  @State activeSegment: number = 0; // 0 = 喜事日历, 1 = 待还备忘
+  @State activeSegment: number = 0; // 0 = 人情日历, 1 = 待还备忘
   @State upcomingReminders: ReminderEvent[] = [];
   @State completedReminders: ReminderEvent[] = [];
   @State pendingRepayCount: number = 0;
@@ -49,8 +50,31 @@ export struct CalendarProfileView {
   @State selectedDateReminders: ReminderEvent[] = [];
   @State selectedDateRecords: GiftRecord[] = [];
   @State selectedDateBooks: GiftBook[] = [];
+  @State pickerSeedDate: string = DateUtil.todayStr();
+  @State pickerOpenTick: number = 0;
 
   private readonly weekdayHeaders: string[] = ['日', '一', '二', '三', '四', '五', '六'];
+
+  datePickerController: CustomDialogController | null = new CustomDialogController({
+    builder: LunarDatePickerDialog({
+      dialogTitle: '跳转到指定日期',
+      minYear: 1950,
+      maxYear: 2050,
+      seedDate: this.pickerSeedDate,
+      openTick: this.pickerOpenTick,
+      onConfirm: (pickedDate: string): void => {
+        const p: DateParts = DateUtil.parseDateParts(pickedDate);
+        this.displayYear = p.year;
+        this.displayMonth = p.month;
+        this.selectedDate = pickedDate;
+        this.showAllSelectedDayRecords = false;
+        this.refreshCalendarOnly();
+      }
+    }),
+    autoCancel: true,
+    alignment: DialogAlignment.Center,
+    customStyle: true
+  });
 
   aboutToAppear(): void {
     const today: string = DateUtil.todayStr();
@@ -60,6 +84,13 @@ export struct CalendarProfileView {
     this.displayYear = parts.year;
     this.displayMonth = parts.month;
     this.refreshData();
+  }
+
+  aboutToDisappear(): void {
+    if (this.datePickerController !== null) {
+      this.datePickerController.close();
+      this.datePickerController = null;
+    }
   }
 
   refreshData(): void {
@@ -191,23 +222,11 @@ export struct CalendarProfileView {
   }
 
   private openCalendarDatePicker(): void {
-    const p: DateParts = DateUtil.parseDateParts(this.selectedDate);
-    UiHelper.showDatePicker(
-      this.getUIContext(),
-      new Date('1950-01-01'),
-      new Date('2050-12-31'),
-      new Date(p.year, p.month - 1, p.day),
-      (picked: Date) => {
-        const y: number = picked.getFullYear();
-        const m: number = picked.getMonth() + 1;
-        const d: number = picked.getDate();
-        this.displayYear = y;
-        this.displayMonth = m;
-        this.selectedDate = DateUtil.formatDate(y, m, d);
-        this.showAllSelectedDayRecords = false;
-        this.refreshCalendarOnly();
-      }
-    );
+    this.pickerSeedDate = this.selectedDate;
+    this.pickerOpenTick += 1;
+    if (this.datePickerController !== null) {
+      this.datePickerController.open();
+    }
   }
 
   private getCellBgColor(cell: CalendarDayCell): string {
@@ -319,7 +338,7 @@ export struct CalendarProfileView {
             .fontWeight(FontWeight.Bold)
             .fontColor(ThemeColors.INK_PRIMARY)
             .maxLines(1)
-          Text('喜事不遗漏，人情及时还')
+          Text('红白日程不遗漏，人情往来更妥帖')
             .fontSize(12)
             .fontColor(ThemeColors.INK_MUTED)
             .maxLines(1)
@@ -356,11 +375,11 @@ export struct CalendarProfileView {
       .width('100%')
       .padding({ left: 16, right: 16, top: 14, bottom: 8 })
 
-      // 顶部平级双分段切换器：「喜事日历」 | 「待还备忘」
+      // 顶部平级双分段切换器：「人情日历」 | 「待还备忘」
       Row() {
         Row({ space: 4 }) {
           Row({ space: 5 }) {
-            Text('喜事日历')
+            Text('人情日历')
               .fontSize(14)
               .fontWeight(this.activeSegment === 0 ? FontWeight.Bold : FontWeight.Medium)
               .fontColor(this.activeSegment === 0 ? ThemeColors.VERMILION : ThemeColors.INK_SECONDARY)
@@ -428,7 +447,7 @@ export struct CalendarProfileView {
       .width('100%')
       .padding({ left: 16, right: 16, bottom: 10 })
 
-      // 分段 0：喜事日历（黄历抬头融合月历 + 即将到来的喜事提醒）
+      // 分段 0：人情日历（黄历抬头融合月历 + 即将到来的人情提醒）
       if (this.activeSegment === 0) {
         Scroll() {
           Column({ space: 16 }) {
@@ -437,7 +456,7 @@ export struct CalendarProfileView {
               // 顶部红金黄历抬头条（消除重复大卡片，首屏直接展示月历）
               Row({ space: 10 }) {
                 SealBadge({
-                  sealText: this.selectedDateLunar.zodiac.length > 0 ? this.selectedDateLunar.zodiac : '吉',
+                  sealText: this.selectedDateLunar.zodiac.length > 0 ? this.selectedDateLunar.zodiac : '历',
                   accentColor: '#FCE9C2',
                   badgeSize: 38,
                   filled: false
@@ -664,7 +683,7 @@ export struct CalendarProfileView {
                   Row({ space: 8 }) {
                     Row({ space: 4 }) {
                       Column().width(6).height(6).borderRadius(3).backgroundColor(ThemeColors.VERMILION)
-                      Text('喜事')
+                      Text('提醒')
                         .fontSize(11)
                         .fontColor(ThemeColors.INK_SECONDARY)
                     }
@@ -752,7 +771,7 @@ export struct CalendarProfileView {
                     this.selectedDateBooks.length === 0 &&
                     this.selectedDateRecords.length === 0
                   ) {
-                    Text('当日暂无喜事提醒或礼金往来，可点击上方按钮快速记事')
+                    Text('当日暂无日程提醒或礼金往来，可点击上方按钮快速记事')
                       .fontSize(12)
                       .fontColor(ThemeColors.INK_MUTED)
                       .padding({ top: 2, bottom: 2 })
@@ -760,7 +779,7 @@ export struct CalendarProfileView {
                     Column({ space: 6 }) {
                       ForEach(this.selectedDateReminders, (rem: ReminderEvent) => {
                         Row({ space: 8 }) {
-                          Text(rem.status === ReminderStatus.UPCOMING ? '喜事' : '已办')
+                          Text(rem.status === ReminderStatus.UPCOMING ? '提醒' : '已办')
                             .fontSize(10)
                             .fontWeight(FontWeight.Medium)
                             .fontColor(rem.status === ReminderStatus.UPCOMING ? ThemeColors.VERMILION : ThemeColors.JADE)
@@ -907,12 +926,12 @@ export struct CalendarProfileView {
             .border({ width: 1, color: ThemeColors.PAPER_BORDER })
             .clip(true)
 
-            // 即将到来的喜事提醒（默认精选前 3 条，超出支持展开）
+            // 即将到来的人情提醒（默认精选前 3 条，超出支持展开）
             Column({ space: 10 }) {
               Row() {
                 Row({ space: 6 }) {
                   Column().width(3).height(15).borderRadius(2).backgroundColor(ThemeColors.VERMILION)
-                  Text('即将到来的喜事提醒')
+                  Text('即将到来的人情提醒')
                     .fontSize(16)
                     .fontWeight(FontWeight.Bold)
                     .fontColor(ThemeColors.INK_PRIMARY)
@@ -945,10 +964,10 @@ export struct CalendarProfileView {
 
               if (this.upcomingReminders.length === 0) {
                 EmptyStateView({
-                  sealChar: '吉',
-                  title: '近期暂无待办喜事',
-                  subtitle: '添加亲友婚礼、满月、乔迁或寿宴日期，系统将提前提醒您备礼',
-                  actionLabel: '添加喜事提醒',
+                  sealChar: '历',
+                  title: '近期暂无待办提醒',
+                  subtitle: '添加亲友红白事、乔迁、寿宴或探望等重要日期，系统将提前提醒您备礼',
+                  actionLabel: '添加人情提醒',
                   onAction: (): void => {
                     this.openReminderEditor(undefined);
                   }
@@ -957,7 +976,7 @@ export struct CalendarProfileView {
                 Column({ space: 10 }) {
                   ForEach(this.getVisibleUpcomingReminders(), (item: ReminderEvent) => {
                     Column({ space: 10 }) {
-                      // 顶部喜事内容区（独立点击进入编辑，与底部操作栏零嵌套冲突）
+                      // 顶部日程内容区（独立点击进入编辑，与底部操作栏零嵌套冲突）
                       Row({ space: 12 }) {
                         SealBadge({
                           sealText: this.getCategoryOpt(item.category).sealChar,
@@ -1072,8 +1091,8 @@ export struct CalendarProfileView {
                   if (this.upcomingReminders.length > MAX_INLINE_UPCOMING_REMINDERS) {
                     Row() {
                       Text(this.showAllUpcoming
-                        ? '收起部分喜事 ▴'
-                        : `展开其余 ${this.upcomingReminders.length - MAX_INLINE_UPCOMING_REMINDERS} 条喜事 ▾`)
+                        ? '收起部分提醒 ▴'
+                        : `展开其余 ${this.upcomingReminders.length - MAX_INLINE_UPCOMING_REMINDERS} 条提醒 ▾`)
                         .fontSize(12)
                         .fontWeight(FontWeight.Medium)
                         .fontColor(ThemeColors.VERMILION)

@@ -31,7 +31,7 @@ struct GiftWidgetCard {
   @LocalStorageProp('givenText') givenText: string = '¥0';
   @LocalStorageProp('netText') netText: string = '¥0';
   @LocalStorageProp('pendingCount') pendingCount: number = 0;
-  @LocalStorageProp('nextEventTitle') nextEventTitle: string = '近期暂无喜事提醒';
+  @LocalStorageProp('nextEventTitle') nextEventTitle: string = '近期暂无日程提醒';
   @LocalStorageProp('nextEventDate') nextEventDate: string = '点击快速记一笔';
   @LocalStorageProp('nextEventDaysText') nextEventDaysText: string = '礼记';
   @LocalStorageProp('isWide') isWide: boolean = true;
@@ -144,7 +144,7 @@ struct GiftWidgetCard {
             this.openAppPage('home');
           })
 
-          // 右栏：近期喜事倒计时 + 一键记账入口（各触控区独立兄弟节点，零嵌套点击冲突）
+          // 右栏：近期日程倒计时 + 一键记账入口（各触控区独立兄弟节点，零嵌套点击冲突）
           Column({ space: 4 }) {
             Row() {
               Text(this.nextEventDaysText)
@@ -176,7 +176,7 @@ struct GiftWidgetCard {
             .width('100%')
             .alignItems(VerticalAlign.Center)
 
-            // 中间喜事详情区域（点击跳转日程 Tab）
+            // 中间日程详情区域（点击跳转日程 Tab）
             Column({ space: 3 }) {
               Text(this.nextEventTitle)
                 .fontSize(13)

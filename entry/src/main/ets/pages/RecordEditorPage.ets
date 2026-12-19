@@ -1,16 +1,16 @@
 import {
   AppConstants,
-  CategoryOption,
   GiftDirection,
   RepayStatus
 } from '../constants/AppConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
-import { Contact } from '../model/Contact';
+import { CategoryGridSelector } from '../components/CategoryGridSelector';
+import { LunarDatePickerDialog } from '../components/LunarDatePickerDialog';
 import { GiftBook } from '../model/GiftBook';
 import { GiftRecord } from '../model/GiftRecord';
 import { RecordEditorParams } from '../model/RouteParams';
 import { AppStateService } from '../service/AppStateService';
-import { DateParts, DateUtil } from '../utils/DateUtil';
+import { DateUtil } from '../utils/DateUtil';
 import { FormatUtil } from '../utils/FormatUtil';
 import { UiHelper } from '../utils/UiHelper';
 
@@ -34,15 +34,34 @@ struct RecordEditorPage {
   @State note: string = '';
 
   @State books: GiftBook[] = [];
-  @State recentContacts: Contact[] = [];
   @State saving: boolean = false;
+  @State pickerSeedDate: string = DateUtil.todayStr();
+  @State pickerOpenTick: number = 0;
 
   private createdAtBackup: number = 0;
+  private readonly amountRows: number[][] = AppConstants.chunkNumbers(AppConstants.PRESET_AMOUNTS, 4);
+  private readonly relationRows: string[][] = AppConstants.chunkStrings(AppConstants.RELATION_GROUPS, 4);
+
+  datePickerController: CustomDialogController | null = new CustomDialogController({
+    builder: LunarDatePickerDialog({
+      dialogTitle: '选择发生日期',
+      minYear: 1980,
+      maxYear: 2050,
+      seedDate: this.pickerSeedDate,
+      openTick: this.pickerOpenTick,
+      onConfirm: (pickedDate: string): void => {
+        this.eventDate = pickedDate;
+        this.lunarDisplay = DateUtil.solarToLunar(pickedDate).fullText;
+      }
+    }),
+    autoCancel: true,
+    alignment: DialogAlignment.Center,
+    customStyle: true
+  });
 
   aboutToAppear(): void {
     const service: AppStateService = AppStateService.getInstance();
     this.books = service.getBooks();
-    this.recentContacts = service.getContacts().slice(0, 10);
 
     const rawParams: Object | undefined | null = UiHelper.getParams(this.getUIContext());
     if (rawParams !== undefined && rawParams !== null) {
@@ -95,24 +114,24 @@ struct RecordEditorPage {
     }
   }
 
+  aboutToDisappear(): void {
+    if (this.datePickerController !== null) {
+      this.datePickerController.close();
+      this.datePickerController = null;
+    }
+  }
+
   private getParsedAmount(): number {
     const num: number = Number.parseFloat(this.amountText.trim());
     return Number.isFinite(num) && num > 0 ? num : 0;
   }
 
   private openDatePicker(): void {
-    const parts: DateParts = DateUtil.parseDateParts(this.eventDate);
-    UiHelper.showDatePicker(
-      this.getUIContext(),
-      new Date('1980-01-01'),
-      new Date('2050-12-31'),
-      new Date(parts.year, parts.month - 1, parts.day),
-      (val: Date) => {
-        const formatted: string = DateUtil.formatDate(val.getFullYear(), val.getMonth() + 1, val.getDate());
-        this.eventDate = formatted;
-        this.lunarDisplay = DateUtil.solarToLunar(formatted).fullText;
-      }
-    );
+    this.pickerSeedDate = this.eventDate;
+    this.pickerOpenTick += 1;
+    if (this.datePickerController !== null) {
+      this.datePickerController.open();
+    }
   }
 
   private handleSave(): void {
@@ -177,13 +196,15 @@ struct RecordEditorPage {
   @Builder
   RepayOptionChip(label: string, status: RepayStatus) {
     Text(label)
+      .layoutWeight(1)
+      .height(36)
+      .textAlign(TextAlign.Center)
       .fontSize(13)
       .fontWeight(this.repayStatus === status ? FontWeight.Bold : FontWeight.Normal)
       .fontColor(this.repayStatus === status ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
       .backgroundColor(this.repayStatus === status ? ThemeColors.AMBER : ThemeColors.PAPER_SURFACE)
-      .padding({ left: 14, right: 14, top: 7, bottom: 7 })
-      .borderRadius(16)
-      .margin({ right: 10, bottom: 8 })
+      .borderRadius(10)
+      .maxLines(1)
       .onClick(() => {
         this.repayStatus = status;
       })
@@ -272,7 +293,7 @@ struct RecordEditorPage {
           }
           .width('100%')
 
-          // 金额输入卡 + 传统大写金额实时预览 + 吉利金额快捷选择
+          // 金额输入卡 + 传统大写金额实时预览 + 吉利金额快捷网格
           Column({ space: 10 }) {
             Row({ space: 8 }) {
               Text('¥')
@@ -312,23 +333,32 @@ struct RecordEditorPage {
             .padding({ top: 6, bottom: 6 })
             .border({ width: { top: 1 }, color: ThemeColors.DIVIDER })
 
-            // 常用吉利金额快捷胶囊
-            Flex({ wrap: FlexWrap.Wrap }) {
-              ForEach(AppConstants.PRESET_AMOUNTS, (amt: number) => {
-                Text(`¥${amt}`)
-                  .fontSize(12)
-                  .fontWeight(this.getParsedAmount() === amt ? FontWeight.Bold : FontWeight.Normal)
-                  .fontColor(this.getParsedAmount() === amt ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-                  .backgroundColor(this.getParsedAmount() === amt
-                    ? (this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
-                    : ThemeColors.PAPER_SURFACE)
-                  .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-                  .borderRadius(14)
-                  .margin({ right: 8, bottom: 8 })
-                  .onClick(() => {
-                    this.amountText = amt.toString();
-                  })
-              }, (amt: number): string => `pa_${amt}`)
+            // 常用吉利金额 4 列自适应等宽网格
+            Column({ space: 8 }) {
+              ForEach(this.amountRows, (row: number[], rIdx: number) => {
+                Row({ space: 6 }) {
+                  ForEach(row, (amt: number) => {
+                    Text(`¥${amt}`)
+                      .layoutWeight(1)
+                      .height(34)
+                      .textAlign(TextAlign.Center)
+                      .fontSize(12)
+                      .fontWeight(this.getParsedAmount() === amt ? FontWeight.Bold : FontWeight.Normal)
+                      .fontColor(this.getParsedAmount() === amt ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
+                      .backgroundColor(this.getParsedAmount() === amt
+                        ? (this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
+                        : ThemeColors.PAPER_SURFACE)
+                      .borderRadius(10)
+                      .maxLines(1)
+                      .onClick(() => {
+                        this.amountText = amt.toString();
+                      })
+                  }, (amt: number): string =>
+                    `pa_${amt}_${this.getParsedAmount() === amt ? 1 : 0}_${this.giftDirection}`
+                  )
+                }
+                .width('100%')
+              }, (_row: number[], rIdx: number): string => `pa_row_${rIdx}_${this.amountText}_${this.giftDirection}`)
             }
             .width('100%')
           }
@@ -357,48 +387,38 @@ struct RecordEditorPage {
                 this.contactId = '';
               })
 
-            if (this.recentContacts.length > 0) {
-              Scroll() {
-                Row({ space: 8 }) {
-                  ForEach(this.recentContacts, (ct: Contact) => {
-                    Text(ct.name)
-                      .fontSize(12)
-                      .fontColor(this.contactName === ct.name ? ThemeColors.VERMILION : ThemeColors.INK_SECONDARY)
-                      .backgroundColor(this.contactName === ct.name ? ThemeColors.VERMILION_SOFT : ThemeColors.PAPER_SURFACE)
-                      .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-                      .borderRadius(12)
-                      .onClick(() => {
-                        this.contactId = ct.id;
-                        this.contactName = ct.name;
-                        this.relationGroup = ct.relationGroup;
-                      })
-                  }, (ct: Contact): string => `rc_${ct.id}`)
-                }
-              }
-              .width('100%')
-              .scrollable(ScrollDirection.Horizontal)
-              .scrollBar(BarState.Off)
-            }
-
             Text('关系分组')
               .fontSize(13)
               .fontColor(ThemeColors.INK_SECONDARY)
               .margin({ top: 4 })
 
-            Flex({ wrap: FlexWrap.Wrap }) {
-              ForEach(AppConstants.RELATION_GROUPS, (rel: string) => {
-                Text(rel)
-                  .fontSize(13)
-                  .fontWeight(this.relationGroup === rel ? FontWeight.Bold : FontWeight.Normal)
-                  .fontColor(this.relationGroup === rel ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-                  .backgroundColor(this.relationGroup === rel ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
-                  .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-                  .borderRadius(14)
-                  .margin({ right: 8, bottom: 8 })
-                  .onClick(() => {
-                    this.relationGroup = rel;
-                  })
-              }, (rel: string): string => `rg_${rel}`)
+            Column({ space: 8 }) {
+              ForEach(this.relationRows, (row: string[], rIdx: number) => {
+                Row({ space: 6 }) {
+                  ForEach(row, (rel: string) => {
+                    Text(rel)
+                      .layoutWeight(1)
+                      .height(34)
+                      .textAlign(TextAlign.Center)
+                      .fontSize(13)
+                      .fontWeight(this.relationGroup === rel ? FontWeight.Bold : FontWeight.Normal)
+                      .fontColor(this.relationGroup === rel ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
+                      .backgroundColor(this.relationGroup === rel ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
+                      .borderRadius(10)
+                      .maxLines(1)
+                      .onClick(() => {
+                        this.relationGroup = rel;
+                      })
+                  }, (rel: string): string => `rg_${rel}_${this.relationGroup === rel ? 1 : 0}`)
+
+                  ForEach(AppConstants.buildSpacerIndices(row.length, 4), (spIdx: number) => {
+                    Column()
+                      .layoutWeight(1)
+                      .height(34)
+                  }, (spIdx: number): string => `rg_sp_${rIdx}_${spIdx}`)
+                }
+                .width('100%')
+              }, (_row: string[], rIdx: number): string => `rg_row_${rIdx}_${this.relationGroup}`)
             }
             .width('100%')
           }
@@ -409,46 +429,19 @@ struct RecordEditorPage {
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
           .alignItems(HorizontalAlign.Start)
 
-          // 事由选择（印章网格）
+          // 事由选择（自适应手机屏宽 4 列印章网格）
           Column({ space: 10 }) {
             Text('人情事由')
               .fontSize(14)
               .fontWeight(FontWeight.Bold)
               .fontColor(ThemeColors.INK_PRIMARY)
 
-            Flex({ wrap: FlexWrap.Wrap }) {
-              ForEach(AppConstants.CATEGORIES, (cat: CategoryOption) => {
-                Row({ space: 5 }) {
-                  Text(cat.sealChar)
-                    .width(20)
-                    .height(20)
-                    .textAlign(TextAlign.Center)
-                    .fontSize(11)
-                    .fontWeight(FontWeight.Bold)
-                    .fontColor(this.category === cat.label ? ThemeColors.WHITE : cat.color)
-                    .backgroundColor(this.category === cat.label ? cat.color : ThemeColors.PAPER_BG)
-                    .borderRadius(5)
-                    .border({ width: 1, color: cat.color })
-
-                  Text(cat.label)
-                    .fontSize(13)
-                    .fontWeight(this.category === cat.label ? FontWeight.Bold : FontWeight.Normal)
-                    .fontColor(this.category === cat.label ? ThemeColors.VERMILION : ThemeColors.INK_PRIMARY)
-                }
-                .padding({ left: 10, right: 12, top: 7, bottom: 7 })
-                .backgroundColor(this.category === cat.label ? ThemeColors.VERMILION_SOFT : ThemeColors.PAPER_BG)
-                .borderRadius(12)
-                .border({
-                  width: 1,
-                  color: this.category === cat.label ? ThemeColors.VERMILION : ThemeColors.PAPER_BORDER
-                })
-                .margin({ right: 8, bottom: 8 })
-                .onClick(() => {
-                  this.category = cat.label;
-                })
-              }, (cat: CategoryOption): string => `cat_${cat.id}`)
-            }
-            .width('100%')
+            CategoryGridSelector({
+              selectedCategory: this.category,
+              onSelect: (categoryLabel: string): void => {
+                this.category = categoryLabel;
+              }
+            })
           }
           .width('100%')
           .padding(16)
@@ -542,7 +535,7 @@ struct RecordEditorPage {
                 .fontWeight(FontWeight.Bold)
                 .fontColor(ThemeColors.INK_PRIMARY)
 
-              Flex({ wrap: FlexWrap.Wrap }) {
+              Row({ space: 8 }) {
                 this.RepayOptionChip('无需标记', RepayStatus.NONE)
                 this.RepayOptionChip('待还礼', RepayStatus.PENDING)
                 this.RepayOptionChip('已还礼', RepayStatus.REPAID)

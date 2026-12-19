@@ -341,7 +341,7 @@ export class AnalyticsEngine {
       snapshot.nextEventDate = `${DateUtil.toShortDisplayDate(nearest.eventDate)} · ${nearest.lunarDate}`;
       snapshot.nextEventDaysText = DateUtil.formatCountdownLabel(nearestDays);
     } else {
-      snapshot.nextEventTitle = '近期暂无喜事提醒';
+      snapshot.nextEventTitle = '近期暂无日程提醒';
       snapshot.nextEventDate = '点击卡片快速记一笔';
       snapshot.nextEventDaysText = '轻松自在';
     }

@@ -18,7 +18,7 @@ class WidgetCardPayload {
   givenText: string = '¥0';
   netText: string = '¥0';
   pendingCount: number = 0;
-  nextEventTitle: string = '近期暂无喜事提醒';
+  nextEventTitle: string = '近期暂无日程提醒';
   nextEventDate: string = '点击快速记一笔';
   nextEventDaysText: string = '礼记';
   privacyMasked: boolean = false;

@@ -307,7 +307,7 @@ struct BackupPrivacyPage {
 
             Column({ space: 2 }) {
               Text(`${this.reminderCount}`).fontSize(18).fontWeight(FontWeight.Bold).fontColor(ThemeColors.GOLD_DARK)
-              Text('喜事提醒').fontSize(11).fontColor(ThemeColors.INK_MUTED)
+              Text('日程提醒').fontSize(11).fontColor(ThemeColors.INK_MUTED)
             }.layoutWeight(1)
           }
           .width('100%')
@@ -589,7 +589,7 @@ struct BackupPrivacyPage {
                 .fontSize(15)
                 .fontWeight(FontWeight.Bold)
                 .fontColor(ThemeColors.INK_PRIMARY)
-              Text('JSON 包含全部收礼礼簿、亲友档案、礼金明细与喜事提醒，可随时手动归档或导入 Excel')
+              Text('JSON 包含全部收礼礼簿、亲友档案、礼金明细与日程提醒，可随时手动归档或导入 Excel')
                 .fontSize(12)
                 .fontColor(ThemeColors.INK_MUTED)
                 .lineHeight(17)
@@ -696,7 +696,7 @@ struct BackupPrivacyPage {
                 .fontSize(14)
                 .fontWeight(FontWeight.Bold)
                 .fontColor(ThemeColors.INK_PRIMARY)
-              Text('长按桌面图标 → 服务卡片，添加 2×2 或 2×4「礼记·人情概览」卡片，实时查看本年收支与近期喜事倒计时。')
+              Text('长按桌面图标 → 服务卡片，添加 2×2 或 2×4「礼记·人情概览」卡片，实时查看本年收支与近期人情日程倒计时。')
                 .fontSize(12)
                 .fontColor(ThemeColors.INK_SECONDARY)
                 .lineHeight(18)
