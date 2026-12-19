@@ -619,14 +619,16 @@ check('主框架悬浮按钮与隐私锁层级配置正确（Stack 独立层 + z
   assert.ok(lockSrc.includes('.onClick(() => {'), 'PrivacyLockOverlay 应具备底层触摸拦截，防止点击穿透');
 });
 
-check('自定义组件入参属性校验（PrivacyMaskText / SealBadge / EmptyStateView / PendingRepayListView / CategoryGridSelector / LunarDatePickerDialog 零非法属性）', () => {
+check('自定义组件入参属性校验（PrivacyMaskText / SealBadge / EmptyStateView / PendingRepayListView / CategoryGridSelector / LunarDatePickerDialog / AnalyticsView / MineProfileView 零非法属性）', () => {
   const allowedProps = {
     PrivacyMaskText: new Set(['amount', 'mode', 'textFontSize', 'textColor', 'textFontWeight']),
     SealBadge: new Set(['sealText', 'accentColor', 'badgeSize', 'filled']),
     EmptyStateView: new Set(['sealChar', 'title', 'subtitle', 'actionLabel', 'onAction']),
     PendingRepayListView: new Set(['showEmptyBackAction', 'bottomSafePadding']),
     CategoryGridSelector: new Set(['selectedCategory', 'onSelect']),
-    LunarDatePickerDialog: new Set(['dialogTitle', 'minYear', 'maxYear', 'seedDate', 'openTick', 'onConfirm'])
+    LunarDatePickerDialog: new Set(['dialogTitle', 'minYear', 'maxYear', 'seedDate', 'openTick', 'onConfirm']),
+    AnalyticsView: new Set(['showTitleHeader', 'bottomSafePadding']),
+    MineProfileView: new Set(['refreshTick', 'onSwitchTab'])
   };
   const badProps = [];
   for (const file of allUiEtsFiles) {
@@ -649,7 +651,7 @@ check('自定义组件入参属性校验（PrivacyMaskText / SealBadge / EmptySt
   assert.equal(badProps.length, 0, `自定义组件入参属性不合法:\n${badProps.join('\n')}`);
 });
 
-check('表单排版、卡片日期选择、底部导航顺序与红白事包容文案校验', () => {
+check('表单排版、卡片日期选择、方案 B 导航架构（礼簿/亲友/日程/我的）与红白事包容文案校验', () => {
   const recordSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/RecordEditorPage.ets'), 'utf8');
   assert.ok(!recordSrc.includes('recentContacts'), 'RecordEditorPage 应已移除往来亲友常用名条');
   assert.ok(recordSrc.includes('CategoryGridSelector'), 'RecordEditorPage 人情事由应使用自适应 CategoryGridSelector');
@@ -689,11 +691,29 @@ check('表单排版、卡片日期选择、底部导航顺序与红白事包容�
   assert.ok(catGridSrc.includes('cat.softBg') && catGridSrc.includes('cat.color'), 'CategoryGridSelector 选中态应匹配事由自身语义色（奠仪为素雅灰）');
 
   const indexSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/Index.ets'), 'utf8');
+  const homeNavIdx = indexSrc.indexOf("this.NavTabItem(0, '簿', '礼簿')");
+  const contactsNavIdx = indexSrc.indexOf("this.NavTabItem(1, '友', '亲友')");
   const calendarNavIdx = indexSrc.indexOf("this.NavTabItem(2, '历', '日程')");
-  const analyticsNavIdx = indexSrc.indexOf("this.NavTabItem(3, '计', '统计')");
-  assert.ok(calendarNavIdx > 0 && analyticsNavIdx > calendarNavIdx, 'Index 底部导航应将「日程」置于「统计」之前');
-  assert.ok(/target === 'calendar'\)\s*\{\s*this\.currentTab = 2;/.test(indexSrc), '服务卡片 calendar 路由应指向 tab 2');
-  assert.ok(/target === 'analytics'\)\s*\{\s*this\.currentTab = 3;/.test(indexSrc), '服务卡片 analytics 路由应指向 tab 3');
+  const mineNavIdx = indexSrc.indexOf("this.NavTabItem(3, '我', '我的')");
+  assert.ok(
+    homeNavIdx > 0 && contactsNavIdx > homeNavIdx && calendarNavIdx > contactsNavIdx && mineNavIdx > calendarNavIdx,
+    'Index 底部导航应按方案 B 顺序排列：「礼簿 / 亲友 / 日程 / 我的」'
+  );
+  assert.ok(/target === 'calendar'\)\s*\{\s*this\.currentTab = 2;/.test(indexSrc), '服务卡片 calendar 路由应指向 tab 2（日程）');
+  assert.ok(/target === 'mine'\)\s*\{\s*this\.currentTab = 3;/.test(indexSrc), 'mine 路由应指向 tab 3（我的）');
+  assert.ok(indexSrc.includes("'pages/AnalyticsPage'"), 'Index 应支持将 analytics 深链跳转至独立统计页 pages/AnalyticsPage');
+
+  const homeSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/LedgerHomeView.ets'), 'utf8');
+  assert.ok(homeSrc.includes("'pages/AnalyticsPage'"), 'LedgerHomeView 顶栏应提供人情统计看板快捷入口');
+
+  const mineSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/MineProfileView.ets'), 'utf8');
+  assert.ok(
+    mineSrc.includes("'pages/AnalyticsPage'") &&
+    mineSrc.includes("'pages/GiftBookListPage'") &&
+    mineSrc.includes("'pages/PendingRepayPage'") &&
+    mineSrc.includes("'pages/BackupPrivacyPage'"),
+    'MineProfileView 应串联人情统计、礼簿管理、待还清单与隐私备份中心'
+  );
 
   const wordingHits = [];
   for (const file of allEtsFiles) {

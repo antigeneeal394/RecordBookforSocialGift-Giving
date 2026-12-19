@@ -7,10 +7,10 @@ import {
   APP_STORAGE_WIDGET_ROUTE
 } from '../service/AppStateService';
 import { UiHelper } from '../utils/UiHelper';
-import { AnalyticsView } from '../views/AnalyticsView';
 import { CalendarProfileView } from '../views/CalendarProfileView';
 import { ContactsView } from '../views/ContactsView';
 import { LedgerHomeView } from '../views/LedgerHomeView';
+import { MineProfileView } from '../views/MineProfileView';
 
 @Entry
 @Component
@@ -19,8 +19,14 @@ struct Index {
   @StorageLink(APP_STORAGE_WIDGET_ROUTE) @Watch('onWidgetRouteChanged') pendingWidgetRoute: string = '';
 
   @State currentTab: number = 0;
+  @State pageShowTick: number = 0;
 
   aboutToAppear(): void {
+    this.consumeWidgetRoute();
+  }
+
+  onPageShow(): void {
+    this.pageShowTick += 1;
     this.consumeWidgetRoute();
   }
 
@@ -44,8 +50,10 @@ struct Index {
       UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
     } else if (target === 'calendar') {
       this.currentTab = 2;
-    } else if (target === 'analytics') {
+    } else if (target === 'mine') {
       this.currentTab = 3;
+    } else if (target === 'analytics') {
+      UiHelper.pushUrl(this.getUIContext(), 'pages/AnalyticsPage');
     }
   }
 
@@ -91,13 +99,18 @@ struct Index {
           } else if (this.currentTab === 2) {
             CalendarProfileView()
           } else {
-            AnalyticsView()
+            MineProfileView({
+              refreshTick: this.pageShowTick,
+              onSwitchTab: (tabIndex: number): void => {
+                this.currentTab = tabIndex;
+              }
+            })
           }
         }
         .layoutWeight(1)
         .width('100%')
 
-        // 新中式底部导航栏（中央预留 72vp 给上层悬浮「记」按钮，避免负边距导致触控裁切）
+        // 新中式底部导航栏：经典「礼簿 / 亲友 / 日程 / 我的」（中央预留 72vp 给悬浮「记一笔」按钮）
         Row() {
           this.NavTabItem(0, '簿', '礼簿')
           this.NavTabItem(1, '友', '亲友')
@@ -107,7 +120,7 @@ struct Index {
             .height('100%')
 
           this.NavTabItem(2, '历', '日程')
-          this.NavTabItem(3, '计', '统计')
+          this.NavTabItem(3, '我', '我的')
         }
         .width('100%')
         .height(64)

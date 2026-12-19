@@ -289,7 +289,7 @@ export struct LedgerHomeView {
               this.toggleMask();
             })
 
-          Text('设置')
+          Text('统计')
             .height(32)
             .textAlign(TextAlign.Center)
             .fontSize(12)
@@ -300,7 +300,7 @@ export struct LedgerHomeView {
             .padding({ left: 12, right: 12 })
             .borderRadius(16)
             .onClick(() => {
-              UiHelper.pushUrl(this.getUIContext(), 'pages/BackupPrivacyPage');
+              UiHelper.pushUrl(this.getUIContext(), 'pages/AnalyticsPage');
             })
         }
       }

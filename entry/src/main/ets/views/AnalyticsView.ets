@@ -15,11 +15,13 @@ import { FormatUtil } from '../utils/FormatUtil';
 import { UiHelper } from '../utils/UiHelper';
 
 /**
- * Tab 4：统计分析看板（年度/月度收支趋势、事由圆环占比、亲友往来排行）
+ * 人情统计看板视图（年度/月度收支趋势、事由圆环占比、亲友往来排行）
  */
 @Component
 export struct AnalyticsView {
   @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
+  @Prop showTitleHeader: boolean = true;
+  @Prop bottomSafePadding: number = 38;
 
   @State selectedYear: number = new Date().getFullYear(); // 0 = 全部年度
   @State availableYears: number[] = [];
@@ -97,20 +99,22 @@ export struct AnalyticsView {
     Column() {
       // 顶栏 + 年度切换
       Column({ space: 10 }) {
-        Row() {
-          Column({ space: 2 }) {
-            Text('人情统计看板')
-              .fontSize(20)
-              .fontWeight(FontWeight.Bold)
-              .fontColor(ThemeColors.INK_PRIMARY)
-            Text('收支有度，心中有数')
-              .fontSize(12)
-              .fontColor(ThemeColors.INK_MUTED)
+        if (this.showTitleHeader) {
+          Row() {
+            Column({ space: 2 }) {
+              Text('人情统计看板')
+                .fontSize(20)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(ThemeColors.INK_PRIMARY)
+              Text('收支有度，心中有数')
+                .fontSize(12)
+                .fontColor(ThemeColors.INK_MUTED)
+            }
+            .alignItems(HorizontalAlign.Start)
+            Blank()
           }
-          .alignItems(HorizontalAlign.Start)
-          Blank()
+          .width('100%')
         }
-        .width('100%')
 
         Scroll() {
           Row({ space: 8 }) {
@@ -148,7 +152,7 @@ export struct AnalyticsView {
         .scrollBar(BarState.Off)
       }
       .width('100%')
-      .padding({ left: 16, right: 16, top: 14, bottom: 10 })
+      .padding({ left: 16, right: 16, top: this.showTitleHeader ? 14 : 10, bottom: 10 })
 
       Scroll() {
         Column({ space: 14 }) {
@@ -447,7 +451,7 @@ export struct AnalyticsView {
           .backgroundColor(ThemeColors.PAPER_CARD)
           .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
-          .margin({ bottom: 38 })
+          .margin({ bottom: this.bottomSafePadding })
         }
         .width('100%')
         .padding({ left: 16, right: 16 })
