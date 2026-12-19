@@ -21,6 +21,7 @@ import { UiHelper } from '../utils/UiHelper';
 
 const MAX_INLINE_UPCOMING_REMINDERS: number = 3;
 const MAX_INLINE_PENDING_REPAY: number = 4;
+const MAX_INLINE_DAY_RECORDS: number = 5;
 
 /**
  * Tab 4：人情提醒、可翻动喜事月历、待还礼清单与隐私/备份中心
@@ -37,6 +38,7 @@ export struct CalendarProfileView {
   @State pendingRepaySummary: PendingRepaySummary = new PendingRepaySummary();
   @State showCompleted: boolean = false;
   @State showAllUpcoming: boolean = false;
+  @State showAllSelectedDayRecords: boolean = false;
 
   @State todayStr: string = '';
   @State selectedDate: string = '';
@@ -84,6 +86,7 @@ export struct CalendarProfileView {
         done.push(allReminders[i]);
       }
     }
+    done.sort((a: ReminderEvent, b: ReminderEvent): number => b.eventDate.localeCompare(a.eventDate));
     this.upcomingReminders = upcoming;
     this.completedReminders = done;
 
@@ -108,6 +111,13 @@ export struct CalendarProfileView {
       return this.pendingRepayRecords;
     }
     return this.pendingRepayRecords.slice(0, MAX_INLINE_PENDING_REPAY);
+  }
+
+  private getVisibleSelectedDayRecords(): GiftRecord[] {
+    if (this.showAllSelectedDayRecords || this.selectedDateRecords.length <= MAX_INLINE_DAY_RECORDS) {
+      return this.selectedDateRecords;
+    }
+    return this.selectedDateRecords.slice(0, MAX_INLINE_DAY_RECORDS);
   }
 
   private openPendingRepayPage(): void {
@@ -167,6 +177,7 @@ export struct CalendarProfileView {
     } else {
       this.selectedDate = DateUtil.clampDayOfMonth(nextMonthParts.year, nextMonthParts.month, curSelectedParts.day);
     }
+    this.showAllSelectedDayRecords = false;
     this.refreshCalendarOnly();
   }
 
@@ -174,6 +185,7 @@ export struct CalendarProfileView {
     this.selectedDate = cell.dateStr;
     this.displayYear = cell.year;
     this.displayMonth = cell.month;
+    this.showAllSelectedDayRecords = false;
     this.refreshCalendarOnly();
   }
 
@@ -184,6 +196,7 @@ export struct CalendarProfileView {
     this.selectedDate = today;
     this.displayYear = parts.year;
     this.displayMonth = parts.month;
+    this.showAllSelectedDayRecords = false;
     this.refreshCalendarOnly();
   }
 
@@ -201,6 +214,7 @@ export struct CalendarProfileView {
         this.displayYear = y;
         this.displayMonth = m;
         this.selectedDate = DateUtil.formatDate(y, m, d);
+        this.showAllSelectedDayRecords = false;
         this.refreshCalendarOnly();
       }
     );
@@ -381,12 +395,14 @@ export struct CalendarProfileView {
                     .borderRadius(8)
                 } else {
                   Text('回今日')
+                    .height(28)
+                    .padding({ left: 10, right: 10 })
+                    .textAlign(TextAlign.Center)
                     .fontSize(11)
                     .fontWeight(FontWeight.Medium)
                     .fontColor(ThemeColors.VERMILION_DARK)
                     .backgroundColor('#FCE9C2')
-                    .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-                    .borderRadius(10)
+                    .borderRadius(14)
                     .onClick(() => {
                       this.jumpToToday();
                     })
@@ -646,25 +662,25 @@ export struct CalendarProfileView {
                 .alignItems(HorizontalAlign.Start)
 
                 Button('+ 添提醒')
-                  .height(28)
-                  .padding({ left: 9, right: 9 })
+                  .height(30)
+                  .padding({ left: 10, right: 10 })
                   .fontSize(11)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(ThemeColors.VERMILION)
                   .backgroundColor(ThemeColors.VERMILION_SOFT)
-                  .borderRadius(14)
+                  .borderRadius(15)
                   .onClick(() => {
                     this.openReminderEditor(undefined, this.selectedDate);
                   })
 
                 Button('+ 记一笔')
-                  .height(28)
-                  .padding({ left: 9, right: 9 })
+                  .height(30)
+                  .padding({ left: 10, right: 10 })
                   .fontSize(11)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(ThemeColors.GOLD_DARK)
                   .backgroundColor(ThemeColors.GOLD_SOFT)
-                  .borderRadius(14)
+                  .borderRadius(15)
                   .onClick(() => {
                     this.openRecordEditorForDate(this.selectedDate);
                   })
@@ -757,7 +773,7 @@ export struct CalendarProfileView {
                     })
                   }, (book: GiftBook): string => `cal_book_${book.id}_${book.updatedAt}`)
 
-                  ForEach(this.selectedDateRecords, (rec: GiftRecord) => {
+                  ForEach(this.getVisibleSelectedDayRecords(), (rec: GiftRecord) => {
                     Row({ space: 8 }) {
                       Text(rec.direction === GiftDirection.RECEIVE ? '收礼' : '随礼')
                         .fontSize(10)
@@ -791,7 +807,27 @@ export struct CalendarProfileView {
                     .onClick(() => {
                       this.openRecordDetail(rec.id);
                     })
-                  }, (rec: GiftRecord): string => `cal_rec_${rec.id}_${rec.updatedAt}`)
+                  }, (rec: GiftRecord): string => `cal_rec_${rec.id}_${rec.updatedAt}_${this.amountMasked ? 1 : 0}`)
+
+                  if (this.selectedDateRecords.length > MAX_INLINE_DAY_RECORDS) {
+                    Row() {
+                      Text(this.showAllSelectedDayRecords
+                        ? '收起当日往来 ▴'
+                        : `展开当日其余 ${this.selectedDateRecords.length - MAX_INLINE_DAY_RECORDS} 笔往来 ▾`)
+                        .fontSize(12)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor(ThemeColors.GOLD_DARK)
+                    }
+                    .width('100%')
+                    .height(34)
+                    .justifyContent(FlexAlign.Center)
+                    .alignItems(VerticalAlign.Center)
+                    .backgroundColor(ThemeColors.PAPER_CARD)
+                    .borderRadius(10)
+                    .onClick(() => {
+                      this.showAllSelectedDayRecords = !this.showAllSelectedDayRecords;
+                    })
+                  }
                 }
                 .width('100%')
               }
@@ -832,9 +868,11 @@ export struct CalendarProfileView {
               Blank()
               if (this.completedReminders.length > 0) {
                 Text(this.showCompleted ? '隐藏已完成' : `已完成(${this.completedReminders.length})`)
+                  .height(32)
+                  .padding({ left: 10, right: 4 })
+                  .textAlign(TextAlign.Center)
                   .fontSize(12)
                   .fontColor(ThemeColors.VERMILION)
-                  .padding({ left: 8, top: 6, bottom: 6 })
                   .onClick(() => {
                     this.showCompleted = !this.showCompleted;
                   })
@@ -1048,10 +1086,12 @@ export struct CalendarProfileView {
                 .alignItems(VerticalAlign.Center)
                 Blank()
                 Text('管理全部 >')
+                  .height(32)
+                  .padding({ left: 10, right: 4 })
+                  .textAlign(TextAlign.Center)
                   .fontSize(12)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(ThemeColors.AMBER)
-                  .padding({ left: 8, top: 4, bottom: 4 })
                   .onClick(() => {
                     this.openPendingRepayPage();
                   })
@@ -1060,32 +1100,44 @@ export struct CalendarProfileView {
               .alignItems(VerticalAlign.Center)
 
               Column() {
-                // 顶部琥珀色汇总条（点击直达全量清单专页，支持搜索/按事由筛选/排序）
-                Row({ space: 6 }) {
-                  Row({ space: 4 }) {
-                    Text(`共 ${this.pendingRepaySummary.count} 笔 · 合计`)
+                // 顶部琥珀色汇总条（左双行汇总 + 右胶囊入口，大金额与大字号下均不挤压溢出）
+                Row({ space: 8 }) {
+                  Column({ space: 2 }) {
+                    Text(`共 ${this.pendingRepaySummary.count} 笔待回礼`)
                       .fontSize(12)
                       .fontColor(ThemeColors.INK_SECONDARY)
                       .maxLines(1)
-                    PrivacyMaskText({
-                      amount: this.pendingRepaySummary.totalAmount,
-                      mode: 'plain',
-                      textFontSize: 14,
-                      textColor: ThemeColors.VERMILION,
-                      textFontWeight: FontWeight.Bold
-                    })
+                    Row({ space: 4 }) {
+                      Text('参考合计')
+                        .fontSize(11)
+                        .fontColor(ThemeColors.INK_MUTED)
+                      PrivacyMaskText({
+                        amount: this.pendingRepaySummary.totalAmount,
+                        mode: 'plain',
+                        textFontSize: 15,
+                        textColor: ThemeColors.VERMILION,
+                        textFontWeight: FontWeight.Bold
+                      })
+                    }
+                    .alignItems(VerticalAlign.Center)
                   }
                   .layoutWeight(1)
-                  .alignItems(VerticalAlign.Center)
+                  .alignItems(HorizontalAlign.Start)
 
                   Text('搜索 / 筛选 >')
+                    .height(30)
+                    .padding({ left: 10, right: 10 })
+                    .textAlign(TextAlign.Center)
                     .fontSize(12)
                     .fontWeight(FontWeight.Medium)
                     .fontColor(ThemeColors.AMBER)
+                    .backgroundColor(ThemeColors.PAPER_CARD)
+                    .borderRadius(15)
                 }
                 .width('100%')
                 .padding({ left: 14, right: 14, top: 10, bottom: 10 })
                 .backgroundColor(ThemeColors.AMBER_SOFT)
+                .borderRadius({ topLeft: 15, topRight: 15 })
                 .alignItems(VerticalAlign.Center)
                 .onClick(() => {
                   this.openPendingRepayPage();
@@ -1173,6 +1225,7 @@ export struct CalendarProfileView {
                   .justifyContent(FlexAlign.Center)
                   .alignItems(VerticalAlign.Center)
                   .backgroundColor('#FFFBF5')
+                  .borderRadius({ bottomLeft: 15, bottomRight: 15 })
                   .onClick(() => {
                     this.openPendingRepayPage();
                   })

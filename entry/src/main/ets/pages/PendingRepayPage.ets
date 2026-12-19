@@ -206,9 +206,11 @@ struct PendingRepayPage {
 
           if (this.searchKeyword.length > 0) {
             Text('清空')
+              .height(34)
+              .textAlign(TextAlign.Center)
               .fontSize(12)
               .fontColor(ThemeColors.INK_MUTED)
-              .padding({ left: 8, right: 6, top: 6, bottom: 6 })
+              .padding({ left: 10, right: 8 })
               .onClick(() => {
                 this.searchKeyword = '';
                 this.refreshData();
@@ -252,27 +254,34 @@ struct PendingRepayPage {
           .width('100%')
         }
 
-        // 排序切换栏
+        // 排序切换栏（横向滚动兜底，防止大字号下右侧裁切）
         Row({ space: 6 }) {
           Text('排序')
             .fontSize(12)
             .fontColor(ThemeColors.INK_MUTED)
 
-          ForEach(this.sortOptions, (opt: SortOptionItem) => {
-            Text(opt.label)
-              .height(26)
-              .padding({ left: 10, right: 10 })
-              .textAlign(TextAlign.Center)
-              .fontSize(11)
-              .fontWeight(this.sortMode === opt.key ? FontWeight.Medium : FontWeight.Regular)
-              .fontColor(this.sortMode === opt.key ? ThemeColors.VERMILION : ThemeColors.INK_SECONDARY)
-              .backgroundColor(this.sortMode === opt.key ? ThemeColors.VERMILION_SOFT : ThemeColors.PAPER_SURFACE)
-              .borderRadius(13)
-              .onClick(() => {
-                this.sortMode = opt.key;
-                this.refreshData();
-              })
-          }, (opt: SortOptionItem): string => `sort_${opt.key}_${this.sortMode === opt.key ? 1 : 0}`)
+          Scroll() {
+            Row({ space: 6 }) {
+              ForEach(this.sortOptions, (opt: SortOptionItem) => {
+                Text(opt.label)
+                  .height(28)
+                  .padding({ left: 10, right: 10 })
+                  .textAlign(TextAlign.Center)
+                  .fontSize(11)
+                  .fontWeight(this.sortMode === opt.key ? FontWeight.Medium : FontWeight.Regular)
+                  .fontColor(this.sortMode === opt.key ? ThemeColors.VERMILION : ThemeColors.INK_SECONDARY)
+                  .backgroundColor(this.sortMode === opt.key ? ThemeColors.VERMILION_SOFT : ThemeColors.PAPER_SURFACE)
+                  .borderRadius(14)
+                  .onClick(() => {
+                    this.sortMode = opt.key;
+                    this.refreshData();
+                  })
+              }, (opt: SortOptionItem): string => `sort_${opt.key}_${this.sortMode === opt.key ? 1 : 0}`)
+            }
+          }
+          .scrollable(ScrollDirection.Horizontal)
+          .scrollBar(BarState.Off)
+          .layoutWeight(1)
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
