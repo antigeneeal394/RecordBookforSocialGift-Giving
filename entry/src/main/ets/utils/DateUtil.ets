@@ -148,6 +148,36 @@ export class DateUtil {
     return DateUtil.formatDate(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
   }
 
+  static getDaysInMonth(year: number, month: number): number {
+    return new Date(Date.UTC(year, month, 0)).getUTCDate();
+  }
+
+  static getWeekday(year: number, month: number, day: number): number {
+    return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  }
+
+  static getWeekdayLabel(dateStr: string): string {
+    const labels: string[] = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+    const p: DateParts = DateUtil.parseDateParts(dateStr);
+    return labels[DateUtil.getWeekday(p.year, p.month, p.day)];
+  }
+
+  static shiftMonth(year: number, month: number, deltaMonths: number): DateParts {
+    const totalMonths: number = year * 12 + (month - 1) + deltaMonths;
+    const minTotal: number = 1901 * 12;
+    const maxTotal: number = 2099 * 12 + 11;
+    const clamped: number = Math.max(minTotal, Math.min(maxTotal, totalMonths));
+    const nextYear: number = Math.floor(clamped / 12);
+    const nextMonth: number = (clamped % 12) + 1;
+    return new DateParts(nextYear, nextMonth, 1);
+  }
+
+  static clampDayOfMonth(year: number, month: number, desiredDay: number): string {
+    const maxDay: number = DateUtil.getDaysInMonth(year, month);
+    const safeDay: number = Math.max(1, Math.min(maxDay, desiredDay));
+    return DateUtil.formatDate(year, month, safeDay);
+  }
+
   static formatCountdownLabel(days: number): string {
     if (days === 0) {
       return '就是今天';

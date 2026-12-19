@@ -22,6 +22,7 @@ export interface ContactDetailParams {
 
 export interface ReminderEditorParams {
   reminderId?: string;
+  presetEventDate?: string;
 }
 
 export interface GiftBookListParams {

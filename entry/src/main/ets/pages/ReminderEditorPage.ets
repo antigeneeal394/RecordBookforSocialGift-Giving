@@ -50,6 +50,8 @@ struct ReminderEditorPage {
           this.existingCreatedAt = existing.createdAt;
           this.existingStatus = existing.status;
         }
+      } else if (params.presetEventDate !== undefined && DateUtil.isValidDateString(params.presetEventDate)) {
+        this.eventDate = params.presetEventDate;
       }
     }
     this.lunarDisplay = DateUtil.solarToLunar(this.eventDate).fullText;

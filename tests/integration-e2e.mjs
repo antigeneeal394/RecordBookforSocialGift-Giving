@@ -36,6 +36,7 @@ const modulesToCopy = [
   'utils/CryptoUtil.ets',
   'utils/BackupCodec.ets',
   'utils/AnalyticsEngine.ets',
+  'utils/CalendarHelper.ets',
   'database/RdbHelper.ets',
   'database/GiftBookDao.ets',
   'database/ContactDao.ets',
@@ -486,6 +487,7 @@ import { GiftBook } from './model/GiftBook.ts';
 import { GiftRecord } from './model/GiftRecord.ts';
 import { ReminderEvent } from './model/ReminderEvent.ts';
 import { AnalyticsEngine } from './utils/AnalyticsEngine.ts';
+import { CalendarHelper } from './utils/CalendarHelper.ts';
 import { DateUtil } from './utils/DateUtil.ts';
 import {
   APP_STORAGE_AMOUNT_MASKED,
@@ -662,6 +664,21 @@ async function main(): Promise<void> {
     const savedToday = await app.saveReminder(todayEv, ctx);
     assert.ok(savedToday.systemReminderId >= 100, '当天喜事提醒即使已过上午9点也应自动调整到未来时间成功发布');
 
+    // 验证月历网格翻月定位与有事日期实时标记（保存后立即可见待办喜事标记点）
+    const evParts = DateUtil.parseDateParts(savedEv.eventDate);
+    const beforeGrid = CalendarHelper.buildMonthGrid(
+      evParts.year,
+      evParts.month,
+      today,
+      app.getReminders(),
+      app.getRecords(),
+      app.getBooks()
+    );
+    const beforeEvCell = beforeGrid.find((c) => c.dateStr === savedEv.eventDate);
+    assert.ok(beforeEvCell, '月历应包含提醒目标日期格');
+    assert.equal(beforeEvCell.hasReminder, true, '有待办喜事的日期必须标记 hasReminder=true');
+    assert.ok(CalendarHelper.filterRemindersByDate(app.getReminders(), savedEv.eventDate).some((r) => r.id === savedEv.id));
+
     // 一键转记账应生成随礼记录、标记提醒为 DONE 并取消系统代理提醒
     const beforeCount = app.getRecords().length;
     const converted = await app.convertReminderToRecord(savedEv.id);
@@ -671,6 +688,30 @@ async function main(): Promise<void> {
     assert.equal(app.getRecords().length, beforeCount + 1);
     assert.equal(app.getReminderById(savedEv.id)?.status, ReminderStatus.DONE);
     assert.equal(mockHarness.publishedReminders.has(savedEv.systemReminderId), false, '完成后应取消原系统代理提醒');
+
+    // 转换后月历标记应自动切换：提醒变为已办，且当日同步出现礼金标记点
+    const afterGrid = CalendarHelper.buildMonthGrid(
+      evParts.year,
+      evParts.month,
+      today,
+      app.getReminders(),
+      app.getRecords(),
+      app.getBooks()
+    );
+    const afterEvCell = afterGrid.find((c) => c.dateStr === savedEv.eventDate);
+    assert.ok(afterEvCell);
+    assert.equal(afterEvCell.hasDoneReminder, true, '转记账后目标日期应标记已办提醒');
+    const convertedParts = DateUtil.parseDateParts(converted.eventDate);
+    const recGrid = CalendarHelper.buildMonthGrid(
+      convertedParts.year,
+      convertedParts.month,
+      today,
+      app.getReminders(),
+      app.getRecords(),
+      app.getBooks()
+    );
+    const recCell = recGrid.find((c) => c.dateStr === converted.eventDate);
+    assert.ok(recCell && recCell.hasRecord, '转记账生成的随礼记录日期应在月历上标记 hasRecord=true');
 
     await app.deleteReminder(savedToday.id);
     assert.equal(mockHarness.publishedReminders.has(savedToday.systemReminderId), false);

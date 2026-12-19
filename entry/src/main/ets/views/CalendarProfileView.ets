@@ -3,21 +3,23 @@ import { ThemeColors } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { PrivacyMaskText } from '../components/PrivacyMaskText';
 import { SealBadge } from '../components/SealBadge';
+import { GiftBook } from '../model/GiftBook';
 import { GiftRecord } from '../model/GiftRecord';
 import { ReminderEvent } from '../model/ReminderEvent';
-import { GiftBookListParams, RecordEditorParams, ReminderEditorParams } from '../model/RouteParams';
+import { BookDetailParams, GiftBookListParams, RecordEditorParams, ReminderEditorParams } from '../model/RouteParams';
 import {
   APP_STORAGE_AMOUNT_MASKED,
   APP_STORAGE_DATA_VERSION,
   AppStateService
 } from '../service/AppStateService';
 import { APP_STORAGE_APP_LOCK_ENABLED } from '../service/PrivacyService';
-import { DateUtil, LunarInfo } from '../utils/DateUtil';
+import { CalendarDayCell, CalendarHelper, MonthEventSummary } from '../utils/CalendarHelper';
+import { DateParts, DateUtil, LunarInfo } from '../utils/DateUtil';
 import { FormatUtil } from '../utils/FormatUtil';
 import { UiHelper } from '../utils/UiHelper';
 
 /**
- * Tab 4：人情提醒、喜事待办日历、待还礼清单与隐私/备份中心
+ * Tab 4：人情提醒、可翻动喜事月历、待还礼清单与隐私/备份中心
  */
 @Component
 export struct CalendarProfileView {
@@ -29,16 +31,42 @@ export struct CalendarProfileView {
   @State completedReminders: ReminderEvent[] = [];
   @State pendingRepayRecords: GiftRecord[] = [];
   @State showCompleted: boolean = false;
-  @State todaySolar: string = '';
-  @State todayLunar: LunarInfo = new LunarInfo();
+
+  @State todayStr: string = '';
+  @State selectedDate: string = '';
+  @State displayYear: number = 2026;
+  @State displayMonth: number = 12;
+  @State selectedDateSolar: string = '';
+  @State selectedDateWeekday: string = '';
+  @State selectedDateLunar: LunarInfo = new LunarInfo();
+  @State calendarWeeks: CalendarDayCell[][] = [];
+  @State monthSummary: MonthEventSummary = new MonthEventSummary();
+  @State selectedDateReminders: ReminderEvent[] = [];
+  @State selectedDateRecords: GiftRecord[] = [];
+  @State selectedDateBooks: GiftBook[] = [];
+
+  private readonly weekdayHeaders: string[] = ['日', '一', '二', '三', '四', '五', '六'];
 
   aboutToAppear(): void {
-    this.todaySolar = DateUtil.toDisplayDate(DateUtil.todayStr());
-    this.todayLunar = DateUtil.solarToLunar(DateUtil.todayStr());
+    const today: string = DateUtil.todayStr();
+    const parts: DateParts = DateUtil.parseDateParts(today);
+    this.todayStr = today;
+    this.selectedDate = today;
+    this.displayYear = parts.year;
+    this.displayMonth = parts.month;
     this.refreshData();
   }
 
   refreshData(): void {
+    const today: string = DateUtil.todayStr();
+    this.todayStr = today;
+    if (this.selectedDate.length === 0) {
+      const parts: DateParts = DateUtil.parseDateParts(today);
+      this.selectedDate = today;
+      this.displayYear = parts.year;
+      this.displayMonth = parts.month;
+    }
+
     const service: AppStateService = AppStateService.getInstance();
     const allReminders: ReminderEvent[] = service.getReminders();
     const upcoming: ReminderEvent[] = [];
@@ -61,11 +89,174 @@ export struct CalendarProfileView {
       }
     }
     this.pendingRepayRecords = pending;
+
+    const allBooks: GiftBook[] = service.getBooks();
+    this.rebuildCalendarState(allReminders, allRecords, allBooks);
   }
 
-  private openReminderEditor(reminderId?: string): void {
-    const params: ReminderEditorParams = { reminderId: reminderId };
+  private rebuildCalendarState(
+    allReminders: ReminderEvent[],
+    allRecords: GiftRecord[],
+    allBooks: GiftBook[]
+  ): void {
+    this.selectedDateSolar = DateUtil.toDisplayDate(this.selectedDate);
+    this.selectedDateWeekday = DateUtil.getWeekdayLabel(this.selectedDate);
+    this.selectedDateLunar = DateUtil.solarToLunar(this.selectedDate);
+
+    const cells: CalendarDayCell[] = CalendarHelper.buildMonthGrid(
+      this.displayYear,
+      this.displayMonth,
+      this.todayStr,
+      allReminders,
+      allRecords,
+      allBooks
+    );
+    this.calendarWeeks = CalendarHelper.buildMonthWeeks(cells);
+    this.monthSummary = CalendarHelper.computeMonthSummary(
+      this.displayYear,
+      this.displayMonth,
+      allReminders,
+      allRecords,
+      allBooks
+    );
+    this.selectedDateReminders = CalendarHelper.filterRemindersByDate(allReminders, this.selectedDate);
+    this.selectedDateRecords = CalendarHelper.filterRecordsByDate(allRecords, this.selectedDate);
+    this.selectedDateBooks = CalendarHelper.filterBooksByDate(allBooks, this.selectedDate);
+  }
+
+  private refreshCalendarOnly(): void {
+    const service: AppStateService = AppStateService.getInstance();
+    this.rebuildCalendarState(service.getReminders(), service.getRecords(), service.getBooks());
+  }
+
+  private isViewingToday(): boolean {
+    const todayParts: DateParts = DateUtil.parseDateParts(this.todayStr);
+    return this.selectedDate === this.todayStr &&
+      this.displayYear === todayParts.year &&
+      this.displayMonth === todayParts.month;
+  }
+
+  private shiftCalendarMonth(deltaMonths: number): void {
+    const nextMonthParts: DateParts = DateUtil.shiftMonth(this.displayYear, this.displayMonth, deltaMonths);
+    const todayParts: DateParts = DateUtil.parseDateParts(this.todayStr);
+    const curSelectedParts: DateParts = DateUtil.parseDateParts(this.selectedDate);
+    this.displayYear = nextMonthParts.year;
+    this.displayMonth = nextMonthParts.month;
+    if (nextMonthParts.year === todayParts.year && nextMonthParts.month === todayParts.month) {
+      this.selectedDate = this.todayStr;
+    } else {
+      this.selectedDate = DateUtil.clampDayOfMonth(nextMonthParts.year, nextMonthParts.month, curSelectedParts.day);
+    }
+    this.refreshCalendarOnly();
+  }
+
+  private selectCalendarCell(cell: CalendarDayCell): void {
+    this.selectedDate = cell.dateStr;
+    this.displayYear = cell.year;
+    this.displayMonth = cell.month;
+    this.refreshCalendarOnly();
+  }
+
+  private jumpToToday(): void {
+    const today: string = DateUtil.todayStr();
+    const parts: DateParts = DateUtil.parseDateParts(today);
+    this.todayStr = today;
+    this.selectedDate = today;
+    this.displayYear = parts.year;
+    this.displayMonth = parts.month;
+    this.refreshCalendarOnly();
+  }
+
+  private openCalendarDatePicker(): void {
+    const p: DateParts = DateUtil.parseDateParts(this.selectedDate);
+    UiHelper.showDatePicker(
+      this.getUIContext(),
+      new Date('1950-01-01'),
+      new Date('2050-12-31'),
+      new Date(p.year, p.month - 1, p.day),
+      (picked: Date) => {
+        const y: number = picked.getFullYear();
+        const m: number = picked.getMonth() + 1;
+        const d: number = picked.getDate();
+        this.displayYear = y;
+        this.displayMonth = m;
+        this.selectedDate = DateUtil.formatDate(y, m, d);
+        this.refreshCalendarOnly();
+      }
+    );
+  }
+
+  private getCellBgColor(cell: CalendarDayCell): string {
+    if (this.selectedDate === cell.dateStr) {
+      return ThemeColors.VERMILION;
+    }
+    if (cell.isToday) {
+      return ThemeColors.VERMILION_SOFT;
+    }
+    if (cell.inCurrentMonth && cell.hasReminder) {
+      return '#FFF3F0';
+    }
+    if (cell.inCurrentMonth && cell.hasRecord) {
+      return ThemeColors.GOLD_SOFT;
+    }
+    if (cell.inCurrentMonth && cell.hasDoneReminder) {
+      return ThemeColors.JADE_SOFT;
+    }
+    return '#00000000';
+  }
+
+  private getCellBorderWidth(cell: CalendarDayCell): number {
+    if (this.selectedDate === cell.dateStr) {
+      return 0;
+    }
+    if (cell.isToday) {
+      return 1;
+    }
+    if (cell.inCurrentMonth && cell.eventCount > 0) {
+      return 1;
+    }
+    return 0;
+  }
+
+  private getCellBorderColor(cell: CalendarDayCell): string {
+    if (cell.isToday) {
+      return ThemeColors.VERMILION;
+    }
+    if (cell.hasReminder) {
+      return '#F5CBC5';
+    }
+    if (cell.hasRecord) {
+      return '#EAD8B5';
+    }
+    if (cell.hasDoneReminder) {
+      return '#C6E2D9';
+    }
+    return '#00000000';
+  }
+
+  private openReminderEditor(reminderId?: string, presetEventDate?: string): void {
+    const params: ReminderEditorParams = {
+      reminderId: reminderId,
+      presetEventDate: presetEventDate
+    };
     UiHelper.pushUrl(this.getUIContext(), 'pages/ReminderEditorPage', params);
+  }
+
+  private openRecordEditorForDate(eventDate: string): void {
+    const params: RecordEditorParams = {
+      presetEventDate: eventDate
+    };
+    UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
+  }
+
+  private openRecordDetail(recordId: string): void {
+    const params: RecordEditorParams = { recordId: recordId };
+    UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
+  }
+
+  private openBookDetail(bookId: string): void {
+    const params: BookDetailParams = { bookId: bookId };
+    UiHelper.pushUrl(this.getUIContext(), 'pages/GiftBookDetailPage', params);
   }
 
   private handleConvertToRecord(item: ReminderEvent): void {
@@ -132,7 +323,8 @@ export struct CalendarProfileView {
           .backgroundColor(ThemeColors.VERMILION)
           .borderRadius(17)
           .onClick(() => {
-            this.openReminderEditor(undefined);
+            const preset: string | undefined = this.selectedDate !== this.todayStr ? this.selectedDate : undefined;
+            this.openReminderEditor(undefined, preset);
           })
       }
       .width('100%')
@@ -140,21 +332,50 @@ export struct CalendarProfileView {
 
       Scroll() {
         Column({ space: 16 }) {
-          // 今日农历黄历感卡片
-          Row({ space: 14 }) {
+          // 选中日期农历黄历感卡片（随日历翻选实时联动）
+          Row({ space: 12 }) {
             SealBadge({
-              sealText: this.todayLunar.zodiac.length > 0 ? this.todayLunar.zodiac : '吉',
+              sealText: this.selectedDateLunar.zodiac.length > 0 ? this.selectedDateLunar.zodiac : '吉',
               accentColor: '#FCE9C2',
               badgeSize: 50,
               filled: false
             })
 
             Column({ space: 4 }) {
-              Text(this.todaySolar)
-                .fontSize(16)
-                .fontWeight(FontWeight.Bold)
-                .fontColor(ThemeColors.WHITE)
-              Text(`农历 ${this.todayLunar.fullText}`)
+              Row({ space: 6 }) {
+                Text(`${this.selectedDateSolar} ${this.selectedDateWeekday}`)
+                  .fontSize(15)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(ThemeColors.WHITE)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .layoutWeight(1)
+
+                if (this.selectedDate === this.todayStr) {
+                  Text('今日')
+                    .fontSize(10)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#FCE9C2')
+                    .backgroundColor(ThemeColors.WHITE_ALPHA_20)
+                    .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+                    .borderRadius(8)
+                } else {
+                  Text('回今日')
+                    .fontSize(11)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(ThemeColors.VERMILION_DARK)
+                    .backgroundColor('#FCE9C2')
+                    .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+                    .borderRadius(10)
+                    .onClick(() => {
+                      this.jumpToToday();
+                    })
+                }
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
+
+              Text(`农历 ${this.selectedDateLunar.fullText}`)
                 .fontSize(13)
                 .fontColor('#FCE9C2')
                 .maxLines(1)
@@ -177,6 +398,396 @@ export struct CalendarProfileView {
               [ThemeColors.VERMILION_DARK, 1.0]
             ]
           })
+
+          // 可翻动的新中式喜事月历卡片（支持左右滑翻月、按钮翻月、日期直选与有事日期多维标记）
+          Column({ space: 10 }) {
+            // 月份翻动顶栏
+            Row({ space: 6 }) {
+              Text('‹')
+                .width(38)
+                .height(36)
+                .textAlign(TextAlign.Center)
+                .fontSize(20)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(ThemeColors.INK_PRIMARY)
+                .backgroundColor(ThemeColors.PAPER_SURFACE)
+                .borderRadius(10)
+                .onClick(() => {
+                  this.shiftCalendarMonth(-1);
+                })
+
+              Row({ space: 4 }) {
+                Text(`${this.displayYear}年${this.displayMonth}月`)
+                  .fontSize(16)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(ThemeColors.INK_PRIMARY)
+                  .maxLines(1)
+                Text('▾')
+                  .fontSize(12)
+                  .fontColor(ThemeColors.VERMILION)
+              }
+              .layoutWeight(1)
+              .height(36)
+              .justifyContent(FlexAlign.Center)
+              .alignItems(VerticalAlign.Center)
+              .onClick(() => {
+                this.openCalendarDatePicker();
+              })
+
+              if (!this.isViewingToday()) {
+                Text('今天')
+                  .height(30)
+                  .padding({ left: 10, right: 10 })
+                  .textAlign(TextAlign.Center)
+                  .fontSize(12)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(ThemeColors.VERMILION)
+                  .backgroundColor(ThemeColors.VERMILION_SOFT)
+                  .borderRadius(15)
+                  .onClick(() => {
+                    this.jumpToToday();
+                  })
+              }
+
+              Text('›')
+                .width(38)
+                .height(36)
+                .textAlign(TextAlign.Center)
+                .fontSize(20)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(ThemeColors.INK_PRIMARY)
+                .backgroundColor(ThemeColors.PAPER_SURFACE)
+                .borderRadius(10)
+                .onClick(() => {
+                  this.shiftCalendarMonth(1);
+                })
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+
+            // 星期栏
+            Row({ space: 2 }) {
+              ForEach(this.weekdayHeaders, (dayLabel: string, wIdx: number) => {
+                Text(dayLabel)
+                  .layoutWeight(1)
+                  .textAlign(TextAlign.Center)
+                  .fontSize(11)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(wIdx === 0 || wIdx === 6 ? ThemeColors.VERMILION : ThemeColors.INK_MUTED)
+              }, (dayLabel: string): string => `wk_${dayLabel}`)
+            }
+            .width('100%')
+            .padding({ top: 2, bottom: 2 })
+
+            // 月历日期网格（支持水平滑动翻月，不干扰页面纵向滚动与单格点击）
+            Column({ space: 4 }) {
+              ForEach(this.calendarWeeks, (week: CalendarDayCell[]) => {
+                Row({ space: 2 }) {
+                  ForEach(week, (cell: CalendarDayCell) => {
+                    Column({ space: 2 }) {
+                      Text(`${cell.day}`)
+                        .fontSize(14)
+                        .fontWeight(this.selectedDate === cell.dateStr || cell.isToday || cell.eventCount > 0
+                          ? FontWeight.Bold : FontWeight.Medium)
+                        .fontColor(this.selectedDate === cell.dateStr
+                          ? ThemeColors.WHITE
+                          : (cell.isToday
+                            ? ThemeColors.VERMILION
+                            : (cell.inCurrentMonth ? ThemeColors.INK_PRIMARY : ThemeColors.INK_MUTED)))
+                        .maxLines(1)
+
+                      Text(cell.lunarLabel)
+                        .fontSize(9)
+                        .fontColor(this.selectedDate === cell.dateStr
+                          ? '#FCE9C2'
+                          : (cell.isFestival && cell.inCurrentMonth ? ThemeColors.VERMILION : ThemeColors.INK_MUTED))
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+                      Row({ space: 3 }) {
+                        if (cell.hasReminder) {
+                          Column()
+                            .width(5)
+                            .height(5)
+                            .borderRadius(3)
+                            .backgroundColor(this.selectedDate === cell.dateStr ? '#FCE9C2' : ThemeColors.VERMILION)
+                        }
+                        if (cell.hasRecord) {
+                          Column()
+                            .width(5)
+                            .height(5)
+                            .borderRadius(3)
+                            .backgroundColor(this.selectedDate === cell.dateStr ? ThemeColors.WHITE : ThemeColors.GOLD_DARK)
+                        }
+                        if (!cell.hasReminder && cell.hasDoneReminder) {
+                          Column()
+                            .width(5)
+                            .height(5)
+                            .borderRadius(3)
+                            .backgroundColor(this.selectedDate === cell.dateStr ? ThemeColors.WHITE_ALPHA_85 : ThemeColors.JADE)
+                        }
+                      }
+                      .height(6)
+                      .alignItems(VerticalAlign.Center)
+                    }
+                    .layoutWeight(1)
+                    .height(52)
+                    .justifyContent(FlexAlign.Center)
+                    .alignItems(HorizontalAlign.Center)
+                    .backgroundColor(this.getCellBgColor(cell))
+                    .borderRadius(10)
+                    .border({ width: this.getCellBorderWidth(cell), color: this.getCellBorderColor(cell) })
+                    .opacity(cell.inCurrentMonth ? 1.0 : 0.42)
+                    .onClick(() => {
+                      this.selectCalendarCell(cell);
+                    })
+                  }, (cell: CalendarDayCell): string =>
+                    `d_${cell.dateStr}_${cell.inCurrentMonth ? 1 : 0}_${cell.hasReminder ? 1 : 0}_${cell.hasRecord ? 1 : 0}_${cell.hasDoneReminder ? 1 : 0}_${this.selectedDate === cell.dateStr ? 1 : 0}`
+                  )
+                }
+                .width('100%')
+              }, (_week: CalendarDayCell[], weekIdx: number): string =>
+                `row_${this.displayYear}_${this.displayMonth}_${weekIdx}_${this.selectedDate}_${this.dataVersion}`
+              )
+            }
+            .width('100%')
+            .gesture(
+              PanGesture({ direction: PanDirection.Horizontal, distance: 12 })
+                .onActionEnd((event: GestureEvent) => {
+                  if (Math.abs(event.offsetX) > 40 && Math.abs(event.offsetX) > Math.abs(event.offsetY)) {
+                    if (event.offsetX > 0) {
+                      this.shiftCalendarMonth(-1);
+                    } else {
+                      this.shiftCalendarMonth(1);
+                    }
+                  }
+                })
+            )
+
+            // 标记图例与本月有事统计
+            Row({ space: 6 }) {
+              Row({ space: 8 }) {
+                Row({ space: 4 }) {
+                  Column().width(6).height(6).borderRadius(3).backgroundColor(ThemeColors.VERMILION)
+                  Text('喜事')
+                    .fontSize(11)
+                    .fontColor(ThemeColors.INK_SECONDARY)
+                }
+                .alignItems(VerticalAlign.Center)
+
+                Row({ space: 4 }) {
+                  Column().width(6).height(6).borderRadius(3).backgroundColor(ThemeColors.GOLD_DARK)
+                  Text('礼金')
+                    .fontSize(11)
+                    .fontColor(ThemeColors.INK_SECONDARY)
+                }
+                .alignItems(VerticalAlign.Center)
+
+                Row({ space: 4 }) {
+                  Column().width(6).height(6).borderRadius(3).backgroundColor(ThemeColors.JADE)
+                  Text('已办')
+                    .fontSize(11)
+                    .fontColor(ThemeColors.INK_SECONDARY)
+                }
+                .alignItems(VerticalAlign.Center)
+              }
+
+              Blank()
+
+              Text(this.monthSummary.eventDaysCount > 0
+                ? `本月 ${this.monthSummary.eventDaysCount} 天有事`
+                : '左右滑可翻月')
+                .fontSize(11)
+                .fontWeight(this.monthSummary.eventDaysCount > 0 ? FontWeight.Medium : FontWeight.Regular)
+                .fontColor(this.monthSummary.eventDaysCount > 0 ? ThemeColors.VERMILION : ThemeColors.INK_MUTED)
+            }
+            .width('100%')
+            .padding({ top: 8 })
+            .border({ width: { top: 1 }, color: ThemeColors.DIVIDER })
+            .alignItems(VerticalAlign.Center)
+
+            // 选中日期的当日事项明细区
+            Column({ space: 8 }) {
+              Row({ space: 6 }) {
+                Column({ space: 2 }) {
+                  Text(`${DateUtil.toShortDisplayDate(this.selectedDate)} · ${this.selectedDateWeekday}`)
+                    .fontSize(13)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor(ThemeColors.INK_PRIMARY)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  Text(`农历${this.selectedDateLunar.shortText}${this.selectedDateLunar.festival.length > 0 ? ' · ' + this.selectedDateLunar.festival : ''}`)
+                    .fontSize(11)
+                    .fontColor(ThemeColors.INK_MUTED)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                }
+                .layoutWeight(1)
+                .alignItems(HorizontalAlign.Start)
+
+                Button('+ 添提醒')
+                  .height(28)
+                  .padding({ left: 9, right: 9 })
+                  .fontSize(11)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(ThemeColors.VERMILION)
+                  .backgroundColor(ThemeColors.VERMILION_SOFT)
+                  .borderRadius(14)
+                  .onClick(() => {
+                    this.openReminderEditor(undefined, this.selectedDate);
+                  })
+
+                Button('+ 记一笔')
+                  .height(28)
+                  .padding({ left: 9, right: 9 })
+                  .fontSize(11)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(ThemeColors.GOLD_DARK)
+                  .backgroundColor(ThemeColors.GOLD_SOFT)
+                  .borderRadius(14)
+                  .onClick(() => {
+                    this.openRecordEditorForDate(this.selectedDate);
+                  })
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
+
+              if (
+                this.selectedDateReminders.length === 0 &&
+                this.selectedDateBooks.length === 0 &&
+                this.selectedDateRecords.length === 0
+              ) {
+                Text('当日暂无喜事提醒或礼金往来，可点击上方按钮快速记事')
+                  .fontSize(12)
+                  .fontColor(ThemeColors.INK_MUTED)
+                  .padding({ top: 2, bottom: 2 })
+              } else {
+                Column({ space: 6 }) {
+                  ForEach(this.selectedDateReminders, (rem: ReminderEvent) => {
+                    Row({ space: 8 }) {
+                      Text(rem.status === ReminderStatus.UPCOMING ? '喜事' : '已办')
+                        .fontSize(10)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor(rem.status === ReminderStatus.UPCOMING ? ThemeColors.VERMILION : ThemeColors.JADE)
+                        .backgroundColor(rem.status === ReminderStatus.UPCOMING ? ThemeColors.VERMILION_SOFT : ThemeColors.JADE_SOFT)
+                        .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                        .borderRadius(6)
+
+                      Text(rem.title)
+                        .fontSize(13)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor(ThemeColors.INK_PRIMARY)
+                        .layoutWeight(1)
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+                      if (rem.plannedAmount > 0) {
+                        PrivacyMaskText({
+                          amount: rem.plannedAmount,
+                          mode: 'plain',
+                          textFontSize: 12,
+                          textColor: ThemeColors.GOLD_DARK,
+                          textFontWeight: FontWeight.Bold
+                        })
+                      } else {
+                        Text('详情 >')
+                          .fontSize(11)
+                          .fontColor(ThemeColors.INK_MUTED)
+                      }
+                    }
+                    .width('100%')
+                    .padding(10)
+                    .backgroundColor(ThemeColors.PAPER_CARD)
+                    .borderRadius(10)
+                    .alignItems(VerticalAlign.Center)
+                    .onClick(() => {
+                      this.openReminderEditor(rem.id);
+                    })
+                  }, (rem: ReminderEvent): string => `cal_rem_${rem.id}_${rem.updatedAt}`)
+
+                  ForEach(this.selectedDateBooks, (book: GiftBook) => {
+                    Row({ space: 8 }) {
+                      Text('礼簿')
+                        .fontSize(10)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor(ThemeColors.GOLD_DARK)
+                        .backgroundColor(ThemeColors.GOLD_SOFT)
+                        .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                        .borderRadius(6)
+
+                      Text(book.title)
+                        .fontSize(13)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor(ThemeColors.INK_PRIMARY)
+                        .layoutWeight(1)
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+                      Text(`${book.category} >`)
+                        .fontSize(11)
+                        .fontColor(ThemeColors.GOLD_DARK)
+                    }
+                    .width('100%')
+                    .padding(10)
+                    .backgroundColor(ThemeColors.PAPER_CARD)
+                    .borderRadius(10)
+                    .alignItems(VerticalAlign.Center)
+                    .onClick(() => {
+                      this.openBookDetail(book.id);
+                    })
+                  }, (book: GiftBook): string => `cal_book_${book.id}_${book.updatedAt}`)
+
+                  ForEach(this.selectedDateRecords, (rec: GiftRecord) => {
+                    Row({ space: 8 }) {
+                      Text(rec.direction === GiftDirection.RECEIVE ? '收礼' : '随礼')
+                        .fontSize(10)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor(rec.direction === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
+                        .backgroundColor(rec.direction === GiftDirection.RECEIVE ? ThemeColors.VERMILION_SOFT : ThemeColors.JADE_SOFT)
+                        .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                        .borderRadius(6)
+
+                      Text(`${rec.contactName} · ${rec.category}`)
+                        .fontSize(13)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor(ThemeColors.INK_PRIMARY)
+                        .layoutWeight(1)
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+                      PrivacyMaskText({
+                        amount: rec.amount,
+                        mode: rec.direction === GiftDirection.RECEIVE ? 'signed_receive' : 'signed_give',
+                        textFontSize: 13,
+                        textColor: rec.direction === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE,
+                        textFontWeight: FontWeight.Bold
+                      })
+                    }
+                    .width('100%')
+                    .padding(10)
+                    .backgroundColor(ThemeColors.PAPER_CARD)
+                    .borderRadius(10)
+                    .alignItems(VerticalAlign.Center)
+                    .onClick(() => {
+                      this.openRecordDetail(rec.id);
+                    })
+                  }, (rec: GiftRecord): string => `cal_rec_${rec.id}_${rec.updatedAt}`)
+                }
+                .width('100%')
+              }
+            }
+            .width('100%')
+            .padding(10)
+            .backgroundColor(ThemeColors.PAPER_SURFACE)
+            .borderRadius(12)
+            .alignItems(HorizontalAlign.Start)
+          }
+          .width('100%')
+          .padding({ left: 12, right: 12, top: 14, bottom: 14 })
+          .backgroundColor(ThemeColors.PAPER_CARD)
+          .borderRadius(16)
+          .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .alignItems(HorizontalAlign.Start)
 
           // 即将到来的喜事提醒
           Column({ space: 10 }) {

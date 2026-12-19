@@ -619,6 +619,33 @@ check('主框架悬浮按钮与隐私锁层级配置正确（Stack 独立层 + z
   assert.ok(lockSrc.includes('.onClick(() => {'), 'PrivacyLockOverlay 应具备底层触摸拦截，防止点击穿透');
 });
 
+check('自定义组件入参属性校验（PrivacyMaskText / SealBadge / EmptyStateView 零非法属性）', () => {
+  const allowedProps = {
+    PrivacyMaskText: new Set(['amount', 'mode', 'textFontSize', 'textColor', 'textFontWeight']),
+    SealBadge: new Set(['sealText', 'accentColor', 'badgeSize', 'filled']),
+    EmptyStateView: new Set(['sealChar', 'title', 'subtitle', 'actionLabel', 'onAction'])
+  };
+  const badProps = [];
+  for (const file of allUiEtsFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    for (const [compName, propSet] of Object.entries(allowedProps)) {
+      const regex = new RegExp(`\\b${compName}\\s*\\(\\s*\\{([\\s\\S]*?)\\}\\s*\\)`, 'g');
+      let m;
+      while ((m = regex.exec(content)) !== null) {
+        const body = m[1];
+        const keyRegex = /(?:^|,)\s*([A-Za-z_]\w*)\s*:/gm;
+        let km;
+        while ((km = keyRegex.exec(body)) !== null) {
+          if (!propSet.has(km[1])) {
+            badProps.push(`${path.relative(ROOT, file)}: ${compName} 传入未声明属性 ${km[1]}`);
+          }
+        }
+      }
+    }
+  }
+  assert.equal(badProps.length, 0, `自定义组件入参属性不合法:\n${badProps.join('\n')}`);
+});
+
 console.log('\n=== 3. 核心业务 .ets 模块真实代码单元测试 ===');
 
 const pureModules = [
@@ -634,7 +661,8 @@ const pureModules = [
   'utils/FormatUtil.ets',
   'utils/CryptoUtil.ets',
   'utils/BackupCodec.ets',
-  'utils/AnalyticsEngine.ets'
+  'utils/AnalyticsEngine.ets',
+  'utils/CalendarHelper.ets'
 ];
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'liji-arkts-test-'));
@@ -659,6 +687,7 @@ import { ReminderEvent } from './model/ReminderEvent.ts';
 import { BackupPayload } from './model/SettingsModel.ts';
 import { AnalyticsEngine } from './utils/AnalyticsEngine.ts';
 import { BackupCodec } from './utils/BackupCodec.ts';
+import { CalendarHelper } from './utils/CalendarHelper.ts';
 import { CryptoUtil } from './utils/CryptoUtil.ts';
 import { DateUtil } from './utils/DateUtil.ts';
 import { FormatUtil } from './utils/FormatUtil.ts';
@@ -900,6 +929,82 @@ run('AnalyticsEngine 统计汇总、礼簿聚合、分类占比、月度趋势�
 
   assert.equal(AppConstants.getCategoryOption('婚礼').sealChar, '囍');
 });
+
+run('CalendarHelper 月历翻月、月末日期对齐、农历节日与有事日期多维标记准确', () => {
+  assert.equal(DateUtil.getDaysInMonth(2024, 2), 29);
+  assert.equal(DateUtil.getDaysInMonth(2026, 2), 28);
+  assert.equal(DateUtil.getWeekdayLabel('2026-12-19'), '星期六');
+
+  const nextJan = DateUtil.shiftMonth(2026, 12, 1);
+  assert.equal(nextJan.year, 2027);
+  assert.equal(nextJan.month, 1);
+  const prevDec = DateUtil.shiftMonth(2026, 1, -1);
+  assert.equal(prevDec.year, 2025);
+  assert.equal(prevDec.month, 12);
+  assert.equal(DateUtil.clampDayOfMonth(2026, 2, 31), '2026-02-28');
+  assert.equal(DateUtil.clampDayOfMonth(2024, 2, 31), '2024-02-29');
+
+  const remUpcoming = new ReminderEvent();
+  remUpcoming.id = 'cr_1';
+  remUpcoming.title = '大年初一拜年宴';
+  remUpcoming.eventDate = '2026-02-17';
+  remUpcoming.status = ReminderStatus.UPCOMING;
+
+  const remDone = new ReminderEvent();
+  remDone.id = 'cr_2';
+  remDone.title = '元宵已办聚会';
+  remDone.eventDate = '2026-02-20';
+  remDone.status = ReminderStatus.DONE;
+
+  const rec1 = new GiftRecord();
+  rec1.id = 'cg_1';
+  rec1.direction = GiftDirection.GIVE;
+  rec1.contactName = '周景行';
+  rec1.amount = 600;
+  rec1.eventDate = '2026-02-17';
+
+  const bk1 = new GiftBook();
+  bk1.id = 'cb_1';
+  bk1.title = '乔迁礼簿';
+  bk1.eventDate = '2026-02-25';
+
+  const cells = CalendarHelper.buildMonthGrid(2026, 2, '2026-02-17', [remUpcoming, remDone], [rec1], [bk1]);
+  assert.equal(cells.length % 7, 0);
+  const weeks = CalendarHelper.buildMonthWeeks(cells);
+  assert.equal(weeks.length * 7, cells.length);
+
+  const cnyCell = cells.find((c) => c.dateStr === '2026-02-17');
+  assert.ok(cnyCell);
+  assert.equal(cnyCell.isToday, true);
+  assert.equal(cnyCell.isFestival, true);
+  assert.equal(cnyCell.lunarLabel, '春节');
+  assert.equal(cnyCell.hasReminder, true);
+  assert.equal(cnyCell.hasRecord, true);
+  assert.equal(cnyCell.eventCount, 2);
+
+  const doneCell = cells.find((c) => c.dateStr === '2026-02-20');
+  assert.ok(doneCell);
+  assert.equal(doneCell.hasReminder, false);
+  assert.equal(doneCell.hasDoneReminder, true);
+
+  const bookCell = cells.find((c) => c.dateStr === '2026-02-25');
+  assert.ok(bookCell);
+  assert.equal(bookCell.hasRecord, true);
+  assert.equal(bookCell.eventCount, 1);
+
+  const emptyCell = cells.find((c) => c.dateStr === '2026-02-10');
+  assert.ok(emptyCell);
+  assert.equal(emptyCell.eventCount, 0);
+
+  const summary = CalendarHelper.computeMonthSummary(2026, 2, [remUpcoming, remDone], [rec1], [bk1]);
+  assert.equal(summary.eventDaysCount, 3);
+  assert.equal(summary.upcomingReminderCount, 1);
+  assert.equal(summary.recordCount, 1);
+
+  assert.equal(CalendarHelper.filterRemindersByDate([remUpcoming, remDone], '2026-02-17').length, 1);
+  assert.equal(CalendarHelper.filterRecordsByDate([rec1], '2026-02-17').length, 1);
+  assert.equal(CalendarHelper.filterBooksByDate([bk1], '2026-02-25').length, 1);
+});
 `;
 
   const runnerPath = path.join(tmpDir, 'run-tests.ts');
@@ -912,7 +1017,7 @@ run('AnalyticsEngine 统计汇总、礼簿聚合、分类占比、月度趋势�
       stdio: ['ignore', 'pipe', 'pipe']
     });
     process.stdout.write(out);
-    passedChecks += 5;
+    passedChecks += 6;
   } catch (err) {
     const stderr = err.stderr ? err.stderr.toString() : '';
     const stdout = err.stdout ? err.stdout.toString() : '';
