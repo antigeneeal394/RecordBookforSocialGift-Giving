@@ -1,5 +1,5 @@
 import { AppConstants, CategoryOption, GiftDirection, ReminderStatus, RepayStatus } from '../constants/AppConstants';
-import { ThemeColors } from '../constants/ThemeConstants';
+import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { PendingRepayListView } from '../components/PendingRepayListView';
 import { PrivacyMaskText } from '../components/PrivacyMaskText';
@@ -11,6 +11,7 @@ import { BookDetailParams, RecordEditorParams, ReminderEditorParams } from '../m
 import {
   APP_STORAGE_AMOUNT_MASKED,
   APP_STORAGE_DATA_VERSION,
+  APP_STORAGE_THEME_ID,
   AppStateService
 } from '../service/AppStateService';
 import { CalendarDayCell, CalendarHelper, MonthEventSummary } from '../utils/CalendarHelper';
@@ -30,6 +31,7 @@ const CALENDAR_MAX_YEAR: number = 2050;
 export struct CalendarProfileView {
   @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
   @StorageProp(APP_STORAGE_AMOUNT_MASKED) amountMasked: boolean = false;
+  @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
 
   @State activeSegment: number = 0; // 0 = 人情日历, 1 = 待还备忘
   @State upcomingReminders: ReminderEvent[] = [];
@@ -294,12 +296,16 @@ export struct CalendarProfileView {
     this.refreshCalendarOnly();
   }
 
+  private palette(): ThemePalette {
+    return ThemePalettes.get(this.themeId);
+  }
+
   private getCellBgColor(cell: CalendarDayCell): string {
     if (this.selectedDate === cell.dateStr) {
-      return ThemeColors.VERMILION;
+      return this.palette().primary;
     }
     if (cell.isToday) {
-      return ThemeColors.VERMILION_SOFT;
+      return this.palette().primarySoft;
     }
     if (cell.inCurrentMonth && cell.hasReminder) {
       return '#FFF3F0';
@@ -328,7 +334,7 @@ export struct CalendarProfileView {
 
   private getCellBorderColor(cell: CalendarDayCell): string {
     if (cell.isToday) {
-      return ThemeColors.VERMILION;
+      return this.palette().primary;
     }
     if (cell.hasReminder) {
       return '#F5CBC5';
@@ -418,7 +424,7 @@ export struct CalendarProfileView {
             .padding({ left: 14, right: 14 })
             .fontSize(13)
             .fontColor(ThemeColors.WHITE)
-            .backgroundColor(ThemeColors.VERMILION)
+            .backgroundColor(this.palette().primary)
             .borderRadius(17)
             .onClick(() => {
               const preset: string | undefined = this.selectedDate !== this.todayStr ? this.selectedDate : undefined;
@@ -447,14 +453,14 @@ export struct CalendarProfileView {
             Text('人情日历')
               .fontSize(14)
               .fontWeight(this.activeSegment === 0 ? FontWeight.Bold : FontWeight.Medium)
-              .fontColor(this.activeSegment === 0 ? ThemeColors.VERMILION : ThemeColors.INK_SECONDARY)
+              .fontColor(this.activeSegment === 0 ? this.palette().primary : ThemeColors.INK_SECONDARY)
               .maxLines(1)
             if (this.upcomingReminders.length > 0) {
               Text(`${this.upcomingReminders.length}`)
                 .fontSize(11)
                 .fontWeight(FontWeight.Bold)
-                .fontColor(this.activeSegment === 0 ? ThemeColors.WHITE : ThemeColors.VERMILION)
-                .backgroundColor(this.activeSegment === 0 ? ThemeColors.VERMILION : ThemeColors.VERMILION_SOFT)
+                .fontColor(this.activeSegment === 0 ? ThemeColors.WHITE : this.palette().primary)
+                .backgroundColor(this.activeSegment === 0 ? this.palette().primary : this.palette().primarySoft)
                 .padding({ left: 6, right: 6, top: 1, bottom: 1 })
                 .borderRadius(9)
             }
@@ -517,9 +523,9 @@ export struct CalendarProfileView {
       if (this.activeSegment === 0) {
         Scroll() {
           Column({ space: 16 }) {
-            // 一体化新中式黄历月历卡（顶部紧致红金黄历条 + 页内直选年月/可翻动月历 + 当日事件明细）
+            // 一体化新中式黄历月历卡（顶部紧致主题黄历条 + 页内直选年月/可翻动月历 + 当日事件明细）
             Column() {
-              // 顶部红金黄历抬头条（消除重复大卡片，首屏直接展示月历）
+              // 顶部主题黄历抬头条（消除重复大卡片，首屏直接展示月历）
               Row({ space: 10 }) {
                 SealBadge({
                   sealText: this.selectedDateLunar.zodiac.length > 0 ? this.selectedDateLunar.zodiac : '历',
@@ -559,7 +565,7 @@ export struct CalendarProfileView {
                     .textAlign(TextAlign.Center)
                     .fontSize(11)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor(ThemeColors.VERMILION_DARK)
+                    .fontColor(this.palette().primaryDark)
                     .backgroundColor('#FCE9C2')
                     .borderRadius(14)
                     .onClick(() => {
@@ -573,8 +579,8 @@ export struct CalendarProfileView {
               .linearGradient({
                 angle: 135,
                 colors: [
-                  [ThemeColors.VERMILION, 0.0],
-                  [ThemeColors.VERMILION_DARK, 1.0]
+                  [this.palette().primary, 0.0],
+                  [this.palette().primaryDark, 1.0]
                 ]
               })
               .alignItems(VerticalAlign.Center)
@@ -616,18 +622,18 @@ export struct CalendarProfileView {
                       Text(`${this.pickerYear}年`)
                         .fontSize(15)
                         .fontWeight(FontWeight.Bold)
-                        .fontColor(ThemeColors.VERMILION)
+                        .fontColor(this.palette().primary)
                         .maxLines(1)
                       Text('▴')
                         .fontSize(12)
-                        .fontColor(ThemeColors.VERMILION)
+                        .fontColor(this.palette().primary)
                     }
                     .layoutWeight(1)
                     .height(36)
                     .justifyContent(FlexAlign.Center)
                     .alignItems(VerticalAlign.Center)
-                    .backgroundColor(ThemeColors.VERMILION_SOFT)
-                    .border({ width: 1, color: ThemeColors.VERMILION })
+                    .backgroundColor(this.palette().primarySoft)
+                    .border({ width: 1, color: this.palette().primary })
                     .borderRadius(10)
                     .onClick(() => {
                       this.toggleYearMonthPicker();
@@ -681,7 +687,7 @@ export struct CalendarProfileView {
                                 this.pickerYear === this.displayYear && month === this.displayMonth
                                   ? ThemeColors.WHITE
                                   : (this.pickerYear === this.getTodayYear() && month === this.getTodayMonth()
-                                    ? ThemeColors.VERMILION
+                                    ? this.palette().primary
                                     : ThemeColors.INK_PRIMARY)
                               )
                               .maxLines(1)
@@ -695,7 +701,7 @@ export struct CalendarProfileView {
                                   .backgroundColor(
                                     this.pickerYear === this.displayYear && month === this.displayMonth
                                       ? '#FCE9C2'
-                                      : ThemeColors.VERMILION
+                                      : this.palette().primary
                                   )
                               }
                             }
@@ -708,33 +714,33 @@ export struct CalendarProfileView {
                           .alignItems(HorizontalAlign.Center)
                           .backgroundColor(
                             this.pickerYear === this.displayYear && month === this.displayMonth
-                              ? ThemeColors.VERMILION
+                              ? this.palette().primary
                               : (this.pickerYear === this.getTodayYear() && month === this.getTodayMonth()
-                                ? ThemeColors.VERMILION_SOFT
+                                ? this.palette().primarySoft
                                 : ThemeColors.PAPER_CARD)
                           )
                           .borderRadius(10)
                           .border({
                             width: this.pickerYear === this.displayYear && month === this.displayMonth ? 0 : 1,
                             color: this.pickerYear === this.getTodayYear() && month === this.getTodayMonth()
-                              ? ThemeColors.VERMILION
+                              ? this.palette().primary
                               : ThemeColors.PAPER_BORDER
                           })
                           .onClick(() => {
                             this.selectYearMonth(this.pickerYear, month);
                           })
                         }, (month: number): string =>
-                          `ym_${this.pickerYear}_${month}_${this.displayYear}_${this.displayMonth}_${this.todayStr}_${this.hasEventsInPickerMonth(month) ? 1 : 0}`
+                          `ym_${this.pickerYear}_${month}_${this.displayYear}_${this.displayMonth}_${this.todayStr}_${this.hasEventsInPickerMonth(month) ? 1 : 0}_${this.themeId}`
                         )
                       }
                       .width('100%')
                     }, (_row: number[], rIdx: number): string =>
-                      `ym_row_${this.pickerYear}_${rIdx}_${this.displayYear}_${this.displayMonth}_${this.dataVersion}_${this.pickerYearEventMonths.join(',')}`
+                      `ym_row_${this.pickerYear}_${rIdx}_${this.displayYear}_${this.displayMonth}_${this.dataVersion}_${this.pickerYearEventMonths.join(',')}_${this.themeId}`
                     )
 
                     Row({ space: 8 }) {
                       Row({ space: 4 }) {
-                        Column().width(6).height(6).borderRadius(3).backgroundColor(ThemeColors.VERMILION)
+                        Column().width(6).height(6).borderRadius(3).backgroundColor(this.palette().primary)
                         Text('有事月份')
                           .fontSize(11)
                           .fontColor(ThemeColors.INK_MUTED)
@@ -750,8 +756,8 @@ export struct CalendarProfileView {
                           .textAlign(TextAlign.Center)
                           .fontSize(12)
                           .fontWeight(FontWeight.Medium)
-                          .fontColor(ThemeColors.VERMILION)
-                          .backgroundColor(ThemeColors.VERMILION_SOFT)
+                          .fontColor(this.palette().primary)
+                          .backgroundColor(this.palette().primarySoft)
                           .borderRadius(14)
                           .onClick(() => {
                             this.pickerYear = this.getTodayYear();
@@ -820,7 +826,7 @@ export struct CalendarProfileView {
                         .maxLines(1)
                       Text('▾')
                         .fontSize(12)
-                        .fontColor(ThemeColors.VERMILION)
+                        .fontColor(this.palette().primary)
                     }
                     .layoutWeight(1)
                     .height(36)
@@ -872,8 +878,8 @@ export struct CalendarProfileView {
                         .textAlign(TextAlign.Center)
                         .fontSize(11)
                         .fontWeight(FontWeight.Medium)
-                        .fontColor(wIdx === 0 || wIdx === 6 ? ThemeColors.VERMILION : ThemeColors.INK_MUTED)
-                    }, (dayLabel: string): string => `wk_${dayLabel}`)
+                        .fontColor(wIdx === 0 || wIdx === 6 ? this.palette().primary : ThemeColors.INK_MUTED)
+                    }, (dayLabel: string): string => `wk_${dayLabel}_${this.themeId}`)
                   }
                   .width('100%')
                   .padding({ top: 2, bottom: 2 })
@@ -891,7 +897,7 @@ export struct CalendarProfileView {
                               .fontColor(this.selectedDate === cell.dateStr
                                 ? ThemeColors.WHITE
                                 : (cell.isToday
-                                  ? ThemeColors.VERMILION
+                                  ? this.palette().primary
                                   : (cell.inCurrentMonth ? ThemeColors.INK_PRIMARY : ThemeColors.INK_MUTED)))
                               .maxLines(1)
 
@@ -899,7 +905,7 @@ export struct CalendarProfileView {
                               .fontSize(9)
                               .fontColor(this.selectedDate === cell.dateStr
                                 ? '#FCE9C2'
-                                : (cell.isFestival && cell.inCurrentMonth ? ThemeColors.VERMILION : ThemeColors.INK_MUTED))
+                                : (cell.isFestival && cell.inCurrentMonth ? this.palette().primary : ThemeColors.INK_MUTED))
                               .maxLines(1)
                               .textOverflow({ overflow: TextOverflow.Ellipsis })
 
@@ -941,12 +947,12 @@ export struct CalendarProfileView {
                             this.selectCalendarCell(cell);
                           })
                         }, (cell: CalendarDayCell): string =>
-                          `d_${cell.dateStr}_${cell.inCurrentMonth ? 1 : 0}_${cell.hasReminder ? 1 : 0}_${cell.hasRecord ? 1 : 0}_${cell.hasDoneReminder ? 1 : 0}_${this.selectedDate === cell.dateStr ? 1 : 0}`
+                          `d_${cell.dateStr}_${cell.inCurrentMonth ? 1 : 0}_${cell.hasReminder ? 1 : 0}_${cell.hasRecord ? 1 : 0}_${cell.hasDoneReminder ? 1 : 0}_${this.selectedDate === cell.dateStr ? 1 : 0}_${this.themeId}`
                         )
                       }
                       .width('100%')
                     }, (_week: CalendarDayCell[], weekIdx: number): string =>
-                      `row_${this.displayYear}_${this.displayMonth}_${weekIdx}_${this.selectedDate}_${this.dataVersion}`
+                      `row_${this.displayYear}_${this.displayMonth}_${weekIdx}_${this.selectedDate}_${this.dataVersion}_${this.themeId}`
                     )
                   }
                   .width('100%')

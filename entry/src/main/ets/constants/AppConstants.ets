@@ -71,8 +71,10 @@ export class AppConstants {
   static readonly PREF_KEY_FORM_DIMS: string = 'widget_form_dims';
   static readonly PREF_KEY_LAST_SYSTEM_BACKUP_AT: string = 'system_last_backup_at';
   static readonly PREF_KEY_LAST_SYSTEM_RESTORE_AT: string = 'system_last_restore_at';
+  static readonly APP_VERSION_NAME: string = '1.0.0';
   static readonly PREF_KEY_LAST_MANUAL_BACKUP_AT: string = 'manual_last_backup_at';
   static readonly PREF_KEY_LAST_MANUAL_BACKUP_TYPE: string = 'manual_last_backup_type';
+  static readonly PREF_KEY_THEME_ID: string = 'app_theme_id';
 
   static readonly TABLE_BOOKS: string = 'gift_books';
   static readonly TABLE_CONTACTS: string = 'contacts';

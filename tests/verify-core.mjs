@@ -693,14 +693,15 @@ check('表单排版、卡片日期选择、四栏导航（礼簿/日程/统计/�
   assert.ok(catGridSrc.includes('cat.softBg') && catGridSrc.includes('cat.color'), 'CategoryGridSelector 选中态应匹配事由自身语义色（奠仪为素雅灰）');
 
   const indexSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/Index.ets'), 'utf8');
-  const homeNavIdx = indexSrc.indexOf("this.NavTabItem(0, '簿', '礼簿')");
-  const calendarNavIdx = indexSrc.indexOf("this.NavTabItem(1, '历', '日程')");
-  const analyticsNavIdx = indexSrc.indexOf("this.NavTabItem(2, '计', '统计')");
-  const mineNavIdx = indexSrc.indexOf("this.NavTabItem(3, '我', '我的')");
+  const homeNavIdx = indexSrc.indexOf("this.NavTabItem(0, $r('sys.symbol.doc_text'), $r('sys.symbol.doc_text_fill'), '礼簿')");
+  const calendarNavIdx = indexSrc.indexOf("this.NavTabItem(1, $r('sys.symbol.calendar'), $r('sys.symbol.calendar_fill'), '日程')");
+  const analyticsNavIdx = indexSrc.indexOf("this.NavTabItem(2, $r('sys.symbol.data_proportion'), $r('sys.symbol.data_proportion'), '统计')");
+  const mineNavIdx = indexSrc.indexOf("this.NavTabItem(3, $r('sys.symbol.person'), $r('sys.symbol.person_fill'), '我的')");
   assert.ok(
     homeNavIdx > 0 && calendarNavIdx > homeNavIdx && analyticsNavIdx > calendarNavIdx && mineNavIdx > analyticsNavIdx,
-    'Index 底部导航应为「礼簿 / 日程 / 统计 / 我的」（统计恢复独立导航，且日程在统计之前）'
+    'Index 底部导航应为「礼簿 / 日程 / 统计 / 我的」且使用鸿蒙原生 SymbolGlyph 图标'
   );
+  assert.ok(indexSrc.includes("SymbolGlyph($r('sys.symbol.plus'))"), 'Index 中央悬浮按钮应使用圆形 + 原生矢量图标');
   assert.ok(/target === 'calendar'\)\s*\{\s*this\.currentTab = 1;/.test(indexSrc), '服务卡片 calendar 路由应指向 tab 1（日程）');
   assert.ok(/target === 'analytics'\)\s*\{\s*this\.currentTab = 2;/.test(indexSrc), '服务卡片 analytics 路由应指向 tab 2（统计）');
   assert.ok(/target === 'mine'\)\s*\{\s*this\.currentTab = 3;/.test(indexSrc), 'mine 路由应指向 tab 3（我的）');
@@ -714,11 +715,53 @@ check('表单排版、卡片日期选择、四栏导航（礼簿/日程/统计/�
 
   const mineSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/MineProfileView.ets'), 'utf8');
   assert.ok(!mineSrc.includes('账本与统计') && !mineSrc.includes('收礼礼簿管理') && !mineSrc.includes('人情统计看板'), 'MineProfileView 应已彻底移除截图中的重复「账本与统计」模块');
-  assert.ok(mineSrc.includes('LatestBackupInfo') && mineSrc.includes('最新备份'), 'MineProfileView 应醒目展示最新一次备份日期');
+  assert.ok(!mineSrc.includes('币种') && !mineSrc.includes('汇率') && !mineSrc.includes('支付宝'), 'MineProfileView 不应引入已排除的多币种与微信/支付宝账单功能');
+  assert.ok(
+    mineSrc.includes('LatestBackupInfo') &&
+    mineSrc.includes('最新备份') &&
+    mineSrc.includes('ThemePalettes') &&
+    mineSrc.includes('handleExportJson') &&
+    mineSrc.includes('handleImportCsv') &&
+    mineSrc.includes('confirmClearAll') &&
+    mineSrc.includes('IndentedDivider') &&
+    mineSrc.includes('pages/AppInfoPage') &&
+    mineSrc.includes('HarmonyOS 5.0.0 (API 12)'),
+    'MineProfileView 应具备扁平化操作、主题切换、最新备份日期、缩进分割线、合规关于入口与极简技术注脚'
+  );
+
+  const infoSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/AppInfoPage.ets'), 'utf8');
+  assert.ok(
+    infoSrc.includes('ohos.permission.ACCESS_BIOMETRIC') &&
+    infoSrc.includes('ohos.permission.PUBLISH_AGENT_REMINDER') &&
+    infoSrc.includes('复制脱敏诊断信息'),
+    'AppInfoPage 应完整涵盖隐私政策、权限清单、版本日志与脱敏诊断复制功能'
+  );
 
   const backupPageSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/BackupPrivacyPage.ets'), 'utf8');
   assert.ok(backupPageSrc.includes('LatestBackupInfo') && backupPageSrc.includes('recordManualBackup'), 'BackupPrivacyPage 应记录手动导出备份时间并展示最新一次备份日期');
   assert.ok(!backupPageSrc.includes('鸿蒙桌面服务卡片已就绪'), 'BackupPrivacyPage 不应重复展示已归入「我的」页的桌面卡片说明');
+
+  // 校验全仓所有 $r('sys.symbol.xxx') 均属于已核验的 HarmonyOS API 12 官方系统图标集合
+  const verifiedSymbols = new Set([
+    'doc_text', 'doc_text_fill', 'calendar', 'calendar_fill', 'data_proportion',
+    'person', 'person_fill', 'plus', 'paintpalette_fill', 'key_shield_fill',
+    'touchid', 'key_fill', 'eye', 'eye_slash', 'icloud', 'externaldrive_fill',
+    'arrow_counterclockwise_clock', 'download', 'upload', 'gift_fill', 'trash',
+    'arrow_up_circle', 'ellipsis_message', 'checkmark_shield_fill',
+    'list_bullet_square', 'square_fill_grid_2x2'
+  ]);
+  const badSymbols = [];
+  for (const file of allEtsFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    const symRegex = /\$r\(\s*['"]sys\.symbol\.([A-Za-z0-9_]+)['"]\s*\)/g;
+    let m;
+    while ((m = symRegex.exec(content)) !== null) {
+      if (!verifiedSymbols.has(m[1])) {
+        badSymbols.push(`${path.relative(ROOT, file)}: 未核验的系统图标 sys.symbol.${m[1]}`);
+      }
+    }
+  }
+  assert.equal(badSymbols.length, 0, `存在未核验的 sys.symbol 图标资源:\n${badSymbols.join('\n')}`);
 
   const wordingHits = [];
   for (const file of allEtsFiles) {
@@ -768,6 +811,7 @@ try {
   const runnerScript = `
 import assert from 'node:assert/strict';
 import { AppConstants, GiftDirection, ReminderStatus, RepayStatus } from './constants/AppConstants.ts';
+import { ThemePalettes } from './constants/ThemeConstants.ts';
 import { Contact } from './model/Contact.ts';
 import { GiftBook } from './model/GiftBook.ts';
 import { GiftRecord, RecordFilter } from './model/GiftRecord.ts';
@@ -1221,6 +1265,30 @@ run('LatestBackupInfo 准确解析系统云备份与手动 JSON/CSV 备份的最
   assert.equal(csvInfo.timestamp, 1766200000000);
   assert.equal(csvInfo.channelLabel, 'CSV 表格导出');
 });
+
+run('ThemePalettes 4 套新中式主题配色解析、默认色与回退策略准确', () => {
+  assert.equal(ThemePalettes.ALL.length, 4);
+  const vermilion = ThemePalettes.get('vermilion');
+  assert.equal(vermilion.id, 'vermilion');
+  assert.equal(vermilion.name, '朱砂印红');
+  assert.equal(vermilion.primary, '#B82925');
+
+  const jade = ThemePalettes.get('jade');
+  assert.equal(jade.id, 'jade');
+  assert.equal(jade.name, '黛青松墨');
+  assert.notEqual(jade.primary, vermilion.primary);
+  assert.notEqual(jade.primaryDark, vermilion.primaryDark);
+
+  const gold = ThemePalettes.get('gold');
+  assert.equal(gold.name, '鎏金雅褐');
+
+  const slate = ThemePalettes.get('slate');
+  assert.equal(slate.name, '素雅玄墨');
+
+  const fallback = ThemePalettes.get('non_existent_theme');
+  assert.equal(fallback.id, 'vermilion');
+  assert.equal(ThemePalettes.get('').id, 'vermilion');
+});
 `;
 
   const runnerPath = path.join(tmpDir, 'run-tests.ts');
@@ -1233,7 +1301,7 @@ run('LatestBackupInfo 准确解析系统云备份与手动 JSON/CSV 备份的最
       stdio: ['ignore', 'pipe', 'pipe']
     });
     process.stdout.write(out);
-    passedChecks += 9;
+    passedChecks += 10;
   } catch (err) {
     const stderr = err.stderr ? err.stderr.toString() : '';
     const stdout = err.stdout ? err.stdout.toString() : '';

@@ -78,6 +78,7 @@ export class PrivacyService {
       settings.lastSystemRestoreAt = await this.prefs.get(AppConstants.PREF_KEY_LAST_SYSTEM_RESTORE_AT, 0) as number;
       settings.lastManualBackupAt = await this.prefs.get(AppConstants.PREF_KEY_LAST_MANUAL_BACKUP_AT, 0) as number;
       settings.lastManualBackupType = await this.prefs.get(AppConstants.PREF_KEY_LAST_MANUAL_BACKUP_TYPE, '') as string;
+      settings.themeId = await this.prefs.get(AppConstants.PREF_KEY_THEME_ID, 'vermilion') as string;
       this.cachedSettings = settings;
       AppStorage.setOrCreate(APP_STORAGE_APP_LOCK_ENABLED, settings.appLockEnabled);
       return settings;
@@ -90,6 +91,19 @@ export class PrivacyService {
 
   getSettings(): PrivacySettings {
     return this.cachedSettings;
+  }
+
+  async setThemeId(themeId: string): Promise<void> {
+    this.cachedSettings.themeId = themeId;
+    if (this.prefs !== null) {
+      try {
+        await this.prefs.put(AppConstants.PREF_KEY_THEME_ID, themeId);
+        await this.prefs.flush();
+      } catch (e) {
+        const err: BusinessError = e as BusinessError;
+        Logger.warn('PrivacyService', `setThemeId flush failed: code=${err.code}`);
+      }
+    }
   }
 
   async recordManualBackup(backupType: string, timestamp: number = Date.now()): Promise<void> {

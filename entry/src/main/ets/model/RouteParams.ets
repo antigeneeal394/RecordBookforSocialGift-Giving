@@ -28,3 +28,7 @@ export interface ReminderEditorParams {
 export interface GiftBookListParams {
   autoCreate?: boolean;
 }
+
+export interface AppInfoParams {
+  section?: string;
+}

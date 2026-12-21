@@ -1,9 +1,10 @@
 import { GiftDirection } from '../constants/AppConstants';
-import { ThemeColors } from '../constants/ThemeConstants';
+import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
 import { RecordEditorParams } from '../model/RouteParams';
 import {
   APP_STORAGE_APP_LOCKED,
+  APP_STORAGE_THEME_ID,
   APP_STORAGE_WIDGET_ROUTE
 } from '../service/AppStateService';
 import { UiHelper } from '../utils/UiHelper';
@@ -17,6 +18,7 @@ import { MineProfileView } from '../views/MineProfileView';
 struct Index {
   @StorageLink(APP_STORAGE_APP_LOCKED) isAppLocked: boolean = false;
   @StorageLink(APP_STORAGE_WIDGET_ROUTE) @Watch('onWidgetRouteChanged') pendingWidgetRoute: string = '';
+  @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
 
   @State currentTab: number = 0;
   @State pageShowTick: number = 0;
@@ -32,6 +34,10 @@ struct Index {
 
   onWidgetRouteChanged(): void {
     this.consumeWidgetRoute();
+  }
+
+  private palette(): ThemePalette {
+    return ThemePalettes.get(this.themeId);
   }
 
   private consumeWidgetRoute(): void {
@@ -58,30 +64,23 @@ struct Index {
   }
 
   @Builder
-  NavTabItem(index: number, sealChar: string, label: string) {
-    Column({ space: 3 }) {
-      Text(sealChar)
-        .width(26)
-        .height(26)
-        .textAlign(TextAlign.Center)
-        .fontSize(13)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(this.currentTab === index ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-        .backgroundColor(this.currentTab === index ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
-        .borderRadius(8)
-        .border({
-          width: 1,
-          color: this.currentTab === index ? ThemeColors.VERMILION : ThemeColors.PAPER_BORDER
-        })
+  NavTabItem(index: number, normalIcon: Resource, activeIcon: Resource, label: string) {
+    Column({ space: 4 }) {
+      SymbolGlyph(this.currentTab === index ? activeIcon : normalIcon)
+        .fontSize(22)
+        .fontWeight(this.currentTab === index ? FontWeight.Medium : FontWeight.Regular)
+        .fontColor([this.currentTab === index ? this.palette().primary : ThemeColors.INK_MUTED])
 
       Text(label)
         .fontSize(11)
         .fontWeight(this.currentTab === index ? FontWeight.Bold : FontWeight.Normal)
-        .fontColor(this.currentTab === index ? ThemeColors.VERMILION : ThemeColors.INK_MUTED)
+        .fontColor(this.currentTab === index ? this.palette().primary : ThemeColors.INK_MUTED)
+        .maxLines(1)
     }
     .layoutWeight(1)
     .height('100%')
     .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
     .onClick(() => {
       this.currentTab = index;
     })
@@ -110,17 +109,17 @@ struct Index {
         .layoutWeight(1)
         .width('100%')
 
-        // 新中式底部导航栏：「礼簿 / 日程 / 〔记一笔〕 / 统计 / 我的」
+        // 鸿蒙原生 SymbolGlyph 底部导航栏：「礼簿 / 日程 / 〔+〕 / 统计 / 我的」
         Row() {
-          this.NavTabItem(0, '簿', '礼簿')
-          this.NavTabItem(1, '历', '日程')
+          this.NavTabItem(0, $r('sys.symbol.doc_text'), $r('sys.symbol.doc_text_fill'), '礼簿')
+          this.NavTabItem(1, $r('sys.symbol.calendar'), $r('sys.symbol.calendar_fill'), '日程')
 
           Column()
             .width(72)
             .height('100%')
 
-          this.NavTabItem(2, '计', '统计')
-          this.NavTabItem(3, '我', '我的')
+          this.NavTabItem(2, $r('sys.symbol.data_proportion'), $r('sys.symbol.data_proportion'), '统计')
+          this.NavTabItem(3, $r('sys.symbol.person'), $r('sys.symbol.person_fill'), '我的')
         }
         .width('100%')
         .height(64)
@@ -132,7 +131,7 @@ struct Index {
       .height('100%')
       .backgroundColor(ThemeColors.PAPER_BG)
 
-      // 中央悬浮朱砂「记一笔」按钮（作为根 Stack 独立兄弟层，整个 54×54 圆形区域 100% 可响应点击）
+      // 中央悬浮圆形「+」记一笔按钮（独立 Stack 兄弟层，整个圆形区域 100% 可响应点击并随主题联动）
       Column({ space: 2 }) {
         Stack({ alignContent: Alignment.Center }) {
           Column()
@@ -142,17 +141,17 @@ struct Index {
             .linearGradient({
               angle: 135,
               colors: [
-                [ThemeColors.VERMILION, 0.0],
-                [ThemeColors.VERMILION_DARK, 1.0]
+                [this.palette().primary, 0.0],
+                [this.palette().primaryDark, 1.0]
               ]
             })
             .border({ width: 2, color: '#F2D69B' })
-            .shadow({ radius: 10, color: '#408C1B18', offsetY: 4 })
+            .shadow({ radius: 10, color: this.palette().shadowColor, offsetY: 4 })
 
-          Text('记')
-            .fontSize(20)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(ThemeColors.WHITE)
+          SymbolGlyph($r('sys.symbol.plus'))
+            .fontSize(26)
+            .fontWeight(FontWeight.Medium)
+            .fontColor([ThemeColors.WHITE])
         }
         .width(52)
         .height(52)
@@ -160,7 +159,7 @@ struct Index {
         Text('记一笔')
           .fontSize(10)
           .fontWeight(FontWeight.Medium)
-          .fontColor(ThemeColors.VERMILION)
+          .fontColor(this.palette().primary)
       }
       .width(68)
       .margin({ bottom: 8 })

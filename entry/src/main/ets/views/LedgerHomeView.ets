@@ -1,5 +1,5 @@
 import { GiftDirection, RepayStatus } from '../constants/AppConstants';
-import { ThemeColors } from '../constants/ThemeConstants';
+import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { GiftBookManagerView } from '../components/GiftBookManagerView';
 import { GiftRecordRow } from '../components/GiftRecordRow';
@@ -12,6 +12,7 @@ import { OverviewStats } from '../model/StatisticsModel';
 import {
   APP_STORAGE_AMOUNT_MASKED,
   APP_STORAGE_DATA_VERSION,
+  APP_STORAGE_THEME_ID,
   AppStateService
 } from '../service/AppStateService';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
@@ -28,6 +29,7 @@ const HOME_RECORDS_PAGE_SIZE: number = 20;
 export struct LedgerHomeView {
   @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
   @StorageProp(APP_STORAGE_AMOUNT_MASKED) amountMasked: boolean = false;
+  @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
 
   @State activeSegment: number = 0; // 0 = 往来明细, 1 = 礼簿管理, 2 = 亲友档案
   @State selectedYear: number = 0; // 0 = 全部
@@ -47,6 +49,10 @@ export struct LedgerHomeView {
 
   aboutToAppear(): void {
     this.refreshData();
+  }
+
+  private palette(): ThemePalette {
+    return ThemePalettes.get(this.themeId);
   }
 
   refreshData(): void {
@@ -112,7 +118,7 @@ export struct LedgerHomeView {
     Text(label)
       .fontSize(12)
       .fontWeight(this.selectedYear === yearVal ? FontWeight.Bold : FontWeight.Normal)
-      .fontColor(this.selectedYear === yearVal ? ThemeColors.VERMILION : ThemeColors.WHITE_ALPHA_85)
+      .fontColor(this.selectedYear === yearVal ? this.palette().primary : ThemeColors.WHITE_ALPHA_85)
       .backgroundColor(this.selectedYear === yearVal ? ThemeColors.WHITE : ThemeColors.WHITE_ALPHA_20)
       .padding({ left: 10, right: 10, top: 4, bottom: 4 })
       .borderRadius(12)
@@ -129,10 +135,10 @@ export struct LedgerHomeView {
       .fontSize(13)
       .fontWeight(this.directionFilter === key ? FontWeight.Bold : FontWeight.Normal)
       .fontColor(this.directionFilter === key ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-      .backgroundColor(this.directionFilter === key ? ThemeColors.VERMILION : ThemeColors.PAPER_CARD)
+      .backgroundColor(this.directionFilter === key ? this.palette().primary : ThemeColors.PAPER_CARD)
       .border({
         width: 1,
-        color: this.directionFilter === key ? ThemeColors.VERMILION : ThemeColors.PAPER_BORDER
+        color: this.directionFilter === key ? this.palette().primary : ThemeColors.PAPER_BORDER
       })
       .padding({ left: 13, right: 13, top: 6, bottom: 6 })
       .borderRadius(16)
@@ -149,14 +155,14 @@ export struct LedgerHomeView {
       Text(label)
         .fontSize(13)
         .fontWeight(this.activeSegment === index ? FontWeight.Bold : FontWeight.Medium)
-        .fontColor(this.activeSegment === index ? ThemeColors.VERMILION : ThemeColors.INK_SECONDARY)
+        .fontColor(this.activeSegment === index ? this.palette().primary : ThemeColors.INK_SECONDARY)
         .maxLines(1)
       if (count > 0) {
         Text(`${count}`)
           .fontSize(10)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.activeSegment === index ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-          .backgroundColor(this.activeSegment === index ? ThemeColors.VERMILION : ThemeColors.PAPER_BORDER)
+          .backgroundColor(this.activeSegment === index ? this.palette().primary : ThemeColors.PAPER_BORDER)
           .padding({ left: 5, right: 5, top: 1, bottom: 1 })
           .borderRadius(8)
           .maxLines(1)
@@ -190,7 +196,7 @@ export struct LedgerHomeView {
         Row({ space: 10 }) {
           SealBadge({
             sealText: '礼',
-            accentColor: ThemeColors.VERMILION,
+            accentColor: this.palette().primary,
             badgeSize: 34,
             filled: true
           })
@@ -220,8 +226,8 @@ export struct LedgerHomeView {
             .textAlign(TextAlign.Center)
             .fontSize(12)
             .fontWeight(FontWeight.Medium)
-            .fontColor(this.amountMasked ? ThemeColors.WHITE : ThemeColors.VERMILION)
-            .backgroundColor(this.amountMasked ? ThemeColors.VERMILION : ThemeColors.VERMILION_SOFT)
+            .fontColor(this.amountMasked ? ThemeColors.WHITE : this.palette().primary)
+            .backgroundColor(this.amountMasked ? this.palette().primary : this.palette().primarySoft)
             .padding({ left: 12, right: 12 })
             .borderRadius(16)
             .onClick(() => {
@@ -233,7 +239,7 @@ export struct LedgerHomeView {
             .padding({ left: 14, right: 14 })
             .fontSize(13)
             .fontColor(this.bookFormOpen ? ThemeColors.INK_SECONDARY : ThemeColors.WHITE)
-            .backgroundColor(this.bookFormOpen ? ThemeColors.PAPER_SURFACE : ThemeColors.VERMILION)
+            .backgroundColor(this.bookFormOpen ? ThemeColors.PAPER_SURFACE : this.palette().primary)
             .borderRadius(17)
             .onClick(() => {
               this.bookFormToggleTick += 1;
@@ -244,7 +250,7 @@ export struct LedgerHomeView {
             .padding({ left: 14, right: 14 })
             .fontSize(13)
             .fontColor(ThemeColors.WHITE)
-            .backgroundColor(ThemeColors.VERMILION)
+            .backgroundColor(this.palette().primary)
             .borderRadius(17)
             .onClick(() => {
               const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
@@ -288,7 +294,7 @@ export struct LedgerHomeView {
                     this.YearPill('全部', 0)
                     ForEach(this.availableYears, (y: number) => {
                       this.YearPill(`${y}年`, y)
-                    }, (y: number): string => `yr_${y}`)
+                    }, (y: number): string => `yr_${y}_${this.themeId}`)
                   }
                 }
                 .layoutWeight(1)
@@ -394,12 +400,12 @@ export struct LedgerHomeView {
             .linearGradient({
               angle: 140,
               colors: [
-                [ThemeColors.VERMILION, 0.0],
-                [ThemeColors.VERMILION_DARK, 1.0]
+                [this.palette().primary, 0.0],
+                [this.palette().primaryDark, 1.0]
               ]
             })
             .border({ width: 1, color: '#55D8B168' })
-            .shadow({ radius: 14, color: '#288C1B18', offsetY: 6 })
+            .shadow({ radius: 14, color: this.palette().shadowColor, offsetY: 6 })
 
             // 人情往来明细列表
             Column({ space: 10 }) {

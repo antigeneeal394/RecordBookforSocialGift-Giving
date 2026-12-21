@@ -21,6 +21,7 @@ export const APP_STORAGE_DATA_VERSION: string = 'app_data_version';
 export const APP_STORAGE_AMOUNT_MASKED: string = 'privacy_amount_masked';
 export const APP_STORAGE_APP_LOCKED: string = 'privacy_app_locked';
 export const APP_STORAGE_WIDGET_ROUTE: string = 'widget_pending_route';
+export const APP_STORAGE_THEME_ID: string = 'app_theme_id';
 
 /**
  * 全局人情账本状态与数据协调服务
@@ -67,6 +68,7 @@ export class AppStateService {
     AppStorage.setOrCreate(APP_STORAGE_AMOUNT_MASKED, settings.amountMasked);
     AppStorage.setOrCreate(APP_STORAGE_APP_LOCKED, settings.appLockEnabled && settings.pinHash.length > 0);
     AppStorage.setOrCreate(APP_STORAGE_WIDGET_ROUTE, '');
+    AppStorage.setOrCreate(APP_STORAGE_THEME_ID, settings.themeId.length > 0 ? settings.themeId : 'vermilion');
     this.bumpVersion();
     this.initialized = true;
     await this.syncWidgetsSilently();
@@ -343,6 +345,11 @@ export class AppStateService {
     AppStorage.setOrCreate(APP_STORAGE_AMOUNT_MASKED, masked);
     this.bumpVersion();
     await this.syncWidgetsSilently();
+  }
+
+  async setThemeId(themeId: string): Promise<void> {
+    await PrivacyService.getInstance().setThemeId(themeId);
+    AppStorage.setOrCreate(APP_STORAGE_THEME_ID, themeId);
   }
 
   buildBackupPayload(): BackupPayload {

@@ -1,5 +1,5 @@
 import { GiftDirection } from '../constants/AppConstants';
-import { ThemeColors } from '../constants/ThemeConstants';
+import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { BarTrendChart } from '../components/BarTrendChart';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { PrivacyMaskText } from '../components/PrivacyMaskText';
@@ -9,7 +9,7 @@ import { Contact } from '../model/Contact';
 import { GiftRecord } from '../model/GiftRecord';
 import { ContactDetailParams } from '../model/RouteParams';
 import { CategoryStat, ContactRankItem, MonthlyStat, OverviewStats } from '../model/StatisticsModel';
-import { APP_STORAGE_DATA_VERSION, AppStateService } from '../service/AppStateService';
+import { APP_STORAGE_DATA_VERSION, APP_STORAGE_THEME_ID, AppStateService } from '../service/AppStateService';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
 import { FormatUtil } from '../utils/FormatUtil';
 import { UiHelper } from '../utils/UiHelper';
@@ -20,6 +20,7 @@ import { UiHelper } from '../utils/UiHelper';
 @Component
 export struct AnalyticsView {
   @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
+  @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
   @Prop showTitleHeader: boolean = true;
   @Prop bottomSafePadding: number = 38;
 
@@ -35,6 +36,10 @@ export struct AnalyticsView {
 
   aboutToAppear(): void {
     this.refreshData();
+  }
+
+  private palette(): ThemePalette {
+    return ThemePalettes.get(this.themeId);
   }
 
   refreshData(): void {
@@ -69,7 +74,7 @@ export struct AnalyticsView {
 
   private getRankBadgeColor(index: number): string {
     if (index === 0) {
-      return ThemeColors.VERMILION;
+      return this.palette().primary;
     }
     if (index === 1) {
       return ThemeColors.GOLD;
@@ -86,7 +91,7 @@ export struct AnalyticsView {
       .fontSize(12)
       .fontWeight(this.breakdownMode === key ? FontWeight.Bold : FontWeight.Normal)
       .fontColor(this.breakdownMode === key ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-      .backgroundColor(this.breakdownMode === key ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
+      .backgroundColor(this.breakdownMode === key ? this.palette().primary : ThemeColors.PAPER_SURFACE)
       .padding({ left: 10, right: 10, top: 6, bottom: 6 })
       .borderRadius(12)
       .onClick(() => {
@@ -122,8 +127,8 @@ export struct AnalyticsView {
               .fontSize(13)
               .fontWeight(this.selectedYear === 0 ? FontWeight.Bold : FontWeight.Normal)
               .fontColor(this.selectedYear === 0 ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-              .backgroundColor(this.selectedYear === 0 ? ThemeColors.VERMILION : ThemeColors.PAPER_CARD)
-              .border({ width: 1, color: this.selectedYear === 0 ? ThemeColors.VERMILION : ThemeColors.PAPER_BORDER })
+              .backgroundColor(this.selectedYear === 0 ? this.palette().primary : ThemeColors.PAPER_CARD)
+              .border({ width: 1, color: this.selectedYear === 0 ? this.palette().primary : ThemeColors.PAPER_BORDER })
               .padding({ left: 14, right: 14, top: 6, bottom: 6 })
               .borderRadius(16)
               .onClick(() => {
@@ -136,15 +141,15 @@ export struct AnalyticsView {
                 .fontSize(13)
                 .fontWeight(this.selectedYear === y ? FontWeight.Bold : FontWeight.Normal)
                 .fontColor(this.selectedYear === y ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-                .backgroundColor(this.selectedYear === y ? ThemeColors.VERMILION : ThemeColors.PAPER_CARD)
-                .border({ width: 1, color: this.selectedYear === y ? ThemeColors.VERMILION : ThemeColors.PAPER_BORDER })
+                .backgroundColor(this.selectedYear === y ? this.palette().primary : ThemeColors.PAPER_CARD)
+                .border({ width: 1, color: this.selectedYear === y ? this.palette().primary : ThemeColors.PAPER_BORDER })
                 .padding({ left: 14, right: 14, top: 6, bottom: 6 })
                 .borderRadius(16)
                 .onClick(() => {
                   this.selectedYear = y;
                   this.refreshData();
                 })
-            }, (y: number): string => `ay_${y}`)
+            }, (y: number): string => `ay_${y}_${this.themeId}`)
           }
         }
         .width('100%')

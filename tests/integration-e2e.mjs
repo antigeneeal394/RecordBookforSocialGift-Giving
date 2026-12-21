@@ -794,6 +794,12 @@ async function main(): Promise<void> {
     assert.equal(csvImport.recordsCount, beforeRecords);
     assert.equal(csvImport.skippedCount, 0);
     assert.ok(app.getBooks().length >= 2, 'CSV 导入含礼簿名称列时应自动还原/关联收礼礼簿');
+
+    // 主题皮肤切换与持久化验证
+    await app.setThemeId('jade');
+    await privacy.reloadSettings();
+    assert.equal(privacy.getSettings().themeId, 'jade');
+    await app.setThemeId('vermilion');
   });
 
   await test('模块6 - 桌面服务卡片（2×2 与 2×4）生命周期、尺寸记忆与脱敏同步', async () => {

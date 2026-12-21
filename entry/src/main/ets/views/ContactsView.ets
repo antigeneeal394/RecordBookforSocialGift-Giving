@@ -1,11 +1,11 @@
 import { GiftDirection } from '../constants/AppConstants';
-import { ThemeColors } from '../constants/ThemeConstants';
+import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { PrivacyMaskText } from '../components/PrivacyMaskText';
 import { Contact, ContactLedgerSummary } from '../model/Contact';
 import { GiftRecord } from '../model/GiftRecord';
 import { ContactDetailParams, RecordEditorParams } from '../model/RouteParams';
-import { APP_STORAGE_DATA_VERSION, AppStateService } from '../service/AppStateService';
+import { APP_STORAGE_DATA_VERSION, APP_STORAGE_THEME_ID, AppStateService } from '../service/AppStateService';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
 import { FormatUtil } from '../utils/FormatUtil';
 import { UiHelper } from '../utils/UiHelper';
@@ -16,6 +16,7 @@ import { UiHelper } from '../utils/UiHelper';
 @Component
 export struct ContactsView {
   @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
+  @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
   @Prop showTitleHeader: boolean = true;
   @Prop bottomSafePadding: number = 38;
 
@@ -29,6 +30,10 @@ export struct ContactsView {
 
   aboutToAppear(): void {
     this.refreshData();
+  }
+
+  private palette(): ThemePalette {
+    return ThemePalettes.get(this.themeId);
   }
 
   refreshData(): void {
@@ -105,7 +110,7 @@ export struct ContactsView {
             .padding({ left: 14, right: 14 })
             .fontSize(13)
             .fontColor(ThemeColors.WHITE)
-            .backgroundColor(ThemeColors.VERMILION)
+            .backgroundColor(this.palette().primary)
             .borderRadius(17)
             .onClick(() => {
               const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
@@ -150,10 +155,10 @@ export struct ContactsView {
                 .fontSize(13)
                 .fontWeight(this.selectedRelation === rel ? FontWeight.Bold : FontWeight.Normal)
                 .fontColor(this.selectedRelation === rel ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-                .backgroundColor(this.selectedRelation === rel ? ThemeColors.VERMILION : ThemeColors.PAPER_CARD)
+                .backgroundColor(this.selectedRelation === rel ? this.palette().primary : ThemeColors.PAPER_CARD)
                 .border({
                   width: 1,
-                  color: this.selectedRelation === rel ? ThemeColors.VERMILION : ThemeColors.PAPER_BORDER
+                  color: this.selectedRelation === rel ? this.palette().primary : ThemeColors.PAPER_BORDER
                 })
                 .padding({ left: 13, right: 13, top: 6, bottom: 6 })
                 .borderRadius(16)
@@ -161,7 +166,7 @@ export struct ContactsView {
                   this.selectedRelation = rel;
                   this.refreshData();
                 })
-            }, (rel: string): string => `rel_${rel}`)
+            }, (rel: string): string => `rel_${rel}_${this.themeId}`)
           }
         }
         .width('100%')

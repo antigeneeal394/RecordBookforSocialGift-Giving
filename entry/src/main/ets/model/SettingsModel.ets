@@ -14,6 +14,7 @@ export class PrivacySettings {
   lastSystemRestoreAt: number = 0;
   lastManualBackupAt: number = 0;
   lastManualBackupType: string = '';
+  themeId: string = 'vermilion';
 }
 
 export class LatestBackupInfo {

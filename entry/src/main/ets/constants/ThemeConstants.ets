@@ -59,3 +59,51 @@ export class ThemeMetrics {
   static readonly PILL_RADIUS: number = 20;
   static readonly SECTION_GAP: number = 14;
 }
+
+export class ThemePalette {
+  id: string = 'vermilion';
+  name: string = '朱砂印红';
+  primary: string = '#B82925';
+  primaryDark: string = '#8C1B18';
+  primarySoft: string = '#FDF0EE';
+  primaryBorder: string = '#F2C9C4';
+  shadowColor: string = '#338C1B18';
+
+  constructor(
+    id: string,
+    name: string,
+    primary: string,
+    primaryDark: string,
+    primarySoft: string,
+    primaryBorder: string,
+    shadowColor: string
+  ) {
+    this.id = id;
+    this.name = name;
+    this.primary = primary;
+    this.primaryDark = primaryDark;
+    this.primarySoft = primarySoft;
+    this.primaryBorder = primaryBorder;
+    this.shadowColor = shadowColor;
+  }
+}
+
+export class ThemePalettes {
+  static readonly DEFAULT_ID: string = 'vermilion';
+
+  static readonly ALL: ThemePalette[] = [
+    new ThemePalette('vermilion', '朱砂印红', '#B82925', '#8C1B18', '#FDF0EE', '#F2C9C4', '#388C1B18'),
+    new ThemePalette('jade', '黛青松墨', '#276B59', '#1A4C3F', '#EDF6F3', '#BFE0D5', '#381A4C3F'),
+    new ThemePalette('gold', '鎏金雅褐', '#9E732D', '#73511B', '#FAF3E4', '#E8D5AE', '#3873511B'),
+    new ThemePalette('slate', '素雅玄墨', '#4E565E', '#333940', '#EEF0F2', '#D2D7DC', '#38333940')
+  ];
+
+  static get(themeId: string): ThemePalette {
+    for (let i: number = 0; i < ThemePalettes.ALL.length; i++) {
+      if (ThemePalettes.ALL[i].id === themeId) {
+        return ThemePalettes.ALL[i];
+      }
+    }
+    return ThemePalettes.ALL[0];
+  }
+}
