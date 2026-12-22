@@ -4,6 +4,7 @@ import { AppConstants } from '../constants/AppConstants';
 import { Contact } from '../model/Contact';
 import { Logger } from '../utils/Logger';
 import { RdbHelper } from './RdbHelper';
+import { RdbReadUtil } from './RdbReadUtil';
 
 export class ContactDao {
   async queryAll(): Promise<Contact[]> {
@@ -135,20 +136,14 @@ export class ContactDao {
   }
 
   private readRow(rs: relationalStore.ResultSet): Contact {
-    try {
-      const contact: Contact = new Contact();
-      contact.id = rs.getString(rs.getColumnIndex('id'));
-      contact.name = rs.getString(rs.getColumnIndex('name'));
-      contact.relationGroup = rs.getString(rs.getColumnIndex('relation_group'));
-      contact.phone = rs.getString(rs.getColumnIndex('phone'));
-      contact.note = rs.getString(rs.getColumnIndex('note'));
-      contact.createdAt = rs.getLong(rs.getColumnIndex('created_at'));
-      contact.updatedAt = rs.getLong(rs.getColumnIndex('updated_at'));
-      return contact;
-    } catch (e) {
-      const err: BusinessError = e as BusinessError;
-      Logger.error('ContactDao', `readRow failed: code=${err.code}, msg=${err.message}`);
-      throw new Error(`读取亲友数据失败: ${err.message}`);
-    }
+    const contact: Contact = new Contact();
+    contact.id = RdbReadUtil.getString(rs, 'id', '');
+    contact.name = RdbReadUtil.getString(rs, 'name', '');
+    contact.relationGroup = RdbReadUtil.getString(rs, 'relation_group', '朋友');
+    contact.phone = RdbReadUtil.getString(rs, 'phone', '');
+    contact.note = RdbReadUtil.getString(rs, 'note', '');
+    contact.createdAt = RdbReadUtil.getLong(rs, 'created_at', 0);
+    contact.updatedAt = RdbReadUtil.getLong(rs, 'updated_at', 0);
+    return contact;
   }
 }

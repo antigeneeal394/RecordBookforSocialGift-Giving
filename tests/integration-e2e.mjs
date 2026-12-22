@@ -37,7 +37,9 @@ const modulesToCopy = [
   'utils/BackupCodec.ets',
   'utils/AnalyticsEngine.ets',
   'utils/CalendarHelper.ets',
+  'utils/SafeFileUtil.ets',
   'database/RdbHelper.ets',
+  'database/RdbReadUtil.ets',
   'database/GiftBookDao.ets',
   'database/ContactDao.ets',
   'database/GiftRecordDao.ets',
@@ -77,6 +79,7 @@ const appStorageMap = new Map<string, any>();
 export const mockHarness = {
   dbPath: path.join(os.tmpdir(), 'liji_e2e_' + Date.now() + '.sqlite'),
   failNextRdbRestore: false,
+  failInsertOnId: '',
   prefsStore: new Map<string, Map<string, any>>(),
   publishedReminders: new Map<number, any>(),
   nextReminderId: 100,
@@ -179,6 +182,10 @@ class SqliteResultSet {
     if (i < 0) throw new Error('Column not found in ResultSet: ' + name);
     return i;
   }
+  isColumnNull(colIdx: number): boolean {
+    const v = this.rows[this.idx][this.cols[colIdx]];
+    return v === null || v === undefined;
+  }
   getString(colIdx: number): string {
     const v = this.rows[this.idx][this.cols[colIdx]];
     return v === null || v === undefined ? '' : String(v);
@@ -222,8 +229,29 @@ class SqliteRdbStore {
     this.dbPath = dbPath;
     this.db = new DatabaseSync(dbPath);
   }
+  get version(): number {
+    const row = this.db.prepare('PRAGMA user_version').get() as { user_version: number } | undefined;
+    return row ? Number(row.user_version) : 0;
+  }
+  set version(v: number) {
+    this.db.exec(\`PRAGMA user_version = \${Math.floor(v)}\`);
+  }
+  beginTransaction(): void {
+    this.db.exec('BEGIN TRANSACTION');
+  }
+  commit(): void {
+    this.db.exec('COMMIT');
+  }
+  rollBack(): void {
+    this.db.exec('ROLLBACK');
+  }
   async executeSql(sql: string): Promise<void> {
     this.db.exec(sql);
+  }
+  async querySql(sql: string): Promise<SqliteResultSet> {
+    const rows = this.db.prepare(sql).all() as Record<string, any>[];
+    const cols = rows.length > 0 ? Object.keys(rows[0]) : [];
+    return new SqliteResultSet(rows, cols);
   }
   async backup(destName: string): Promise<void> {
     const backupPath = path.join(path.dirname(this.dbPath), destName);
@@ -244,6 +272,10 @@ class SqliteRdbStore {
     this.db = new DatabaseSync(this.dbPath);
   }
   async insert(table: string, bucket: Record<string, any>): Promise<number> {
+    if (mockHarness.failInsertOnId && bucket['id'] === mockHarness.failInsertOnId) {
+      const err: BusinessError = { code: 14800011, message: 'Simulated write failure for rollback test' };
+      throw err;
+    }
     const keys = Object.keys(bucket);
     const placeholders = keys.map(() => '?').join(', ');
     const sql = \`INSERT INTO \${table} (\${keys.join(', ')}) VALUES (\${placeholders})\`;
@@ -373,6 +405,15 @@ export const fileIo = {
     const view = Buffer.from(buf);
     return fs.readSync(fd, view, 0, view.length, 0);
   },
+  fsyncSync(fd: number): void {
+    fs.fsyncSync(fd);
+  },
+  renameSync(oldPath: string, newPath: string): void {
+    fs.renameSync(oldPath, newPath);
+  },
+  unlinkSync(filePath: string): void {
+    fs.unlinkSync(filePath);
+  },
   closeSync(file: { fd: number }): void {
     fs.closeSync(file.fd);
   }
@@ -482,6 +523,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { mockHarness } from './kit_mocks.ts';
 import { AppConstants, GiftDirection, ReminderStatus, RepayStatus } from './constants/AppConstants.ts';
+import { RdbHelper } from './database/RdbHelper.ts';
 import { Contact } from './model/Contact.ts';
 import { GiftBook } from './model/GiftBook.ts';
 import { GiftRecord } from './model/GiftRecord.ts';
@@ -1002,6 +1044,154 @@ async function main(): Promise<void> {
     fs.rmSync(backupFilesDir, { recursive: true, force: true });
     if (fs.existsSync(rdbBackupPath)) {
       fs.rmSync(rdbBackupPath, { force: true });
+    }
+  });
+
+  await test('模块8 - 版本更新零数据丢失全链路演练（表结构迁移、失败回滚、降级兼容、事务保护与异常自愈）', async () => {
+    const rdbHelper = RdbHelper.getInstance();
+    const store = rdbHelper.getStore();
+    const upgradeFilesDir = path.join(ioDir, 'upgrade_sandbox');
+    fs.mkdirSync(upgradeFilesDir, { recursive: true });
+    const upgradeCtx: Record<string, any> = { filesDir: upgradeFilesDir };
+
+    // 1. 模拟已运行过旧版（v1.0.0 未写 user_version，值为 0）且存有真实用户记录
+    await app.clearAllDataWithoutSeed();
+    const userBook = new GiftBook();
+    userBook.title = '真实升级留存礼簿';
+    userBook.category = '婚礼';
+    userBook.eventDate = '2026-06-06';
+    const savedBook = await app.saveBook(userBook);
+
+    const userRec = new GiftRecord();
+    userRec.direction = GiftDirection.RECEIVE;
+    userRec.bookId = savedBook.id;
+    userRec.contactName = '陆景明';
+    userRec.relationGroup = '亲戚';
+    userRec.category = '婚礼';
+    userRec.amount = 2888;
+    userRec.eventDate = '2026-06-06';
+    userRec.repayStatus = RepayStatus.PENDING;
+    userRec.note = '绝不能在版本更新时丢失的关键数据';
+    const savedRec = await app.saveRecord(userRec);
+
+    store.version = 0;
+    await privacy.recordAppVersion(900000, '0.9.0');
+    (rdbHelper as any).store = null;
+    (app as any).initialized = false;
+    await app.init(upgradeCtx);
+    const upgradedStore = rdbHelper.getStore();
+
+    assert.equal(rdbHelper.getSchemaVersion(), 1, '旧版 user_version=0 升级启动后应平滑标记为 v1');
+    assert.equal(app.getBooks().length, 1, '升级启动后不得误注入示例礼簿');
+    assert.equal(app.getRecords().length, 1, '升级启动后用户记录应完整留存');
+    assert.equal(app.getRecords()[0].amount, 2888);
+    assert.equal(app.hasLocalSafetySnapshot(), true, '检测到版本更新后应自动生成本地原子升级保护快照');
+    assert.equal(privacy.getSettings().lastAppVersionCode, AppConstants.APP_VERSION_CODE);
+    const preUpgradeDbPath = path.join(path.dirname(mockHarness.dbPath), AppConstants.PRE_UPGRADE_RDB_BACKUP_NAME);
+    assert.ok(fs.existsSync(preUpgradeDbPath), '升级前应自动留存 SQLite 安全备份文件');
+
+    // 2. 模拟未来跨版本表结构增量升级 v1 -> v2（幂等新增列 + 自动备份 + 100% 保留历史行）
+    await rdbHelper.ensureSchemaUpToDate(upgradedStore, 2, async (_rdb, toVer) => {
+      if (toVer === 2) {
+        await rdbHelper.addColumnIfMissing(AppConstants.TABLE_RECORDS, 'migration_tag', "TEXT DEFAULT ''");
+        // 再次调用应幂等无报错
+        await rdbHelper.addColumnIfMissing(AppConstants.TABLE_RECORDS, 'migration_tag', "TEXT DEFAULT ''");
+      }
+    });
+    assert.equal(rdbHelper.getSchemaVersion(), 2, '迁移完成后数据库版本号应推进至 v2');
+    assert.equal(await rdbHelper.hasColumn(AppConstants.TABLE_RECORDS, 'migration_tag'), true);
+    await app.reloadAllFromDb();
+    assert.equal(app.getRecords().length, 1, 'v1->v2 迁移后原记录数量应完整保留');
+    assert.equal(app.getRecords()[0].id, savedRec.id);
+    assert.equal(app.getRecords()[0].amount, 2888);
+
+    // 3. 模拟升级脚本中途异常（v2 -> v3），验证事务自动回滚、版本号不推进且历史数据零损坏
+    let migFailed = false;
+    try {
+      await rdbHelper.ensureSchemaUpToDate(upgradedStore, 3, async (rdb, toVer) => {
+        if (toVer === 3) {
+          await rdb.executeSql(\`UPDATE \${AppConstants.TABLE_RECORDS} SET amount = 1 WHERE id = '\${savedRec.id}'\`);
+          throw new Error('Simulated v3 migration failure');
+        }
+      });
+    } catch (_err) {
+      migFailed = true;
+    }
+    assert.equal(migFailed, true, '失败的迁移步骤应抛出错误以便上层感知');
+    assert.equal(rdbHelper.getSchemaVersion(), 2, '迁移失败回滚后版本号必须保持原值 v2');
+    await app.reloadAllFromDb();
+    assert.equal(app.getRecords()[0].amount, 2888, '事务回滚后原金额必须 100% 还原为 2888');
+
+    // 4. 模拟降级打开场景（库版本 v2 > 应用目标 v1），验证降级保护不删表、不降版本号、数据完整可读
+    await rdbHelper.ensureSchemaUpToDate(upgradedStore, 1);
+    assert.equal(rdbHelper.getSchemaVersion(), 2, '降级场景禁止覆盖/降级数据库版本号');
+    await app.reloadAllFromDb();
+    assert.equal(app.getRecords().length, 1);
+    assert.equal(app.getRecords()[0].contactName, '陆景明');
+
+    // 5. 模拟覆盖恢复 JSON 中途写入失败，验证事务原子回滚保护原有全部数据不丢失
+    const badReplacePayload = JSON.stringify({
+      schemaVersion: 1,
+      books: [],
+      contacts: [],
+      records: [
+        { id: 'rec_ok_1', direction: 'GIVE', contactName: '甲', amount: 100, eventDate: '2026-07-01' },
+        { id: 'rec_boom_rollback', direction: 'GIVE', contactName: '乙', amount: 200, eventDate: '2026-07-02' }
+      ],
+      reminders: []
+    });
+    mockHarness.failInsertOnId = 'rec_boom_rollback';
+    let importRolledBack = false;
+    try {
+      await app.importJsonBackup(badReplacePayload, true);
+    } catch (_err) {
+      importRolledBack = true;
+    } finally {
+      mockHarness.failInsertOnId = '';
+    }
+    assert.equal(importRolledBack, true, '中途写入异常应中断导入并触发事务回滚');
+    await app.reloadAllFromDb();
+    assert.equal(app.getRecords().length, 1, '覆盖恢复失败回滚后原用户记录必须完整保留');
+    assert.equal(app.getRecords()[0].contactName, '陆景明');
+    assert.equal(app.getRecords()[0].amount, 2888);
+
+    // 6. 模拟跨版本备份恢复：恢复旧版 v1 备份后自动触发 ensureSchemaUpToDate 校验
+    const restoredOk = await rdbHelper.restoreDatabase(AppConstants.PRE_UPGRADE_RDB_BACKUP_NAME);
+    assert.equal(restoredOk, true, 'restoreDatabase 应成功恢复升级前备份');
+    assert.ok(rdbHelper.getSchemaVersion() >= AppConstants.DB_VERSION, '恢复后数据库版本号应自动同步至当前应用版本');
+    await app.reloadAllFromDb();
+    assert.equal(app.getRecords().length, 1);
+    assert.equal(app.getRecords()[0].contactName, '陆景明');
+
+    // 7. 模拟升级途中主库意外被清空（但并非用户主动清空）时，自动从本地升级安全快照自愈
+    await rdbHelper.runInTransaction(async () => {
+      await upgradedStore.executeSql(\`DELETE FROM \${AppConstants.TABLE_RECORDS}\`);
+      await upgradedStore.executeSql(\`DELETE FROM \${AppConstants.TABLE_BOOKS}\`);
+      await upgradedStore.executeSql(\`DELETE FROM \${AppConstants.TABLE_CONTACTS}\`);
+      await upgradedStore.executeSql(\`DELETE FROM \${AppConstants.TABLE_REMINDERS}\`);
+    });
+    await privacy.recordAppVersion(999000, '0.9.9');
+    (app as any).initialized = false;
+    await app.init(upgradeCtx);
+    assert.equal(app.getRecords().length, 1, '非主动清空的升级空库应自动从升级安全快照自愈恢复');
+    assert.equal(app.getRecords()[0].contactName, '陆景明');
+    assert.equal(app.getRecords()[0].amount, 2888);
+
+    // 8. 模拟用户主动点击「清空全部账本记录」后再经历版本更新：绝不误复活旧数据或示例数据
+    await app.clearAllDataWithoutSeed();
+    assert.equal(app.getRecords().length, 0);
+    assert.equal(app.hasLocalSafetySnapshot(), false, '用户主动清空后应同步清除本地升级快照');
+    assert.equal(privacy.getSettings().dataClearedByUser, true);
+
+    await privacy.recordAppVersion(999500, '0.9.95');
+    (app as any).initialized = false;
+    await app.init(upgradeCtx);
+    assert.equal(app.getBooks().length, 0, '主动清空后跨版本更新不得误注入示例礼簿');
+    assert.equal(app.getRecords().length, 0, '主动清空后跨版本更新不得误复活已清空记录');
+
+    fs.rmSync(upgradeFilesDir, { recursive: true, force: true });
+    if (fs.existsSync(preUpgradeDbPath)) {
+      fs.rmSync(preUpgradeDbPath, { force: true });
     }
   });
 

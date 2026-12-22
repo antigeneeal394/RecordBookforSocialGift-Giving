@@ -1,4 +1,4 @@
-import { GiftDirection, ReminderStatus, RepayStatus } from '../constants/AppConstants';
+import { AppConstants, GiftDirection, ReminderStatus, RepayStatus } from '../constants/AppConstants';
 import { Contact } from '../model/Contact';
 import { GiftBook } from '../model/GiftBook';
 import { GiftRecord } from '../model/GiftRecord';
@@ -14,7 +14,7 @@ export class CsvParseResult {
 
 /**
  * JSON 全量备份与 RFC 4180 CSV（含 UTF-8 BOM 防 Excel 乱码）编解码器
- * 严格遵循 ArkTS 静态类型边界收口规范（零 any / unknown）
+ * 严格遵循 ArkTS 静态类型边界收口规范（零 any / unknown），兼容新旧 schemaVersion 前后向解析
  */
 export class BackupCodec {
   private static readonly UTF8_BOM: string = '\uFEFF';
@@ -29,14 +29,19 @@ export class BackupCodec {
     if (trimmed.length === 0) {
       throw new Error('备份文件内容为空');
     }
-    const parsed: Object | null = JSON.parse(trimmed) as Object | null;
+    let parsed: Object | null = null;
+    try {
+      parsed = JSON.parse(trimmed) as Object | null;
+    } catch (_parseErr) {
+      throw new Error('备份文件 JSON 格式无效，无法解析');
+    }
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
       throw new Error('备份文件不是有效的 JSON 对象');
     }
 
     const root: Record<string, Object | null> = parsed as Record<string, Object | null>;
     const result: BackupPayload = new BackupPayload();
-    result.schemaVersion = BackupCodec.readNumber(root['schemaVersion'], 1);
+    result.schemaVersion = BackupCodec.readNumber(root['schemaVersion'], AppConstants.BACKUP_SCHEMA_VERSION);
     result.appName = BackupCodec.readString(root['appName'], '礼记·人情簿');
     result.exportedAt = BackupCodec.readString(root['exportedAt'], '');
 
@@ -293,7 +298,8 @@ export class BackupCodec {
       return null;
     }
     const book: GiftBook = new GiftBook();
-    book.id = BackupCodec.readString(obj['id'], DateUtil.generateId('book'));
+    const rawId: string = BackupCodec.readString(obj['id'], '').trim();
+    book.id = rawId.length > 0 ? rawId : DateUtil.generateId('book');
     book.title = title;
     book.category = BackupCodec.readString(obj['category'], '婚礼');
     const eventDate: string = BackupCodec.readString(obj['eventDate'], DateUtil.todayStr());
@@ -319,7 +325,8 @@ export class BackupCodec {
       return null;
     }
     const contact: Contact = new Contact();
-    contact.id = BackupCodec.readString(obj['id'], DateUtil.generateId('ct'));
+    const rawId: string = BackupCodec.readString(obj['id'], '').trim();
+    contact.id = rawId.length > 0 ? rawId : DateUtil.generateId('ct');
     contact.name = name;
     contact.relationGroup = BackupCodec.readString(obj['relationGroup'], '朋友');
     contact.phone = BackupCodec.readString(obj['phone'], '');
@@ -341,7 +348,8 @@ export class BackupCodec {
       return null;
     }
     const record: GiftRecord = new GiftRecord();
-    record.id = BackupCodec.readString(obj['id'], DateUtil.generateId('rec'));
+    const rawId: string = BackupCodec.readString(obj['id'], '').trim();
+    record.id = rawId.length > 0 ? rawId : DateUtil.generateId('rec');
     const dirRaw: string = BackupCodec.readString(obj['direction'], 'GIVE');
     record.direction = dirRaw === 'RECEIVE' ? GiftDirection.RECEIVE : GiftDirection.GIVE;
     record.bookId = BackupCodec.readString(obj['bookId'], '');
@@ -373,7 +381,8 @@ export class BackupCodec {
       return null;
     }
     const item: ReminderEvent = new ReminderEvent();
-    item.id = BackupCodec.readString(obj['id'], DateUtil.generateId('rem'));
+    const rawId: string = BackupCodec.readString(obj['id'], '').trim();
+    item.id = rawId.length > 0 ? rawId : DateUtil.generateId('rem');
     item.title = title;
     item.contactName = BackupCodec.readString(obj['contactName'], '');
     item.relationGroup = BackupCodec.readString(obj['relationGroup'], '朋友');

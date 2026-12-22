@@ -4,6 +4,7 @@ import { AppConstants } from '../constants/AppConstants';
 import { GiftBook } from '../model/GiftBook';
 import { Logger } from '../utils/Logger';
 import { RdbHelper } from './RdbHelper';
+import { RdbReadUtil } from './RdbReadUtil';
 
 export class GiftBookDao {
   async queryAll(): Promise<GiftBook[]> {
@@ -118,23 +119,17 @@ export class GiftBookDao {
   }
 
   private readRow(rs: relationalStore.ResultSet): GiftBook {
-    try {
-      const book: GiftBook = new GiftBook();
-      book.id = rs.getString(rs.getColumnIndex('id'));
-      book.title = rs.getString(rs.getColumnIndex('title'));
-      book.category = rs.getString(rs.getColumnIndex('category'));
-      book.eventDate = rs.getString(rs.getColumnIndex('event_date'));
-      book.lunarDate = rs.getString(rs.getColumnIndex('lunar_date'));
-      book.coverColor = rs.getString(rs.getColumnIndex('cover_color'));
-      book.note = rs.getString(rs.getColumnIndex('note'));
-      book.isArchived = rs.getLong(rs.getColumnIndex('is_archived')) !== 0;
-      book.createdAt = rs.getLong(rs.getColumnIndex('created_at'));
-      book.updatedAt = rs.getLong(rs.getColumnIndex('updated_at'));
-      return book;
-    } catch (e) {
-      const err: BusinessError = e as BusinessError;
-      Logger.error('GiftBookDao', `readRow failed: code=${err.code}, msg=${err.message}`);
-      throw new Error(`读取礼簿数据失败: ${err.message}`);
-    }
+    const book: GiftBook = new GiftBook();
+    book.id = RdbReadUtil.getString(rs, 'id', '');
+    book.title = RdbReadUtil.getString(rs, 'title', '');
+    book.category = RdbReadUtil.getString(rs, 'category', '婚礼');
+    book.eventDate = RdbReadUtil.getString(rs, 'event_date', '');
+    book.lunarDate = RdbReadUtil.getString(rs, 'lunar_date', '');
+    book.coverColor = RdbReadUtil.getString(rs, 'cover_color', '#B82925');
+    book.note = RdbReadUtil.getString(rs, 'note', '');
+    book.isArchived = RdbReadUtil.getLong(rs, 'is_archived', 0) !== 0;
+    book.createdAt = RdbReadUtil.getLong(rs, 'created_at', 0);
+    book.updatedAt = RdbReadUtil.getLong(rs, 'updated_at', 0);
+    return book;
   }
 }

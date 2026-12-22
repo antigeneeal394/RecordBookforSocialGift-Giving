@@ -1,6 +1,7 @@
 import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import { AppConstants } from '../constants/AppConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { RdbHelper } from '../database/RdbHelper';
 import { AppInfoParams } from '../model/RouteParams';
 import { LatestBackupInfo, PrivacySettings } from '../model/SettingsModel';
 import { APP_STORAGE_THEME_ID, AppStateService } from '../service/AppStateService';
@@ -21,6 +22,8 @@ struct AppInfoPage {
   @State contactCount: number = 0;
   @State recordCount: number = 0;
   @State reminderCount: number = 0;
+  @State dbSchemaVersion: number = AppConstants.DB_VERSION;
+  @State localSafetySnapshotText: string = '已就绪';
   @State lockStatusText: string = '未开启';
   @State biometricSupportText: string = '未检测到生物特征';
   @State latestBackupText: string = '尚未备份';
@@ -51,6 +54,9 @@ struct AppInfoPage {
     this.contactCount = app.getContacts().length;
     this.recordCount = app.getRecords().length;
     this.reminderCount = app.getReminders().length;
+    const schemaVer: number = RdbHelper.getInstance().getSchemaVersion();
+    this.dbSchemaVersion = schemaVer > 0 ? schemaVer : AppConstants.DB_VERSION;
+    this.localSafetySnapshotText = app.hasLocalSafetySnapshot() ? '已生成自动升级保护快照' : '将在有数据时自动生成';
 
     const privacy: PrivacyService = PrivacyService.getInstance();
     const settings: PrivacySettings = privacy.getSettings();
@@ -82,8 +88,10 @@ struct AppInfoPage {
   private buildDesensitizedDiagnosticText(): string {
     const lines: string[] = [
       `应用名称：礼记·人情簿`,
-      `应用版本：v${AppConstants.APP_VERSION_NAME}`,
+      `应用版本：v${AppConstants.APP_VERSION_NAME} (${AppConstants.APP_VERSION_CODE})`,
       `系统架构：HarmonyOS 5.0.0 (API 12) · Stage 模型 · ArkTS + RelationalStore`,
+      `数据库架构：v${this.dbSchemaVersion}（版本迁移、事务回滚与降级保护已启用）`,
+      `升级快照保护：${this.localSafetySnapshotText}`,
       `当前主题：${this.palette().name}`,
       `隐私锁状态：${this.lockStatusText}`,
       `生物识别状态：${this.biometricSupportText}`,
@@ -359,6 +367,10 @@ struct AppInfoPage {
             .border({ width: 1, color: ThemeColors.PAPER_BORDER })
             .alignItems(HorizontalAlign.Start)
           } else {
+            this.InfoParagraphCard(
+              '版本更新会丢失账本数据吗？',
+              '不会。直接覆盖升级（请勿先卸载旧版）时，系统会完整保留本地 RelationalStore 数据库与偏好设置；应用内置了版本化增量表结构迁移、升级前自动快照、事务回滚与降级保护机制。建议同时开启华为云备份或定期导出 JSON，做到本地与云端双保险。'
+            )
             this.InfoParagraphCard(
               '如何免服务器跨设备同步或换机？',
               '推荐开启系统「设置 → 华为账号 → 云空间 → 云备份」，或在换机时直接使用「华为手机克隆」，本应用已接入鸿蒙原生备份框架，换机后自动恢复全部账本并清理旧机失效卡片。平时也可在「我的」页一键导出 JSON 离线备份留存。'

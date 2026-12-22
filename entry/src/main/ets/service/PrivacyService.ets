@@ -74,6 +74,9 @@ export class PrivacyService {
       settings.pinHash = await this.prefs.get(AppConstants.PREF_KEY_PIN_HASH, '') as string;
       settings.pinSalt = await this.prefs.get(AppConstants.PREF_KEY_PIN_SALT, '') as string;
       settings.sampleSeeded = await this.prefs.get(AppConstants.PREF_KEY_SAMPLE_SEEDED, false) as boolean;
+      settings.dataClearedByUser = await this.prefs.get(AppConstants.PREF_KEY_DATA_CLEARED_BY_USER, false) as boolean;
+      settings.lastAppVersionCode = await this.prefs.get(AppConstants.PREF_KEY_LAST_APP_VERSION_CODE, 0) as number;
+      settings.lastAppVersionName = await this.prefs.get(AppConstants.PREF_KEY_LAST_APP_VERSION_NAME, '') as string;
       settings.lastSystemBackupAt = await this.prefs.get(AppConstants.PREF_KEY_LAST_SYSTEM_BACKUP_AT, 0) as number;
       settings.lastSystemRestoreAt = await this.prefs.get(AppConstants.PREF_KEY_LAST_SYSTEM_RESTORE_AT, 0) as number;
       settings.lastManualBackupAt = await this.prefs.get(AppConstants.PREF_KEY_LAST_MANUAL_BACKUP_AT, 0) as number;
@@ -143,6 +146,34 @@ export class PrivacyService {
       } catch (e) {
         const err: BusinessError = e as BusinessError;
         Logger.warn('PrivacyService', `setSampleSeeded flush failed: code=${err.code}`);
+      }
+    }
+  }
+
+  async setDataClearedByUser(cleared: boolean): Promise<void> {
+    this.cachedSettings.dataClearedByUser = cleared;
+    if (this.prefs !== null) {
+      try {
+        await this.prefs.put(AppConstants.PREF_KEY_DATA_CLEARED_BY_USER, cleared);
+        await this.prefs.flush();
+      } catch (e) {
+        const err: BusinessError = e as BusinessError;
+        Logger.warn('PrivacyService', `setDataClearedByUser flush failed: code=${err.code}`);
+      }
+    }
+  }
+
+  async recordAppVersion(versionCode: number, versionName: string): Promise<void> {
+    this.cachedSettings.lastAppVersionCode = versionCode;
+    this.cachedSettings.lastAppVersionName = versionName;
+    if (this.prefs !== null) {
+      try {
+        await this.prefs.put(AppConstants.PREF_KEY_LAST_APP_VERSION_CODE, versionCode);
+        await this.prefs.put(AppConstants.PREF_KEY_LAST_APP_VERSION_NAME, versionName);
+        await this.prefs.flush();
+      } catch (e) {
+        const err: BusinessError = e as BusinessError;
+        Logger.warn('PrivacyService', `recordAppVersion flush failed: code=${err.code}`);
       }
     }
   }

@@ -777,6 +777,54 @@ check('表单排版、卡片日期选择、四栏导航（礼簿/日程/统计/�
   assert.equal(wordingHits.length, 0, `以下文件仍存在单一「喜事」文案（应兼顾红白事）:\n${wordingHits.join('\n')}`);
 });
 
+check('版本更新零丢数配置、数据库迁移与原子快照保护门禁', () => {
+  const appCfg = parsedConfigs.get('AppScope/app.json5').app;
+  assert.equal(appCfg.bundleName, 'com.antigeneeal.giftbook', 'bundleName 不可变更，否则覆盖更新将无法继承原应用沙箱数据');
+  assert.ok(typeof appCfg.versionCode === 'number' && appCfg.versionCode >= 1000000, 'versionCode 必须单调递增且 >= 1000000');
+
+  const backupCfg = parsedConfigs.get('entry/src/main/resources/base/profile/backup_config.json');
+  assert.equal(backupCfg.allowToBackupRestore, true, 'backup_config.json 必须保持 allowToBackupRestore=true');
+
+  const constSrc = fs.readFileSync(path.join(ETS_ROOT, 'constants/AppConstants.ets'), 'utf8');
+  assert.ok(constSrc.includes("DB_NAME: string = 'liji_giftbook.db'"), 'DB_NAME 不可变更');
+  assert.ok(constSrc.includes("PREFS_NAME: string = 'liji_giftbook_prefs'"), 'PREFS_NAME 不可变更');
+  assert.ok(
+    constSrc.includes(`APP_VERSION_CODE: number = ${appCfg.versionCode}`),
+    'AppConstants.APP_VERSION_CODE 必须与 AppScope/app.json5 versionCode 保持一致'
+  );
+  assert.ok(
+    constSrc.includes(`APP_VERSION_NAME: string = '${appCfg.versionName}'`),
+    'AppConstants.APP_VERSION_NAME 必须与 AppScope/app.json5 versionName 保持一致'
+  );
+
+  const rdbSrc = fs.readFileSync(path.join(ETS_ROOT, 'database/RdbHelper.ets'), 'utf8');
+  const rdbCodeOnly = rdbSrc
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/.*$/gm, '');
+  assert.ok(!/DROP\s+TABLE/i.test(rdbCodeOnly), 'RdbHelper 严禁出现 DROP TABLE 破坏性建表语句');
+  assert.ok(!/allowRebuild\s*:\s*true/.test(rdbCodeOnly), 'RdbHelper 严禁开启 allowRebuild: true 导致异常重建清库');
+  assert.ok(
+    rdbSrc.includes('ensureSchemaUpToDate') &&
+    rdbSrc.includes('runInTransaction') &&
+    rdbSrc.includes('addColumnIfMissing') &&
+    rdbSrc.includes('PRE_UPGRADE_RDB_BACKUP_NAME') &&
+    rdbSrc.includes('rdb.beginTransaction()') &&
+    rdbSrc.includes('rdb.commit()') &&
+    rdbSrc.includes('rdb.rollBack()'),
+    'RdbHelper 必须具备版本化增量迁移、升级前自动备份、事务回滚与跨版本恢复校验'
+  );
+
+  const safeFileSrc = fs.readFileSync(path.join(ETS_ROOT, 'utils/SafeFileUtil.ets'), 'utf8');
+  assert.ok(
+    safeFileSrc.includes('renameSync') && safeFileSrc.includes('.tmp'),
+    'SafeFileUtil 必须采用临时文件 + 原子重命名机制避免快照被截断损坏'
+  );
+  assert.ok(
+    !safeFileSrc.includes('@kit.ArkUI') && !safeFileSrc.includes('@kit.FormKit'),
+    'SafeFileUtil 必须保持隔离进程兼容，禁止引入 ArkUI/FormKit'
+  );
+});
+
 console.log('\n=== 3. 核心业务 .ets 模块真实代码单元测试 ===');
 
 const pureModules = [
@@ -967,6 +1015,28 @@ run('JSON 全量备份与带 UTF-8 BOM 的 RFC 4180 CSV 编解码往返一致', 
 
   assert.throws(() => BackupCodec.decodeBackupJson('   '), /为空/);
   assert.throws(() => BackupCodec.decodeBackupJson('[]'), /有效的 JSON 对象/);
+  assert.throws(() => BackupCodec.decodeBackupJson('{corrupt json'), /格式无效/);
+
+  // 跨版本前后向兼容：旧版缺省可选字段/空 id 与未来新版多出未知字段均可安全解析不丢数
+  const crossVersionJson = JSON.stringify({
+    schemaVersion: 99,
+    futureField: 'ignored-safely',
+    books: [{ id: '', title: '旧版兼容礼簿', eventDate: '2025-10-01' }],
+    contacts: [{ id: '   ', name: '李明轩' }],
+    records: [{ id: '', contactName: '李明轩', amount: 666, direction: 'GIVE', extraTag: 'v99' }],
+    reminders: [{ id: '', title: '乔迁聚餐', eventDate: '2026-11-11' }]
+  });
+  const crossDecoded = BackupCodec.decodeBackupJson(crossVersionJson);
+  assert.equal(crossDecoded.schemaVersion, 99);
+  assert.equal(crossDecoded.books.length, 1);
+  assert.ok(crossDecoded.books[0].id.length > 0, '空 id 应自动补齐合法主键');
+  assert.equal(crossDecoded.contacts.length, 1);
+  assert.ok(crossDecoded.contacts[0].id.length > 0);
+  assert.equal(crossDecoded.records.length, 1);
+  assert.equal(crossDecoded.records[0].amount, 666);
+  assert.ok(crossDecoded.records[0].id.length > 0);
+  assert.equal(crossDecoded.reminders.length, 1);
+  assert.ok(crossDecoded.reminders[0].id.length > 0);
 });
 
 run('AnalyticsEngine 统计汇总、礼簿聚合、分类占比、月度趋势与桌面卡片快照准确', () => {

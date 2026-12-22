@@ -4,6 +4,7 @@ import { AppConstants, GiftDirection, RepayStatus } from '../constants/AppConsta
 import { GiftRecord } from '../model/GiftRecord';
 import { Logger } from '../utils/Logger';
 import { RdbHelper } from './RdbHelper';
+import { RdbReadUtil } from './RdbReadUtil';
 
 export class GiftRecordDao {
   async queryAll(): Promise<GiftRecord[]> {
@@ -216,35 +217,29 @@ export class GiftRecordDao {
   }
 
   private readRow(rs: relationalStore.ResultSet): GiftRecord {
-    try {
-      const record: GiftRecord = new GiftRecord();
-      record.id = rs.getString(rs.getColumnIndex('id'));
-      const dirRaw: string = rs.getString(rs.getColumnIndex('direction'));
-      record.direction = dirRaw === GiftDirection.RECEIVE ? GiftDirection.RECEIVE : GiftDirection.GIVE;
-      record.bookId = rs.getString(rs.getColumnIndex('book_id'));
-      record.contactId = rs.getString(rs.getColumnIndex('contact_id'));
-      record.contactName = rs.getString(rs.getColumnIndex('contact_name'));
-      record.relationGroup = rs.getString(rs.getColumnIndex('relation_group'));
-      record.category = rs.getString(rs.getColumnIndex('category'));
-      record.amount = rs.getDouble(rs.getColumnIndex('amount'));
-      record.eventDate = rs.getString(rs.getColumnIndex('event_date'));
-      record.lunarDate = rs.getString(rs.getColumnIndex('lunar_date'));
-      const repayRaw: string = rs.getString(rs.getColumnIndex('repay_status'));
-      if (repayRaw === RepayStatus.PENDING) {
-        record.repayStatus = RepayStatus.PENDING;
-      } else if (repayRaw === RepayStatus.REPAID) {
-        record.repayStatus = RepayStatus.REPAID;
-      } else {
-        record.repayStatus = RepayStatus.NONE;
-      }
-      record.note = rs.getString(rs.getColumnIndex('note'));
-      record.createdAt = rs.getLong(rs.getColumnIndex('created_at'));
-      record.updatedAt = rs.getLong(rs.getColumnIndex('updated_at'));
-      return record;
-    } catch (e) {
-      const err: BusinessError = e as BusinessError;
-      Logger.error('GiftRecordDao', `readRow failed: code=${err.code}, msg=${err.message}`);
-      throw new Error(`读取礼金记录失败: ${err.message}`);
+    const record: GiftRecord = new GiftRecord();
+    record.id = RdbReadUtil.getString(rs, 'id', '');
+    const dirRaw: string = RdbReadUtil.getString(rs, 'direction', GiftDirection.GIVE);
+    record.direction = dirRaw === GiftDirection.RECEIVE ? GiftDirection.RECEIVE : GiftDirection.GIVE;
+    record.bookId = RdbReadUtil.getString(rs, 'book_id', '');
+    record.contactId = RdbReadUtil.getString(rs, 'contact_id', '');
+    record.contactName = RdbReadUtil.getString(rs, 'contact_name', '');
+    record.relationGroup = RdbReadUtil.getString(rs, 'relation_group', '朋友');
+    record.category = RdbReadUtil.getString(rs, 'category', '其他');
+    record.amount = RdbReadUtil.getDouble(rs, 'amount', 0);
+    record.eventDate = RdbReadUtil.getString(rs, 'event_date', '');
+    record.lunarDate = RdbReadUtil.getString(rs, 'lunar_date', '');
+    const repayRaw: string = RdbReadUtil.getString(rs, 'repay_status', RepayStatus.NONE);
+    if (repayRaw === RepayStatus.PENDING) {
+      record.repayStatus = RepayStatus.PENDING;
+    } else if (repayRaw === RepayStatus.REPAID) {
+      record.repayStatus = RepayStatus.REPAID;
+    } else {
+      record.repayStatus = RepayStatus.NONE;
     }
+    record.note = RdbReadUtil.getString(rs, 'note', '');
+    record.createdAt = RdbReadUtil.getLong(rs, 'created_at', 0);
+    record.updatedAt = RdbReadUtil.getLong(rs, 'updated_at', 0);
+    return record;
   }
 }

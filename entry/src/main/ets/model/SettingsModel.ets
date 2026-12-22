@@ -10,6 +10,9 @@ export class PrivacySettings {
   pinHash: string = '';
   pinSalt: string = '';
   sampleSeeded: boolean = false;
+  dataClearedByUser: boolean = false;
+  lastAppVersionCode: number = 0;
+  lastAppVersionName: string = '';
   lastSystemBackupAt: number = 0;
   lastSystemRestoreAt: number = 0;
   lastManualBackupAt: number = 0;

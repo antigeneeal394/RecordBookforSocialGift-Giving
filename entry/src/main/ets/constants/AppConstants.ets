@@ -55,11 +55,18 @@ export class BookCoverOption {
 }
 
 export class AppConstants {
+  // 以下数据库名与偏好文件名在后续所有版本中严禁更改，确保覆盖升级后原样读取用户历史数据
   static readonly DB_NAME: string = 'liji_giftbook.db';
   static readonly DB_VERSION: number = 1;
+  static readonly BACKUP_SCHEMA_VERSION: number = 1;
   static readonly PREFS_NAME: string = 'liji_giftbook_prefs';
   static readonly SYSTEM_RDB_BACKUP_NAME: string = 'liji_system_backup.db';
   static readonly SYSTEM_SNAPSHOT_FILE: string = 'liji_system_backup_snapshot.json';
+  static readonly PRE_UPGRADE_RDB_BACKUP_NAME: string = 'liji_pre_upgrade_backup.db';
+  static readonly AUTO_UPGRADE_SNAPSHOT_FILE: string = 'liji_auto_upgrade_snapshot.json';
+
+  static readonly APP_VERSION_CODE: number = 1000000;
+  static readonly APP_VERSION_NAME: string = '1.0.0';
 
   static readonly PREF_KEY_AMOUNT_MASKED: string = 'privacy_amount_masked';
   static readonly PREF_KEY_APP_LOCK_ENABLED: string = 'privacy_app_lock_enabled';
@@ -67,11 +74,13 @@ export class AppConstants {
   static readonly PREF_KEY_PIN_HASH: string = 'privacy_pin_hash';
   static readonly PREF_KEY_PIN_SALT: string = 'privacy_pin_salt';
   static readonly PREF_KEY_SAMPLE_SEEDED: string = 'app_sample_seeded';
+  static readonly PREF_KEY_DATA_CLEARED_BY_USER: string = 'app_data_cleared_by_user';
+  static readonly PREF_KEY_LAST_APP_VERSION_CODE: string = 'app_last_version_code';
+  static readonly PREF_KEY_LAST_APP_VERSION_NAME: string = 'app_last_version_name';
   static readonly PREF_KEY_FORM_IDS: string = 'widget_form_ids';
   static readonly PREF_KEY_FORM_DIMS: string = 'widget_form_dims';
   static readonly PREF_KEY_LAST_SYSTEM_BACKUP_AT: string = 'system_last_backup_at';
   static readonly PREF_KEY_LAST_SYSTEM_RESTORE_AT: string = 'system_last_restore_at';
-  static readonly APP_VERSION_NAME: string = '1.0.0';
   static readonly PREF_KEY_LAST_MANUAL_BACKUP_AT: string = 'manual_last_backup_at';
   static readonly PREF_KEY_LAST_MANUAL_BACKUP_TYPE: string = 'manual_last_backup_type';
   static readonly PREF_KEY_THEME_ID: string = 'app_theme_id';

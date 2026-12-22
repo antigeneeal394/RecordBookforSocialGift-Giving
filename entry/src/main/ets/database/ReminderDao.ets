@@ -4,6 +4,7 @@ import { AppConstants, ReminderStatus } from '../constants/AppConstants';
 import { ReminderEvent } from '../model/ReminderEvent';
 import { Logger } from '../utils/Logger';
 import { RdbHelper } from './RdbHelper';
+import { RdbReadUtil } from './RdbReadUtil';
 
 export class ReminderDao {
   async queryAll(): Promise<ReminderEvent[]> {
@@ -156,34 +157,28 @@ export class ReminderDao {
   }
 
   private readRow(rs: relationalStore.ResultSet): ReminderEvent {
-    try {
-      const event: ReminderEvent = new ReminderEvent();
-      event.id = rs.getString(rs.getColumnIndex('id'));
-      event.title = rs.getString(rs.getColumnIndex('title'));
-      event.contactName = rs.getString(rs.getColumnIndex('contact_name'));
-      event.relationGroup = rs.getString(rs.getColumnIndex('relation_group'));
-      event.category = rs.getString(rs.getColumnIndex('category'));
-      event.eventDate = rs.getString(rs.getColumnIndex('event_date'));
-      event.lunarDate = rs.getString(rs.getColumnIndex('lunar_date'));
-      event.plannedAmount = rs.getDouble(rs.getColumnIndex('planned_amount'));
-      event.advanceDays = rs.getLong(rs.getColumnIndex('advance_days'));
-      event.systemReminderId = rs.getLong(rs.getColumnIndex('system_reminder_id'));
-      const statusRaw: string = rs.getString(rs.getColumnIndex('status'));
-      if (statusRaw === ReminderStatus.DONE) {
-        event.status = ReminderStatus.DONE;
-      } else if (statusRaw === ReminderStatus.CANCELLED) {
-        event.status = ReminderStatus.CANCELLED;
-      } else {
-        event.status = ReminderStatus.UPCOMING;
-      }
-      event.note = rs.getString(rs.getColumnIndex('note'));
-      event.createdAt = rs.getLong(rs.getColumnIndex('created_at'));
-      event.updatedAt = rs.getLong(rs.getColumnIndex('updated_at'));
-      return event;
-    } catch (e) {
-      const err: BusinessError = e as BusinessError;
-      Logger.error('ReminderDao', `readRow failed: code=${err.code}, msg=${err.message}`);
-      throw new Error(`读取日程提醒失败: ${err.message}`);
+    const event: ReminderEvent = new ReminderEvent();
+    event.id = RdbReadUtil.getString(rs, 'id', '');
+    event.title = RdbReadUtil.getString(rs, 'title', '');
+    event.contactName = RdbReadUtil.getString(rs, 'contact_name', '');
+    event.relationGroup = RdbReadUtil.getString(rs, 'relation_group', '朋友');
+    event.category = RdbReadUtil.getString(rs, 'category', '婚礼');
+    event.eventDate = RdbReadUtil.getString(rs, 'event_date', '');
+    event.lunarDate = RdbReadUtil.getString(rs, 'lunar_date', '');
+    event.plannedAmount = RdbReadUtil.getDouble(rs, 'planned_amount', 0);
+    event.advanceDays = RdbReadUtil.getLong(rs, 'advance_days', 3);
+    event.systemReminderId = RdbReadUtil.getLong(rs, 'system_reminder_id', -1);
+    const statusRaw: string = RdbReadUtil.getString(rs, 'status', ReminderStatus.UPCOMING);
+    if (statusRaw === ReminderStatus.DONE) {
+      event.status = ReminderStatus.DONE;
+    } else if (statusRaw === ReminderStatus.CANCELLED) {
+      event.status = ReminderStatus.CANCELLED;
+    } else {
+      event.status = ReminderStatus.UPCOMING;
     }
+    event.note = RdbReadUtil.getString(rs, 'note', '');
+    event.createdAt = RdbReadUtil.getLong(rs, 'created_at', 0);
+    event.updatedAt = RdbReadUtil.getLong(rs, 'updated_at', 0);
+    return event;
   }
 }
