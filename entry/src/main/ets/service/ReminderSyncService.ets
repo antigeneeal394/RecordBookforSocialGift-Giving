@@ -108,7 +108,7 @@ export class ReminderSyncService {
 
     try {
       const publishedId: number = await reminderAgentManager.publishReminder(calendarReq);
-      Logger.info('ReminderSyncService', `Scheduled system reminder id=${publishedId} for ${event.title}`);
+      Logger.info('ReminderSyncService', `Scheduled system reminder id=${publishedId}, advanceDays=${event.advanceDays}`);
       return publishedId;
     } catch (e) {
       const err: BusinessError = e as BusinessError;

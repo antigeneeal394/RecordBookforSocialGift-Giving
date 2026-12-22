@@ -67,10 +67,6 @@ export class AppStateService {
     let totalEntities: number = this.countLoadedEntities();
 
     if (totalEntities > 0) {
-      // 只要任意业务表已有真实数据，立即固化 sampleSeeded 标记，杜绝未来升级或清空后误注入示例数据
-      if (!settings.sampleSeeded) {
-        await privacy.setSampleSeeded(true);
-      }
       if (settings.dataClearedByUser) {
         await privacy.setDataClearedByUser(false);
       }
@@ -78,19 +74,13 @@ export class AppStateService {
       // 仅在检测到真实版本更新且并非用户主动清空时，若主库意外为空才从升级安全快照自愈，避免误复活手动删除的数据
       const isAppVersionChanged: boolean =
         settings.lastAppVersionCode > 0 && settings.lastAppVersionCode !== AppConstants.APP_VERSION_CODE;
-      if (isAppVersionChanged && settings.sampleSeeded && !settings.dataClearedByUser) {
+      if (isAppVersionChanged && !settings.dataClearedByUser) {
         const healed: boolean = await this.trySelfHealFromLocalSafetyBackup();
         if (healed) {
           await this.reloadAllFromDb();
           totalEntities = this.countLoadedEntities();
           Logger.warn('AppStateService', `Self-healed ${totalEntities} entities after version upgrade`);
         }
-      }
-      // 仅限全新首次安装（从未写入且非主动清空）才注入体验示例数据
-      if (!settings.sampleSeeded && !settings.dataClearedByUser && totalEntities === 0) {
-        await this.seedSampleData();
-        await privacy.setSampleSeeded(true);
-        totalEntities = this.countLoadedEntities();
       }
     }
 
@@ -525,7 +515,7 @@ export class AppStateService {
     return summary;
   }
 
-  async clearAllDataWithoutSeed(): Promise<void> {
+  async clearAllData(): Promise<void> {
     const reminderIds: number[] = [];
     for (let i: number = 0; i < this.reminders.length; i++) {
       if (this.reminders[i].systemReminderId >= 0) {
@@ -542,155 +532,12 @@ export class AppStateService {
       await ReminderSyncService.cancelSystemReminder(reminderIds[i]);
     }
     const privacy: PrivacyService = PrivacyService.getInstance();
-    await privacy.setSampleSeeded(true);
     await privacy.setDataClearedByUser(true);
     SafeFileUtil.deleteIfExists(this.getAutoSnapshotPath());
     await RdbHelper.getInstance().backupDatabase(AppConstants.PRE_UPGRADE_RDB_BACKUP_NAME);
     await this.reloadAllFromDb();
     this.bumpVersion();
     await this.syncWidgetsSilently();
-  }
-
-  /**
-   * 首次安装体验数据（含收礼礼簿、亲友往来、待还人情及近期人情提醒，可在设置页一键清空）
-   */
-  async seedSampleData(): Promise<void> {
-    const now: number = Date.now();
-    const today: string = DateUtil.todayStr();
-    const curYear: number = DateUtil.extractYear(today);
-
-    const weddingBook: GiftBook = new GiftBook();
-    weddingBook.id = 'book_demo_wedding';
-    weddingBook.title = '新婚答谢喜宴礼簿';
-    weddingBook.category = '婚礼';
-    weddingBook.eventDate = `${curYear}-05-18`;
-    weddingBook.lunarDate = DateUtil.toLunarText(weddingBook.eventDate);
-    weddingBook.coverColor = '#B82925';
-    weddingBook.note = '云锦轩大酒店 · 三楼牡丹厅';
-    weddingBook.createdAt = now - 8000000;
-    weddingBook.updatedAt = now - 8000000;
-
-    const fullMoonBook: GiftBook = new GiftBook();
-    fullMoonBook.id = 'book_demo_fullmoon';
-    fullMoonBook.title = '乔迁新居暖居宴';
-    fullMoonBook.category = '乔迁';
-    fullMoonBook.eventDate = `${curYear}-10-03`;
-    fullMoonBook.lunarDate = DateUtil.toLunarText(fullMoonBook.eventDate);
-    fullMoonBook.coverColor = '#276B59';
-    fullMoonBook.note = '亲友暖房聚餐留念';
-    fullMoonBook.createdAt = now - 4000000;
-    fullMoonBook.updatedAt = now - 4000000;
-
-    await RdbHelper.getInstance().runInTransaction(async (): Promise<void> => {
-      await this.bookDao.upsert(weddingBook);
-      await this.bookDao.upsert(fullMoonBook);
-
-      const c1: Contact = await this.createSeedContact('ct_demo_1', '林致远', '同事', '13800138001', '研发部搭档');
-      const c2: Contact = await this.createSeedContact('ct_demo_2', '苏晚晴', '同学', '13900139002', '大学室友');
-      const c3: Contact = await this.createSeedContact('ct_demo_3', '陈明德', '亲戚', '13700137003', '大舅一家');
-      const c4: Contact = await this.createSeedContact('ct_demo_4', '周景行', '朋友', '13600136004', '羽毛球球友');
-      const c5: Contact = await this.createSeedContact('ct_demo_5', '顾清欢', '朋友', '13500135005', '多年挚友');
-      const c6: Contact = await this.createSeedContact('ct_demo_6', '沈砚白', '同事', '', '产品经理');
-
-      await this.createSeedRecord('rec_demo_1', GiftDirection.RECEIVE, weddingBook.id, c1, '婚礼', 1000, `${curYear}-05-18`, RepayStatus.PENDING, '致远亲自到场帮忙迎宾');
-      await this.createSeedRecord('rec_demo_2', GiftDirection.RECEIVE, weddingBook.id, c2, '婚礼', 1200, `${curYear}-05-18`, RepayStatus.REPAID, '大学室友礼金');
-      await this.createSeedRecord('rec_demo_3', GiftDirection.RECEIVE, weddingBook.id, c3, '婚礼', 2000, `${curYear}-05-18`, RepayStatus.NONE, '大舅贺礼');
-      await this.createSeedRecord('rec_demo_4', GiftDirection.RECEIVE, weddingBook.id, c4, '婚礼', 800, `${curYear}-05-18`, RepayStatus.PENDING, '景行夫妇同来');
-      await this.createSeedRecord('rec_demo_5', GiftDirection.GIVE, '', c2, '满月', 1200, `${curYear}-08-12`, RepayStatus.NONE, '苏晚晴宝宝满月酒回礼');
-      await this.createSeedRecord('rec_demo_6', GiftDirection.GIVE, '', c5, '乔迁', 600, `${curYear}-03-22`, RepayStatus.NONE, '清欢新房暖房礼');
-      await this.createSeedRecord('rec_demo_7', GiftDirection.RECEIVE, fullMoonBook.id, c5, '乔迁', 800, `${curYear}-10-03`, RepayStatus.PENDING, '清欢带了两盆发财树和红包');
-      await this.createSeedRecord('rec_demo_8', GiftDirection.RECEIVE, fullMoonBook.id, c6, '乔迁', 600, `${curYear}-10-03`, RepayStatus.NONE, '部门同事合贺');
-      await this.createSeedRecord('rec_demo_9', GiftDirection.GIVE, '', c3, '贺寿', 1000, `${curYear}-02-14`, RepayStatus.NONE, '大舅六十寿宴');
-      await this.createSeedRecord('rec_demo_10', GiftDirection.GIVE, '', c6, '升学', 500, `${curYear}-07-26`, RepayStatus.NONE, '沈砚白女儿考上重点大学');
-
-      const rem1: ReminderEvent = new ReminderEvent();
-      rem1.id = 'rem_demo_1';
-      rem1.title = '林致远婚礼答谢宴';
-      rem1.contactName = '林致远';
-      rem1.relationGroup = '同事';
-      rem1.category = '婚礼';
-      rem1.eventDate = DateUtil.addDays(today, 9);
-      rem1.lunarDate = DateUtil.toLunarText(rem1.eventDate);
-      rem1.plannedAmount = 1000;
-      rem1.advanceDays = 3;
-      rem1.status = ReminderStatus.UPCOMING;
-      rem1.note = '记得回礼，之前婚礼致远随了 1000 元';
-      rem1.createdAt = now;
-      rem1.updatedAt = now;
-
-      const rem2: ReminderEvent = new ReminderEvent();
-      rem2.id = 'rem_demo_2';
-      rem2.title = '周景行宝宝周岁宴';
-      rem2.contactName = '周景行';
-      rem2.relationGroup = '朋友';
-      rem2.category = '周岁';
-      rem2.eventDate = DateUtil.addDays(today, 24);
-      rem2.lunarDate = DateUtil.toLunarText(rem2.eventDate);
-      rem2.plannedAmount = 800;
-      rem2.advanceDays = 5;
-      rem2.status = ReminderStatus.UPCOMING;
-      rem2.note = '可顺便准备一份长命锁或绘本礼盒';
-      rem2.createdAt = now;
-      rem2.updatedAt = now;
-
-      await this.reminderDao.upsert(rem1);
-      await this.reminderDao.upsert(rem2);
-    });
-
-    await this.markUserHasData();
-    await this.reloadAllFromDb();
-    this.bumpVersion();
-    await this.syncWidgetsSilently();
-  }
-
-  private async createSeedContact(
-    id: string,
-    name: string,
-    relationGroup: string,
-    phone: string,
-    note: string
-  ): Promise<Contact> {
-    const now: number = Date.now();
-    const contact: Contact = new Contact();
-    contact.id = id;
-    contact.name = name;
-    contact.relationGroup = relationGroup;
-    contact.phone = phone;
-    contact.note = note;
-    contact.createdAt = now;
-    contact.updatedAt = now;
-    await this.contactDao.upsert(contact);
-    return contact;
-  }
-
-  private async createSeedRecord(
-    id: string,
-    direction: GiftDirection,
-    bookId: string,
-    contact: Contact,
-    category: string,
-    amount: number,
-    eventDate: string,
-    repayStatus: RepayStatus,
-    note: string
-  ): Promise<void> {
-    const now: number = Date.now();
-    const rec: GiftRecord = new GiftRecord();
-    rec.id = id;
-    rec.direction = direction;
-    rec.bookId = bookId;
-    rec.contactId = contact.id;
-    rec.contactName = contact.name;
-    rec.relationGroup = contact.relationGroup;
-    rec.category = category;
-    rec.amount = amount;
-    rec.eventDate = eventDate;
-    rec.lunarDate = DateUtil.toLunarText(eventDate);
-    rec.repayStatus = repayStatus;
-    rec.note = note;
-    rec.createdAt = now;
-    rec.updatedAt = now;
-    await this.recordDao.upsert(rec);
   }
 
   private resolveFilesDir(context: common.Context): string {
@@ -715,11 +562,7 @@ export class AppStateService {
 
   private async markUserHasData(): Promise<void> {
     const privacy: PrivacyService = PrivacyService.getInstance();
-    const settings: PrivacySettings = privacy.getSettings();
-    if (!settings.sampleSeeded) {
-      await privacy.setSampleSeeded(true);
-    }
-    if (settings.dataClearedByUser) {
+    if (privacy.getSettings().dataClearedByUser) {
       await privacy.setDataClearedByUser(false);
     }
   }

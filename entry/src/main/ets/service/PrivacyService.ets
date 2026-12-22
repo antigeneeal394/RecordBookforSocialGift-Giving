@@ -72,7 +72,6 @@ export class PrivacyService {
       settings.biometricEnabled = await this.prefs.get(AppConstants.PREF_KEY_BIOMETRIC_ENABLED, false) as boolean;
       settings.pinHash = await this.prefs.get(AppConstants.PREF_KEY_PIN_HASH, '') as string;
       settings.pinSalt = await this.prefs.get(AppConstants.PREF_KEY_PIN_SALT, '') as string;
-      settings.sampleSeeded = await this.prefs.get(AppConstants.PREF_KEY_SAMPLE_SEEDED, false) as boolean;
       settings.dataClearedByUser = await this.prefs.get(AppConstants.PREF_KEY_DATA_CLEARED_BY_USER, false) as boolean;
       settings.lastAppVersionCode = await this.prefs.get(AppConstants.PREF_KEY_LAST_APP_VERSION_CODE, 0) as number;
       settings.lastAppVersionName = await this.prefs.get(AppConstants.PREF_KEY_LAST_APP_VERSION_NAME, '') as string;
@@ -131,19 +130,6 @@ export class PrivacyService {
       } catch (e) {
         const err: BusinessError = e as BusinessError;
         Logger.warn('PrivacyService', `setAmountMasked flush failed: code=${err.code}`);
-      }
-    }
-  }
-
-  async setSampleSeeded(seeded: boolean): Promise<void> {
-    this.cachedSettings.sampleSeeded = seeded;
-    if (this.prefs !== null) {
-      try {
-        await this.prefs.put(AppConstants.PREF_KEY_SAMPLE_SEEDED, seeded);
-        await this.prefs.flush();
-      } catch (e) {
-        const err: BusinessError = e as BusinessError;
-        Logger.warn('PrivacyService', `setSampleSeeded flush failed: code=${err.code}`);
       }
     }
   }

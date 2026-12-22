@@ -209,7 +209,7 @@ struct ReminderEditorPage {
               .fontWeight(FontWeight.Bold)
               .fontColor(ThemeColors.INK_PRIMARY)
 
-            TextInput({ placeholder: '例如：林致远婚礼答谢宴、长辈白事吊唁、乔迁宴', text: this.title })
+            TextInput({ placeholder: '例如：朋友婚礼答谢宴、长辈白事吊唁、乔迁宴', text: this.title })
               .height(42)
               .fontSize(15)
               .backgroundColor(ThemeColors.PAPER_BG)

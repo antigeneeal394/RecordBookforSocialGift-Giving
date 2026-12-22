@@ -40,6 +40,7 @@ export struct LedgerHomeView {
 
   @State bookCount: number = 0;
   @State contactCount: number = 0;
+  @State totalRecordCount: number = 0;
   @State bookFormOpen: boolean = false;
   @State bookFormToggleTick: number = 0;
 
@@ -61,6 +62,7 @@ export struct LedgerHomeView {
     const allRecords: GiftRecord[] = service.getRecords();
     this.bookCount = allBooks.length;
     this.contactCount = service.getContacts().length;
+    this.totalRecordCount = allRecords.length;
 
     this.bookTitleMap = new Map<string, string>();
     for (let i: number = 0; i < allBooks.length; i++) {
@@ -456,9 +458,11 @@ export struct LedgerHomeView {
               if (this.filteredRecords.length === 0) {
                 EmptyStateView({
                   sealChar: '礼',
-                  title: '暂无符合条件的礼金记录',
-                  subtitle: '点击下方“记一笔”，记录每一份真挚的人情往来',
-                  actionLabel: '立即记一笔',
+                  title: this.totalRecordCount === 0 ? '还没有人情往来记录' : '暂无符合条件的礼金记录',
+                  subtitle: this.totalRecordCount === 0
+                    ? '点击下方“+”或按钮记下第一笔，所有记录仅存本机沙箱安全可靠'
+                    : '可尝试清空搜索词或切换年度/收随筛选条件',
+                  actionLabel: this.totalRecordCount === 0 ? '记下第一笔' : '立即记一笔',
                   onAction: (): void => {
                     const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
                     this.openRecordEditor(params);
@@ -485,7 +489,7 @@ export struct LedgerHomeView {
                       Text(`加载更多（剩余 ${this.filteredRecords.length - this.visibleRecordLimit} 笔）`)
                         .fontSize(13)
                         .fontWeight(FontWeight.Medium)
-                        .fontColor(ThemeColors.VERMILION)
+                        .fontColor(this.palette().primary)
                     }
                     .width('100%')
                     .height(40)

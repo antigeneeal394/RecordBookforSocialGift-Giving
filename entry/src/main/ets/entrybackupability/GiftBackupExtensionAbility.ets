@@ -175,7 +175,6 @@ export default class GiftBackupExtensionAbility extends BackupExtensionAbility {
       await prefs.put(AppConstants.PREF_KEY_FORM_DIMS, '[]');
       await prefs.put(AppConstants.PREF_KEY_BIOMETRIC_ENABLED, false);
       if (hasRestoredData) {
-        await prefs.put(AppConstants.PREF_KEY_SAMPLE_SEEDED, true);
         await prefs.put(AppConstants.PREF_KEY_DATA_CLEARED_BY_USER, false);
       }
       await prefs.put(AppConstants.PREF_KEY_LAST_APP_VERSION_CODE, AppConstants.APP_VERSION_CODE);

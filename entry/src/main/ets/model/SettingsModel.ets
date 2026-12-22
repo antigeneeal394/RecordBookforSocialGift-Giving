@@ -9,7 +9,6 @@ export class PrivacySettings {
   biometricEnabled: boolean = false;
   pinHash: string = '';
   pinSalt: string = '';
-  sampleSeeded: boolean = false;
   dataClearedByUser: boolean = false;
   lastAppVersionCode: number = 0;
   lastAppVersionName: string = '';

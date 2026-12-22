@@ -768,7 +768,7 @@ check('表单排版、卡片日期选择、四栏导航（礼簿/日程/统计/�
     'doc_text', 'doc_text_fill', 'calendar', 'calendar_fill', 'data_proportion',
     'person', 'person_fill', 'plus', 'paintpalette_fill', 'key_shield_fill',
     'touchid', 'key_fill', 'eye', 'eye_slash', 'icloud', 'externaldrive_fill',
-    'arrow_counterclockwise_clock', 'download', 'upload', 'gift_fill', 'trash',
+    'arrow_counterclockwise_clock', 'download', 'upload', 'trash',
     'arrow_up_circle', 'ellipsis_message', 'checkmark_shield_fill',
     'list_bullet_square', 'square_fill_grid_2x2'
   ]);
@@ -845,6 +845,99 @@ check('版本更新零丢数配置、数据库迁移与原子快照保护门禁'
     !safeFileSrc.includes('@kit.ArkUI') && !safeFileSrc.includes('@kit.FormKit'),
     'SafeFileUtil 必须保持隔离进程兼容，禁止引入 ArkUI/FormKit'
   );
+});
+
+check('正式上架发布就绪门禁（零演示数据/调试日志、最小权限、脱敏日志、512×512 PNG 图标与混淆规则安全）', () => {
+  const mainEtsFiles = walkFiles(ETS_ROOT, ['.ets']);
+  const forbiddenDemoTokens = [
+    'seedSampleData',
+    'createSeedContact',
+    'createSeedRecord',
+    'handleSeedSample',
+    'clearAllDataWithoutSeed',
+    'PREF_KEY_SAMPLE_SEEDED',
+    'sampleSeeded',
+    'setSampleSeeded',
+    'book_demo_',
+    'ct_demo_',
+    'rec_demo_',
+    'rem_demo_',
+    '载入示例体验数据',
+    '示例数据已载入',
+    '林致远',
+    '苏晚晴',
+    '陈明德',
+    '周景行',
+    '顾清欢',
+    '沈砚白'
+  ];
+  const releaseViolations = [];
+  for (const file of mainEtsFiles) {
+    const rel = path.relative(ROOT, file);
+    const content = fs.readFileSync(file, 'utf8');
+    for (const token of forbiddenDemoTokens) {
+      if (content.includes(token)) {
+        releaseViolations.push(`${rel}: 残留演示/示例标识符或文案 "${token}"`);
+      }
+    }
+    const codeOnly = content.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    if (/\bconsole\.(?:log|warn|error|debug|info)\s*\(/.test(codeOnly)) {
+      releaseViolations.push(`${rel}: 存在 console.* 调试输出，应统一使用脱敏 Logger`);
+    }
+  }
+
+  // 确认发布日志不向 public hilog 打印用户隐私标题或导出路径
+  const reminderSyncSrc = fs.readFileSync(path.join(ETS_ROOT, 'service/ReminderSyncService.ets'), 'utf8');
+  if (/Logger\.\w+\([^)]*event\.title/.test(reminderSyncSrc)) {
+    releaseViolations.push('ReminderSyncService.ets: Logger 输出包含用户 event.title 隐私内容');
+  }
+  const backupSvcSrc = fs.readFileSync(path.join(ETS_ROOT, 'service/BackupService.ets'), 'utf8');
+  if (/Logger\.\w+\([^)]*targetUri/.test(backupSvcSrc)) {
+    releaseViolations.push('BackupService.ets: Logger 输出包含导出文件路径 targetUri');
+  }
+
+  // 确认权限声明符合纯离线最小必要原则
+  const modPerms = (parsedConfigs.get('entry/src/main/module.json5').module.requestPermissions || []).map((p) => p.name);
+  if (modPerms.includes('ohos.permission.INTERNET')) {
+    releaseViolations.push('module.json5: 不应声明网络权限 ohos.permission.INTERNET');
+  }
+  assert.deepEqual(
+    modPerms.slice().sort(),
+    ['ohos.permission.ACCESS_BIOMETRIC', 'ohos.permission.PUBLISH_AGENT_REMINDER'],
+    'module.json5 权限清单必须严格收敛为生物识别与后台代理提醒两项'
+  );
+
+  // 确认 obfuscation-rules.txt 存在且不破坏 JSON/卡片/路由属性名
+  const obfPath = path.join(ROOT, 'entry/obfuscation-rules.txt');
+  assert.ok(fs.existsSync(obfPath), '缺少 entry/obfuscation-rules.txt');
+  const obfContent = fs.readFileSync(obfPath, 'utf8').replace(/#.*$/gm, '');
+  if (obfContent.includes('-enable-property-obfuscation') || obfContent.includes('-enable-filename-obfuscation')) {
+    releaseViolations.push('entry/obfuscation-rules.txt: 启用 property/filename 混淆将破坏 JSON 备份模型、卡片键名与页面路由');
+  }
+
+  // 校验全部桌面图标与启动图标均为合规 512×512 PNG
+  const requiredPngs = [
+    'AppScope/resources/base/media/background.png',
+    'AppScope/resources/base/media/foreground.png',
+    'entry/src/main/resources/base/media/background.png',
+    'entry/src/main/resources/base/media/foreground.png',
+    'entry/src/main/resources/base/media/startIcon.png'
+  ];
+  for (const relPng of requiredPngs) {
+    const absPng = path.join(ROOT, relPng);
+    assert.ok(fs.existsSync(absPng), `缺少上架图标资源: ${relPng}`);
+    const buf = fs.readFileSync(absPng);
+    assert.ok(
+      buf.length >= 24 &&
+      buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47,
+      `图标不是合法 PNG 文件: ${relPng}`
+    );
+    const width = buf.readUInt32BE(16);
+    const height = buf.readUInt32BE(20);
+    assert.ok(width === 512 && height === 512, `上架图标尺寸应为 512×512，实际 ${width}×${height}: ${relPng}`);
+  }
+
+  assert.equal(releaseViolations.length, 0, `上架发布门禁未通过:\n${releaseViolations.join('\n')}`);
 });
 
 console.log('\n=== 3. 核心业务 .ets 模块真实代码单元测试 ===');

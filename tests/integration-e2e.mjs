@@ -568,20 +568,65 @@ async function main(): Promise<void> {
 
   console.log('\\n=== E2E 端到端全功能集成测试（真实 SQLite + HarmonyOS Kit 仿真） ===');
 
-  await test('模块1 - 启动初始化、建表 DDL 与首次示例礼簿/明细写入', async () => {
+  await test('模块1 - 启动初始化、建表 DDL 与纯净空白首次启动（零演示数据注入）', async () => {
     await app.init(ctx);
-    assert.equal(app.getBooks().length, 2, '应自动初始化 2 个示例礼簿');
-    assert.equal(app.getContacts().length, 6, '应自动初始化 6 位亲友档案');
-    assert.equal(app.getRecords().length, 10, '应自动初始化 10 笔人情记录');
-    assert.equal(app.getReminders().length, 2, '应自动初始化 2 条喜事提醒');
+    assert.equal(app.getBooks().length, 0, '正式版首次启动应保持纯净空白（0 本礼簿）');
+    assert.equal(app.getContacts().length, 0, '正式版首次启动应保持纯净空白（0 位亲友）');
+    assert.equal(app.getRecords().length, 0, '正式版首次启动应保持纯净空白（0 笔记录）');
+    assert.equal(app.getReminders().length, 0, '正式版首次启动应保持纯净空白（0 条提醒）');
     assert.ok((AppStorage.get<number>(APP_STORAGE_DATA_VERSION) ?? 0) >= 1);
+
+    const emptySnap = AnalyticsEngine.buildWidgetSnapshot(app.getRecords(), app.getReminders(), false);
+    assert.equal(emptySnap.receivedText, '¥0');
+    assert.equal(emptySnap.givenText, '¥0');
+    assert.equal(emptySnap.netText, '¥0');
+    assert.equal(emptySnap.nextEventTitle, '近期暂无日程提醒');
   });
 
   await test('模块1 - 专题收礼礼簿 CRUD、挂接礼金记录及删除礼簿保留记录', async () => {
+    const curYear = DateUtil.extractYear(DateUtil.todayStr());
+
+    // 先创建两本常驻测试礼簿与真实往来明细供后续统计/CSV/云备份全链路验证
+    const weddingBook = new GiftBook();
+    weddingBook.title = '婚礼答谢礼簿';
+    weddingBook.category = '婚礼';
+    weddingBook.eventDate = \`\${curYear}-05-18\`;
+    weddingBook.coverColor = '#B82925';
+    const savedWedding = await app.saveBook(weddingBook);
+
+    const houseBook = new GiftBook();
+    houseBook.title = '乔迁暖居礼簿';
+    houseBook.category = '乔迁';
+    houseBook.eventDate = \`\${curYear}-10-03\`;
+    houseBook.coverColor = '#276B59';
+    const savedHouse = await app.saveBook(houseBook);
+
+    const recA = new GiftRecord();
+    recA.direction = GiftDirection.RECEIVE;
+    recA.bookId = savedWedding.id;
+    recA.contactName = '赵启明';
+    recA.relationGroup = '同事';
+    recA.category = '婚礼';
+    recA.amount = 1000;
+    recA.eventDate = \`\${curYear}-05-18\`;
+    recA.repayStatus = RepayStatus.PENDING;
+    await app.saveRecord(recA);
+
+    const recB = new GiftRecord();
+    recB.direction = GiftDirection.RECEIVE;
+    recB.bookId = savedHouse.id;
+    recB.contactName = '钱思远';
+    recB.relationGroup = '朋友';
+    recB.category = '乔迁';
+    recB.amount = 800;
+    recB.eventDate = \`\${curYear}-10-03\`;
+    recB.repayStatus = RepayStatus.NONE;
+    await app.saveRecord(recB);
+
     const book = new GiftBook();
     book.title = '宝宝满月喜宴礼簿';
     book.category = '满月';
-    book.eventDate = '2026-11-11';
+    book.eventDate = \`\${curYear}-11-11\`;
     book.coverColor = '#A67832';
     book.note = '金桂堂二楼';
     const savedBook = await app.saveBook(book);
@@ -595,7 +640,7 @@ async function main(): Promise<void> {
     rec.relationGroup = '同学';
     rec.category = '满月';
     rec.amount = 666;
-    rec.eventDate = '2026-11-11';
+    rec.eventDate = \`\${curYear}-11-11\`;
     rec.repayStatus = RepayStatus.PENDING;
     const savedRec = await app.saveRecord(rec);
     assert.ok(savedRec.contactId.length > 0, '记账时应自动创建并关联新亲友档案');
@@ -639,7 +684,7 @@ async function main(): Promise<void> {
     repayRec.relationGroup = updatedContact.relationGroup;
     repayRec.category = '乔迁';
     repayRec.amount = 800;
-    repayRec.eventDate = '2026-12-01';
+    repayRec.eventDate = \`\${DateUtil.extractYear(DateUtil.todayStr())}-12-01\`;
     await app.saveRecord(repayRec);
 
     const summaries = AnalyticsEngine.computeContactSummaries(app.getContacts(), app.getRecords());
@@ -827,7 +872,7 @@ async function main(): Promise<void> {
     assert.equal(privacy.getSettings().lastManualBackupAt, jsonBackupTs);
     assert.equal(privacy.getSettings().lastManualBackupType, 'JSON');
 
-    await app.clearAllDataWithoutSeed();
+    await app.clearAllData();
     assert.equal(app.getRecords().length, 0);
     assert.equal(app.getBooks().length, 0);
 
@@ -851,7 +896,7 @@ async function main(): Promise<void> {
     assert.equal(privacy.getSettings().lastManualBackupAt, csvBackupTs);
     assert.equal(privacy.getSettings().lastManualBackupType, 'CSV');
 
-    await app.clearAllDataWithoutSeed();
+    await app.clearAllData();
     mockHarness.pickerSelectTarget = csvUri;
     const readCsv = await BackupService.pickTextFile(ctx, ['.csv']);
     assert.ok(readCsv);
@@ -1015,9 +1060,9 @@ async function main(): Promise<void> {
     assert.ok(privacy.getSettings().lastSystemBackupAt > 0, 'onBackupEx 后应持久化最近系统备份时间');
 
     // 2. 场景 A：模拟换机后主库为空，走 SQLite 原生备份恢复 + 旧机状态清理
-    await app.clearAllDataWithoutSeed();
-    await privacy.setSampleSeeded(false);
+    await app.clearAllData();
     assert.equal(app.getRecords().length, 0);
+    assert.equal(privacy.getSettings().dataClearedByUser, true);
 
     const restoreResRaw1 = await backupAbility.onRestoreEx({ code: 1000000, name: '1.0.0' }, '{"scene":"phone_clone"}');
     const restoreRes1 = JSON.parse(restoreResRaw1);
@@ -1038,11 +1083,11 @@ async function main(): Promise<void> {
     assert.equal(privacy.hasPinConfigured(), true, '恢复后自定义 4 位 PIN 密码应完整保留');
     assert.equal(privacy.verifyPinCode('1357'), true, '恢复后原 PIN 密码应仍可正常校验通过');
     assert.equal(privacy.getSettings().amountMasked, true, '恢复后脱敏偏好应完整保留');
-    assert.equal(privacy.getSettings().sampleSeeded, true, '恢复含业务数据时应标记 sampleSeeded=true 防误写入示例数据');
+    assert.equal(privacy.getSettings().dataClearedByUser, false, '恢复含业务数据时应清除 dataClearedByUser 标记');
     assert.ok(privacy.getSettings().lastSystemRestoreAt > 0, 'onRestoreEx 后应持久化最近系统恢复时间');
 
     // 3. 场景 B：模拟 SQLite 备份不可用时，回退至 filesDir 便携 JSON 快照完整自愈
-    await app.clearAllDataWithoutSeed();
+    await app.clearAllData();
     assert.equal(app.getRecords().length, 0);
     mockHarness.failNextRdbRestore = true;
     let restoreResRaw2 = '';
@@ -1078,7 +1123,7 @@ async function main(): Promise<void> {
     const upgradeCtx: Record<string, any> = { filesDir: upgradeFilesDir };
 
     // 1. 模拟已运行过旧版（v1.0.0 未写 user_version，值为 0）且存有真实用户记录
-    await app.clearAllDataWithoutSeed();
+    await app.clearAllData();
     const userBook = new GiftBook();
     userBook.title = '真实升级留存礼簿';
     userBook.category = '婚礼';
@@ -1201,7 +1246,7 @@ async function main(): Promise<void> {
     assert.equal(app.getRecords()[0].amount, 2888);
 
     // 8. 模拟用户主动点击「清空全部账本记录」后再经历版本更新：绝不误复活旧数据或示例数据
-    await app.clearAllDataWithoutSeed();
+    await app.clearAllData();
     assert.equal(app.getRecords().length, 0);
     assert.equal(app.hasLocalSafetySnapshot(), false, '用户主动清空后应同步清除本地升级快照');
     assert.equal(privacy.getSettings().dataClearedByUser, true);

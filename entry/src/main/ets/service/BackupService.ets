@@ -89,7 +89,7 @@ export class BackupService {
           Logger.warn('BackupService', 'Failed to close exported file handle');
         }
       }
-      Logger.info('BackupService', `Exported file successfully to ${targetUri}`);
+      Logger.info('BackupService', `Exported file successfully (${content.length} chars)`);
       return targetUri;
     } catch (e) {
       const err: BusinessError = e as BusinessError;

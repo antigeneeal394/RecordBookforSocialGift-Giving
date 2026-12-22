@@ -1,6 +1,6 @@
 # Define project specific obfuscation rules here.
-# Keep data model properties if enabling obfuscation in release builds.
--enable-property-obfuscation
+# Keep property names and file names intact so JSON backup/restore models,
+# FormBindingData widget keys, BackupExtensionAbility ErrorInfo JSON, and router page paths
+# remain 100% compatible if obfuscation is enabled in release builds.
 -enable-toplevel-obfuscation
--enable-filename-obfuscation
 -enable-export-obfuscation

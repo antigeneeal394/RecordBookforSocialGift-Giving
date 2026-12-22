@@ -182,8 +182,10 @@ export struct ContactsView {
           if (this.visibleSummaries.length === 0) {
             EmptyStateView({
               sealChar: '友',
-              title: '暂无匹配的亲友档案',
-              subtitle: '记账时输入亲友姓名会自动建立双向人情往来档案',
+              title: this.allSummaries.length === 0 ? '还没有亲友档案' : '暂无匹配的亲友档案',
+              subtitle: this.allSummaries.length === 0
+                ? '记账时输入亲友姓名会自动建立双向人情往来档案'
+                : '请尝试更换搜索关键词或切换关系分组',
               actionLabel: '去记一笔',
               onAction: (): void => {
                 const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };

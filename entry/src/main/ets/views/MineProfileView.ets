@@ -237,13 +237,6 @@ export struct MineProfileView {
     });
   }
 
-  private handleSeedSample(): void {
-    AppStateService.getInstance().seedSampleData().then(() => {
-      this.statusBanner = '已载入示例礼簿、亲友与日程提醒数据';
-      UiHelper.showToast(this.getUIContext(), '示例数据已载入');
-    });
-  }
-
   private confirmClearAll(): void {
     UiHelper.showConfirmDialog(
       this.getUIContext(),
@@ -252,7 +245,7 @@ export struct MineProfileView {
       '确认清空',
       ThemeColors.VERMILION,
       () => {
-        AppStateService.getInstance().clearAllDataWithoutSeed().then(() => {
+        AppStateService.getInstance().clearAllData().then(() => {
           this.statusBanner = '本地账本数据已清空';
           UiHelper.showToast(this.getUIContext(), '已清空全部账本记录');
         });
@@ -867,39 +860,6 @@ export struct MineProfileView {
             .alignItems(VerticalAlign.Center)
             .onClick(() => {
               this.handleExportCsv();
-            })
-
-            this.IndentedDivider()
-
-            // 载入示例体验数据
-            Row({ space: 12 }) {
-              this.SoftIconBox($r('sys.symbol.gift_fill'), '#FAF3E4', '#9E732D')
-
-              Column({ space: 2 }) {
-                Text('载入示例体验数据')
-                  .fontSize(15)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(ThemeColors.INK_PRIMARY)
-                  .maxLines(1)
-                Text('一键载入红白事示例礼簿、亲友与日程提醒方便体验')
-                  .fontSize(12)
-                  .fontColor(ThemeColors.INK_MUTED)
-                  .maxLines(2)
-                  .lineHeight(17)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-              }
-              .layoutWeight(1)
-              .alignItems(HorizontalAlign.Start)
-
-              Text('>')
-                .fontSize(14)
-                .fontColor(ThemeColors.INK_MUTED)
-            }
-            .width('100%')
-            .padding({ top: 13, bottom: 13 })
-            .alignItems(VerticalAlign.Center)
-            .onClick(() => {
-              this.handleSeedSample();
             })
 
             this.IndentedDivider()
