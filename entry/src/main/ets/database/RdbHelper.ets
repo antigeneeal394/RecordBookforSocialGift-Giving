@@ -127,10 +127,6 @@ export class RdbHelper {
     return this.store;
   }
 
-  isInitialized(): boolean {
-    return this.store !== null;
-  }
-
   getSchemaVersion(): number {
     if (this.store === null) {
       return 0;

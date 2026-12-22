@@ -31,22 +31,6 @@
     {
       "name": "backup_ability_desc",
       "value": "支持华为手机克隆与鸿蒙系统整机云备份自动迁移礼记账本数据"
-    },
-    {
-      "name": "tab_ledger",
-      "value": "礼簿"
-    },
-    {
-      "name": "tab_contacts",
-      "value": "亲友"
-    },
-    {
-      "name": "tab_analytics",
-      "value": "统计"
-    },
-    {
-      "name": "tab_calendar",
-      "value": "日程"
     }
   ]
 }

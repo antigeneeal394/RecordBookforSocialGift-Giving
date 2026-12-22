@@ -3,58 +3,6 @@
     {
       "name": "start_window_background",
       "value": "#F8F4EC"
-    },
-    {
-      "name": "brand_vermilion",
-      "value": "#B82925"
-    },
-    {
-      "name": "brand_vermilion_dark",
-      "value": "#8C1B18"
-    },
-    {
-      "name": "brand_vermilion_soft",
-      "value": "#FDF0EE"
-    },
-    {
-      "name": "accent_gold",
-      "value": "#C69749"
-    },
-    {
-      "name": "accent_gold_soft",
-      "value": "#FAF3E4"
-    },
-    {
-      "name": "accent_jade",
-      "value": "#276B59"
-    },
-    {
-      "name": "accent_jade_soft",
-      "value": "#EDF6F3"
-    },
-    {
-      "name": "paper_canvas",
-      "value": "#F8F4EC"
-    },
-    {
-      "name": "paper_card",
-      "value": "#FFFFFF"
-    },
-    {
-      "name": "paper_border",
-      "value": "#EAE1D3"
-    },
-    {
-      "name": "ink_primary",
-      "value": "#231A17"
-    },
-    {
-      "name": "ink_secondary",
-      "value": "#6B5B53"
-    },
-    {
-      "name": "ink_muted",
-      "value": "#9C8D84"
     }
   ]
 }

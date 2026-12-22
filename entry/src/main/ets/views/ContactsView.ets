@@ -324,7 +324,7 @@ export struct ContactsView {
               .onClick(() => {
                 this.openContactDetail(item.contact.id);
               })
-            }, (item: ContactLedgerSummary): string => `${item.contact.id}_${item.recordCount}_${item.netBalance}_${item.pendingRepayCount}`)
+            }, (item: ContactLedgerSummary): string => `${item.contact.id}_${item.contact.updatedAt}_${item.recordCount}_${item.netBalance}_${item.pendingRepayCount}`)
           }
         }
         .width('100%')

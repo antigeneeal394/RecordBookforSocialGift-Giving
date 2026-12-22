@@ -3,13 +3,13 @@ import {
   GiftDirection,
   RepayStatus
 } from '../constants/AppConstants';
-import { ThemeColors } from '../constants/ThemeConstants';
+import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { CategoryGridSelector } from '../components/CategoryGridSelector';
 import { LunarDatePickerDialog } from '../components/LunarDatePickerDialog';
 import { GiftBook } from '../model/GiftBook';
 import { GiftRecord } from '../model/GiftRecord';
 import { RecordEditorParams } from '../model/RouteParams';
-import { AppStateService } from '../service/AppStateService';
+import { APP_STORAGE_THEME_ID, AppStateService } from '../service/AppStateService';
 import { DateUtil } from '../utils/DateUtil';
 import { FormatUtil } from '../utils/FormatUtil';
 import { UiHelper } from '../utils/UiHelper';
@@ -20,6 +20,7 @@ import { UiHelper } from '../utils/UiHelper';
 @Entry
 @Component
 struct RecordEditorPage {
+  @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
   @State editingId: string = '';
   @State giftDirection: GiftDirection = GiftDirection.GIVE;
   @State amountText: string = '';
@@ -120,6 +121,10 @@ struct RecordEditorPage {
       this.datePickerController.close();
       this.datePickerController = null;
     }
+  }
+
+  private palette(): ThemePalette {
+    return ThemePalettes.get(this.themeId);
   }
 
   private getParsedAmount(): number {
@@ -251,7 +256,7 @@ struct RecordEditorPage {
             .textAlign(TextAlign.End)
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
-            .fontColor(ThemeColors.VERMILION)
+            .fontColor(this.palette().primary)
             .onClick(() => {
               this.handleSave();
             })
@@ -404,13 +409,13 @@ struct RecordEditorPage {
                       .fontSize(13)
                       .fontWeight(this.relationGroup === rel ? FontWeight.Bold : FontWeight.Normal)
                       .fontColor(this.relationGroup === rel ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-                      .backgroundColor(this.relationGroup === rel ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
+                      .backgroundColor(this.relationGroup === rel ? this.palette().primary : ThemeColors.PAPER_SURFACE)
                       .borderRadius(10)
                       .maxLines(1)
                       .onClick(() => {
                         this.relationGroup = rel;
                       })
-                  }, (rel: string): string => `rg_${rel}_${this.relationGroup === rel ? 1 : 0}`)
+                  }, (rel: string): string => `rg_${rel}_${this.relationGroup === rel ? 1 : 0}_${this.themeId}`)
 
                   ForEach(AppConstants.buildSpacerIndices(row.length, 4), (spIdx: number) => {
                     Column()
@@ -419,7 +424,7 @@ struct RecordEditorPage {
                   }, (spIdx: number): string => `rg_sp_${rIdx}_${spIdx}`)
                 }
                 .width('100%')
-              }, (_row: string[], rIdx: number): string => `rg_row_${rIdx}_${this.relationGroup}`)
+              }, (_row: string[], rIdx: number): string => `rg_row_${rIdx}_${this.relationGroup}_${this.themeId}`)
             }
             .width('100%')
           }
@@ -475,14 +480,14 @@ struct RecordEditorPage {
                     Text(b.title)
                       .fontSize(12)
                       .fontColor(this.bookId === b.id ? ThemeColors.WHITE : ThemeColors.INK_PRIMARY)
-                      .backgroundColor(this.bookId === b.id ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
+                      .backgroundColor(this.bookId === b.id ? this.palette().primary : ThemeColors.PAPER_SURFACE)
                       .padding({ left: 12, right: 12, top: 7, bottom: 7 })
                       .borderRadius(14)
                       .onClick(() => {
                         this.bookId = b.id;
                         this.category = b.category;
                       })
-                  }, (b: GiftBook): string => `bk_${b.id}`)
+                  }, (b: GiftBook): string => `bk_${b.id}_${this.bookId === b.id ? 1 : 0}_${this.themeId}`)
                 }
               }
               .width('100%')

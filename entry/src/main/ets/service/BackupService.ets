@@ -31,9 +31,15 @@ export class BackupService {
     filePrefix: string = '礼记人情簿_明细'
   ): Promise<string> {
     const dateStamp: string = DateUtil.todayStr().split('-').join('');
-    const defaultName: string = `${filePrefix}_${dateStamp}.csv`;
+    const sanitizedPrefix: string = BackupService.sanitizeFileNamePart(filePrefix, '礼记人情簿_明细');
+    const defaultName: string = `${sanitizedPrefix}_${dateStamp}.csv`;
     const content: string = BackupCodec.encodeRecordsToCsv(records, books);
     return await BackupService.saveTextWithPicker(context, defaultName, 'CSV表格|.csv', content);
+  }
+
+  static sanitizeFileNamePart(raw: string, fallback: string): string {
+    const cleaned: string = raw.trim().replace(/[\\/:*?"<>|\r\n]/g, '_');
+    return cleaned.length > 0 ? cleaned : fallback;
   }
 
   static async pickTextFile(

@@ -669,6 +669,29 @@ async function main(): Promise<void> {
     const luSearch = AnalyticsEngine.filterAndSortPendingRepay(app.getRecords(), '大学班长', '满月', 'amount_desc');
     assert.equal(luSearch.length, 1);
     assert.equal(luSearch[0].amount, 666);
+
+    // 验证编辑记录修改亲友姓名时自动重绑正确亲友（不张冠李戴）+ 删除亲友档案事务化解除关联且保留历史礼金记录
+    const editCopy = linkedRecs[0].clone();
+    const oldContactId = editCopy.contactId;
+    editCopy.contactName = '陆景行改名测试';
+    const relinkedRec = await app.saveRecord(editCopy);
+    assert.notEqual(relinkedRec.contactId, oldContactId, '编辑记录修改亲友姓名后应重绑到对应新亲友档案');
+    const tempContactId = relinkedRec.contactId;
+    assert.ok(app.getContactById(tempContactId) !== null);
+
+    await app.deleteContact(tempContactId);
+    assert.equal(app.getContactById(tempContactId), null, '删除亲友档案后应从 contacts 表移除');
+    const preservedRec = app.getRecordById(relinkedRec.id);
+    assert.ok(preservedRec !== null, '删除亲友档案后历史礼金记录必须完整保留');
+    assert.equal(preservedRec!.contactId, '', '删除亲友档案后关联记录的 contactId 应清空防悬空引用');
+    // 还原原姓名供后续模块统计一致
+    const restoreCopy = preservedRec!.clone();
+    restoreCopy.contactName = '陆景行';
+    await app.saveRecord(restoreCopy);
+
+    // 验证 CSV 导出文件名安全过滤非法路径字符
+    assert.equal(BackupService.sanitizeFileNamePart('2026/05:婚礼*?簿', 'fallback'), '2026_05_婚礼__簿');
+    assert.equal(BackupService.sanitizeFileNamePart('   ', 'fallback'), 'fallback');
   });
 
   await test('模块3 - 年度统计看板、事由圆环占比、12月趋势与 Top 排行一致性', async () => {

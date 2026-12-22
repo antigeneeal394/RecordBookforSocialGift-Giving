@@ -98,6 +98,7 @@ export default class GiftWidgetFormAbility extends FormExtensionAbility {
   private async loadAndPush(formId: string, explicitWide: boolean | undefined): Promise<void> {
     await RdbHelper.getInstance().init(this.context);
     await PrivacyService.getInstance().init(this.context);
+    await PrivacyService.getInstance().reloadSettings();
     await PrivacyService.getInstance().addFormId(formId, explicitWide);
 
     const resolvedWide: boolean = explicitWide !== undefined

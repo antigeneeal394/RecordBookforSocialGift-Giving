@@ -1,11 +1,11 @@
 import { common } from '@kit.AbilityKit';
 import { AppConstants, ReminderStatus } from '../constants/AppConstants';
-import { ThemeColors } from '../constants/ThemeConstants';
+import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { CategoryGridSelector } from '../components/CategoryGridSelector';
 import { LunarDatePickerDialog } from '../components/LunarDatePickerDialog';
 import { ReminderEvent } from '../model/ReminderEvent';
 import { ReminderEditorParams } from '../model/RouteParams';
-import { AppStateService } from '../service/AppStateService';
+import { APP_STORAGE_THEME_ID, AppStateService } from '../service/AppStateService';
 import { DateUtil } from '../utils/DateUtil';
 import { UiHelper } from '../utils/UiHelper';
 
@@ -15,6 +15,7 @@ import { UiHelper } from '../utils/UiHelper';
 @Entry
 @Component
 struct ReminderEditorPage {
+  @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
   @State editingId: string = '';
   @State title: string = '';
   @State contactName: string = '';
@@ -85,6 +86,10 @@ struct ReminderEditorPage {
       this.datePickerController.close();
       this.datePickerController = null;
     }
+  }
+
+  private palette(): ThemePalette {
+    return ThemePalettes.get(this.themeId);
   }
 
   private pickDate(): void {
@@ -182,7 +187,7 @@ struct ReminderEditorPage {
             .textAlign(TextAlign.End)
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
-            .fontColor(ThemeColors.VERMILION)
+            .fontColor(this.palette().primary)
             .onClick(() => {
               this.handleSave();
             })
@@ -240,13 +245,13 @@ struct ReminderEditorPage {
                       .fontSize(12)
                       .fontWeight(this.relationGroup === rel ? FontWeight.Bold : FontWeight.Normal)
                       .fontColor(this.relationGroup === rel ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-                      .backgroundColor(this.relationGroup === rel ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
+                      .backgroundColor(this.relationGroup === rel ? this.palette().primary : ThemeColors.PAPER_SURFACE)
                       .borderRadius(10)
                       .maxLines(1)
                       .onClick(() => {
                         this.relationGroup = rel;
                       })
-                  }, (rel: string): string => `rr_${rel}_${this.relationGroup === rel ? 1 : 0}`)
+                  }, (rel: string): string => `rr_${rel}_${this.relationGroup === rel ? 1 : 0}_${this.themeId}`)
 
                   ForEach(AppConstants.buildSpacerIndices(row.length, 4), (spIdx: number) => {
                     Column()
@@ -255,7 +260,7 @@ struct ReminderEditorPage {
                   }, (spIdx: number): string => `rr_sp_${rIdx}_${spIdx}`)
                 }
                 .width('100%')
-              }, (_row: string[], rIdx: number): string => `rr_row_${rIdx}_${this.relationGroup}`)
+              }, (_row: string[], rIdx: number): string => `rr_row_${rIdx}_${this.relationGroup}_${this.themeId}`)
             }
             .width('100%')
           }
@@ -339,13 +344,13 @@ struct ReminderEditorPage {
                         .fontSize(12)
                         .fontWeight(this.advanceDays === d ? FontWeight.Bold : FontWeight.Normal)
                         .fontColor(this.advanceDays === d ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-                        .backgroundColor(this.advanceDays === d ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
+                        .backgroundColor(this.advanceDays === d ? this.palette().primary : ThemeColors.PAPER_SURFACE)
                         .borderRadius(10)
                         .maxLines(1)
                         .onClick(() => {
                           this.advanceDays = d;
                         })
-                    }, (d: number): string => `adv_${d}_${this.advanceDays === d ? 1 : 0}`)
+                    }, (d: number): string => `adv_${d}_${this.advanceDays === d ? 1 : 0}_${this.themeId}`)
 
                     ForEach(AppConstants.buildSpacerIndices(row.length, 3), (spIdx: number) => {
                       Column()
@@ -354,7 +359,7 @@ struct ReminderEditorPage {
                     }, (spIdx: number): string => `adv_sp_${rIdx}_${spIdx}`)
                   }
                   .width('100%')
-                }, (_row: number[], rIdx: number): string => `adv_row_${rIdx}_${this.advanceDays}`)
+                }, (_row: number[], rIdx: number): string => `adv_row_${rIdx}_${this.advanceDays}_${this.themeId}`)
               }
               .width('100%')
             }
@@ -397,16 +402,16 @@ struct ReminderEditorPage {
                       .fontSize(12)
                       .fontWeight(this.plannedAmountText === amt.toString() ? FontWeight.Bold : FontWeight.Normal)
                       .fontColor(this.plannedAmountText === amt.toString() ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-                      .backgroundColor(this.plannedAmountText === amt.toString() ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
+                      .backgroundColor(this.plannedAmountText === amt.toString() ? this.palette().primary : ThemeColors.PAPER_SURFACE)
                       .borderRadius(10)
                       .maxLines(1)
                       .onClick(() => {
                         this.plannedAmountText = amt.toString();
                       })
-                  }, (amt: number): string => `bp_${amt}_${this.plannedAmountText === amt.toString() ? 1 : 0}`)
+                  }, (amt: number): string => `bp_${amt}_${this.plannedAmountText === amt.toString() ? 1 : 0}_${this.themeId}`)
                 }
                 .width('100%')
-              }, (_row: number[], rIdx: number): string => `bp_row_${rIdx}_${this.plannedAmountText}`)
+              }, (_row: number[], rIdx: number): string => `bp_row_${rIdx}_${this.plannedAmountText}_${this.themeId}`)
             }
             .width('100%')
 
@@ -433,7 +438,7 @@ struct ReminderEditorPage {
             .fontSize(16)
             .fontWeight(FontWeight.Bold)
             .fontColor(ThemeColors.WHITE)
-            .backgroundColor(ThemeColors.VERMILION)
+            .backgroundColor(this.palette().primary)
             .borderRadius(14)
             .margin({ bottom: 28 })
             .onClick(() => {

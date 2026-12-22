@@ -25,10 +25,6 @@ export interface ReminderEditorParams {
   presetEventDate?: string;
 }
 
-export interface GiftBookListParams {
-  autoCreate?: boolean;
-}
-
 export interface AppInfoParams {
   section?: string;
 }

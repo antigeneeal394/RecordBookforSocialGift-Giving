@@ -229,7 +229,10 @@ export class AppStateService {
   }
 
   async deleteContact(contactId: string): Promise<void> {
-    await this.contactDao.deleteById(contactId);
+    await RdbHelper.getInstance().runInTransaction(async (): Promise<void> => {
+      await this.recordDao.detachContact(contactId);
+      await this.contactDao.deleteById(contactId);
+    });
     await this.reloadAllFromDb();
     this.bumpVersion();
   }
@@ -274,9 +277,10 @@ export class AppStateService {
     entity.amount = Math.round(entity.amount * 100) / 100;
 
     await RdbHelper.getInstance().runInTransaction(async (): Promise<void> => {
-      // 自动匹配或创建亲友档案（同时防止悬空 contactId）
+      // 自动匹配或创建亲友档案（编辑记录更改亲友姓名时同步重绑正确亲友，防张冠李戴与悬空 contactId）
       const existingContact: Contact | null = entity.contactId.length > 0 ? this.getContactById(entity.contactId) : null;
-      if (existingContact === null && entity.contactName.length > 0) {
+      const contactMatches: boolean = existingContact !== null && existingContact.name === entity.contactName;
+      if (!contactMatches && entity.contactName.length > 0) {
         const linked: Contact = await this.ensureContact(entity.contactName, entity.relationGroup);
         entity.contactId = linked.id;
       }

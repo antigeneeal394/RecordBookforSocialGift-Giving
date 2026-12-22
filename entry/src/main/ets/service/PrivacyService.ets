@@ -8,7 +8,6 @@ import { CryptoUtil } from '../utils/CryptoUtil';
 import { Logger } from '../utils/Logger';
 
 const USER_AUTH_CANCELED_CODE: number = 12500003;
-export const APP_STORAGE_APP_LOCK_ENABLED: string = AppConstants.PREF_KEY_APP_LOCK_ENABLED;
 
 export class BiometricAuthOutcome {
   success: boolean = false;
@@ -83,7 +82,6 @@ export class PrivacyService {
       settings.lastManualBackupType = await this.prefs.get(AppConstants.PREF_KEY_LAST_MANUAL_BACKUP_TYPE, '') as string;
       settings.themeId = await this.prefs.get(AppConstants.PREF_KEY_THEME_ID, 'vermilion') as string;
       this.cachedSettings = settings;
-      AppStorage.setOrCreate(APP_STORAGE_APP_LOCK_ENABLED, settings.appLockEnabled);
       return settings;
     } catch (e) {
       const err: BusinessError = e as BusinessError;
@@ -184,7 +182,6 @@ export class PrivacyService {
     this.cachedSettings.pinSalt = salt;
     this.cachedSettings.pinHash = hash;
     this.cachedSettings.appLockEnabled = true;
-    AppStorage.setOrCreate(APP_STORAGE_APP_LOCK_ENABLED, true);
     if (this.prefs !== null) {
       try {
         await this.prefs.put(AppConstants.PREF_KEY_PIN_SALT, salt);
@@ -212,7 +209,6 @@ export class PrivacyService {
     if (!enabled) {
       this.cachedSettings.biometricEnabled = false;
     }
-    AppStorage.setOrCreate(APP_STORAGE_APP_LOCK_ENABLED, enabled);
     if (this.prefs !== null) {
       try {
         await this.prefs.put(AppConstants.PREF_KEY_APP_LOCK_ENABLED, enabled);
@@ -329,18 +325,6 @@ export class PrivacyService {
       if (isWide !== undefined) {
         dims.set(formId, isWide);
       }
-      await this.flushFormMetadata(ids, dims);
-    });
-  }
-
-  async saveFormDimension(formId: string, isWide: boolean): Promise<void> {
-    if (formId.length === 0) {
-      return;
-    }
-    await this.enqueueFormOp(async (): Promise<void> => {
-      const ids: string[] = await this.readFormIdsFromPrefs();
-      const dims: Map<string, boolean> = await this.readFormDimensionsFromPrefs();
-      dims.set(formId, isWide);
       await this.flushFormMetadata(ids, dims);
     });
   }

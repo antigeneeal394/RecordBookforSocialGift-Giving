@@ -738,8 +738,30 @@ check('表单排版、卡片日期选择、四栏导航（礼簿/日程/统计/�
   );
 
   const backupPageSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/BackupPrivacyPage.ets'), 'utf8');
-  assert.ok(backupPageSrc.includes('LatestBackupInfo') && backupPageSrc.includes('recordManualBackup'), 'BackupPrivacyPage 应记录手动导出备份时间并展示最新一次备份日期');
-  assert.ok(!backupPageSrc.includes('鸿蒙桌面服务卡片已就绪'), 'BackupPrivacyPage 不应重复展示已归入「我的」页的桌面卡片说明');
+  assert.ok(
+    backupPageSrc.includes('LatestBackupInfo') &&
+    backupPageSrc.includes('lastSystemBackupAt') &&
+    backupPageSrc.includes('刷新系统备份状态') &&
+    backupPageSrc.includes('ThemePalettes'),
+    'BackupPrivacyPage 应聚焦展示最新备份日期、系统云备份/恢复状态与主题联动'
+  );
+  assert.ok(
+    !backupPageSrc.includes('handleExportJson') &&
+    !backupPageSrc.includes('handleSavePin') &&
+    !backupPageSrc.includes('confirmClearAll') &&
+    !backupPageSrc.includes('鸿蒙桌面服务卡片已就绪'),
+    'BackupPrivacyPage 不应重复实现已扁平化归入「我的」页的隐私锁、JSON/CSV 导出或清空逻辑'
+  );
+
+  // 校验 PrivacyLockOverlay 严格遵守生物识别开关，禁止绕过 biometricEnabled
+  const lockSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PrivacyLockOverlay.ets'), 'utf8');
+  assert.ok(!lockSrc.includes('isBiometricSupported'), 'PrivacyLockOverlay 不得在关闭生物识别开关时通过 isBiometricSupported 绕过');
+
+  // 校验 main_pages.json 中不存在无任何引用的孤立页面
+  const allMainEtsText = allEtsFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  for (const pagePath of mainPagesSet) {
+    assert.ok(allMainEtsText.includes(pagePath), `main_pages.json 中存在未被引用的孤立页面: ${pagePath}`);
+  }
 
   // 校验全仓所有 $r('sys.symbol.xxx') 均属于已核验的 HarmonyOS API 12 官方系统图标集合
   const verifiedSymbols = new Set([

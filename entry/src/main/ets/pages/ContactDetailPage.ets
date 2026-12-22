@@ -1,12 +1,16 @@
 import { AppConstants, GiftDirection } from '../constants/AppConstants';
-import { ThemeColors } from '../constants/ThemeConstants';
+import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { GiftRecordRow } from '../components/GiftRecordRow';
 import { PrivacyMaskText } from '../components/PrivacyMaskText';
 import { Contact } from '../model/Contact';
 import { GiftRecord } from '../model/GiftRecord';
 import { ContactDetailParams, RecordEditorParams } from '../model/RouteParams';
-import { APP_STORAGE_DATA_VERSION, AppStateService } from '../service/AppStateService';
+import {
+  APP_STORAGE_DATA_VERSION,
+  APP_STORAGE_THEME_ID,
+  AppStateService
+} from '../service/AppStateService';
 import { FormatUtil } from '../utils/FormatUtil';
 import { UiHelper } from '../utils/UiHelper';
 
@@ -17,6 +21,7 @@ import { UiHelper } from '../utils/UiHelper';
 @Component
 struct ContactDetailPage {
   @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
+  @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
 
   @State contactId: string = '';
   @State contact: Contact = new Contact();
@@ -41,6 +46,10 @@ struct ContactDetailPage {
       this.contactId = params.contactId;
     }
     this.refreshData();
+  }
+
+  private palette(): ThemePalette {
+    return ThemePalettes.get(this.themeId);
   }
 
   refreshData(): void {
@@ -104,6 +113,25 @@ struct ContactDetailPage {
     });
   }
 
+  private confirmDeleteContact(): void {
+    if (this.contact.id.length === 0) {
+      return;
+    }
+    UiHelper.showConfirmDialog(
+      this.getUIContext(),
+      '删除亲友档案',
+      `确认删除「${this.contact.name}」的档案吗？已记录的礼金往来明细不会被删除，将完整保留在总账中。`,
+      '确认删除',
+      ThemeColors.VERMILION,
+      () => {
+        AppStateService.getInstance().deleteContact(this.contact.id).then(() => {
+          UiHelper.showToast(this.getUIContext(), '已删除该亲友档案');
+          UiHelper.back(this.getUIContext());
+        });
+      }
+    );
+  }
+
   private openQuickRecord(direction: GiftDirection): void {
     const params: RecordEditorParams = {
       presetDirection: direction,
@@ -142,7 +170,7 @@ struct ContactDetailPage {
           .height(44)
           .textAlign(TextAlign.End)
           .fontSize(14)
-          .fontColor(ThemeColors.VERMILION)
+          .fontColor(this.palette().primary)
           .onClick(() => {
             if (this.editingProfile) {
               this.editingProfile = false;
@@ -168,7 +196,7 @@ struct ContactDetailPage {
                   .width(52)
                   .height(52)
                   .borderRadius(26)
-                  .backgroundColor(ThemeColors.VERMILION)
+                  .backgroundColor(this.palette().primary)
                 Text(FormatUtil.getAvatarChar(this.contact.name))
                   .fontSize(22)
                   .fontWeight(FontWeight.Bold)
@@ -188,8 +216,8 @@ struct ContactDetailPage {
                     .constraintSize({ maxWidth: 150 })
                   Text(this.contact.relationGroup)
                     .fontSize(12)
-                    .fontColor(ThemeColors.VERMILION)
-                    .backgroundColor(ThemeColors.VERMILION_SOFT)
+                    .fontColor(this.palette().primary)
+                    .backgroundColor(this.palette().primarySoft)
                     .padding({ left: 8, right: 8, top: 2, bottom: 2 })
                     .borderRadius(8)
                     .maxLines(1)
@@ -345,13 +373,13 @@ struct ContactDetailPage {
                         .fontSize(12)
                         .fontWeight(this.editRelation === rel ? FontWeight.Bold : FontWeight.Normal)
                         .fontColor(this.editRelation === rel ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
-                        .backgroundColor(this.editRelation === rel ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
+                        .backgroundColor(this.editRelation === rel ? this.palette().primary : ThemeColors.PAPER_SURFACE)
                         .borderRadius(10)
                         .maxLines(1)
                         .onClick(() => {
                           this.editRelation = rel;
                         })
-                    }, (rel: string): string => `er_${rel}_${this.editRelation === rel ? 1 : 0}`)
+                    }, (rel: string): string => `er_${rel}_${this.editRelation === rel ? 1 : 0}_${this.themeId}`)
 
                     ForEach(AppConstants.buildSpacerIndices(row.length, 4), (spIdx: number) => {
                       Column()
@@ -360,7 +388,7 @@ struct ContactDetailPage {
                     }, (spIdx: number): string => `er_sp_${rIdx}_${spIdx}`)
                   }
                   .width('100%')
-                }, (_row: string[], rIdx: number): string => `er_row_${rIdx}_${this.editRelation}`)
+                }, (_row: string[], rIdx: number): string => `er_row_${rIdx}_${this.editRelation}_${this.themeId}`)
               }
               .width('100%')
 
@@ -384,15 +412,32 @@ struct ContactDetailPage {
                   this.editNote = v;
                 })
 
-              Button('保存档案修改')
-                .width('100%')
-                .height(40)
-                .fontColor(ThemeColors.WHITE)
-                .backgroundColor(ThemeColors.VERMILION)
-                .borderRadius(10)
-                .onClick(() => {
-                  this.saveProfile();
-                })
+              Row({ space: 10 }) {
+                Button('删除档案')
+                  .layoutWeight(1)
+                  .height(40)
+                  .padding({ left: 8, right: 8 })
+                  .fontSize(13)
+                  .fontColor(ThemeColors.VERMILION)
+                  .backgroundColor(ThemeColors.VERMILION_SOFT)
+                  .borderRadius(10)
+                  .onClick(() => {
+                    this.confirmDeleteContact();
+                  })
+
+                Button('保存档案修改')
+                  .layoutWeight(2)
+                  .height(40)
+                  .padding({ left: 8, right: 8 })
+                  .fontSize(14)
+                  .fontColor(ThemeColors.WHITE)
+                  .backgroundColor(this.palette().primary)
+                  .borderRadius(10)
+                  .onClick(() => {
+                    this.saveProfile();
+                  })
+              }
+              .width('100%')
             }
             .width('100%')
             .padding(16)

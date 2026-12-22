@@ -1,5 +1,5 @@
 import { AppConstants, BookCoverOption } from '../constants/AppConstants';
-import { ThemeColors } from '../constants/ThemeConstants';
+import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { CategoryGridSelector } from './CategoryGridSelector';
 import { EmptyStateView } from './EmptyStateView';
 import { LunarDatePickerDialog } from './LunarDatePickerDialog';
@@ -9,6 +9,7 @@ import { BookDetailParams } from '../model/RouteParams';
 import {
   APP_STORAGE_AMOUNT_MASKED,
   APP_STORAGE_DATA_VERSION,
+  APP_STORAGE_THEME_ID,
   AppStateService
 } from '../service/AppStateService';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
@@ -23,6 +24,7 @@ import { UiHelper } from '../utils/UiHelper';
 export struct GiftBookManagerView {
   @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
   @StorageProp(APP_STORAGE_AMOUNT_MASKED) amountMasked: boolean = false;
+  @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
   @Prop @Watch('onToggleFormTrigger') toggleFormTick: number = 0;
   @Prop autoCreateOnAppear: boolean = false;
   @Prop bottomSafePadding: number = 44;
@@ -156,6 +158,10 @@ export struct GiftBookManagerView {
     });
   }
 
+  private palette(): ThemePalette {
+    return ThemePalettes.get(this.themeId);
+  }
+
   private getCoverPrimary(color: string): string {
     return AppConstants.getCoverOption(color).primaryColor;
   }
@@ -249,7 +255,7 @@ export struct GiftBookManagerView {
                 .onClick(() => {
                   this.formCoverColor = cov.primaryColor;
                 })
-              }, (cov: BookCoverOption): string => `cov_${cov.id}`)
+              }, (cov: BookCoverOption): string => `cov_${cov.id}_${this.formCoverColor === cov.primaryColor ? 1 : 0}`)
             }
             .width('100%')
             .alignItems(VerticalAlign.Center)
@@ -304,7 +310,7 @@ export struct GiftBookManagerView {
                 .layoutWeight(2)
                 .height(40)
                 .fontColor(ThemeColors.WHITE)
-                .backgroundColor(ThemeColors.VERMILION)
+                .backgroundColor(this.palette().primary)
                 .borderRadius(10)
                 .onClick(() => {
                   this.handleSaveBook();
@@ -334,7 +340,7 @@ export struct GiftBookManagerView {
               amount: this.computeTotalBooksAmount(),
               mode: 'plain',
               textFontSize: 13,
-              textColor: ThemeColors.VERMILION,
+              textColor: this.palette().primary,
               textFontWeight: FontWeight.Bold
             })
           }
@@ -457,7 +463,7 @@ export struct GiftBookManagerView {
                 [this.getCoverSecondary(item.book.coverColor), 1.0]
               ]
             })
-          }, (item: GiftBookSummary): string => `${item.book.id}_${item.totalAmount}_${item.recordCount}_${this.amountMasked ? 1 : 0}`)
+          }, (item: GiftBookSummary): string => `${item.book.id}_${item.book.updatedAt}_${item.totalAmount}_${item.recordCount}_${this.amountMasked ? 1 : 0}`)
         }
       }
       .width('100%')

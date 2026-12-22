@@ -52,14 +52,6 @@ export class ThemeColors {
   ];
 }
 
-export class ThemeMetrics {
-  static readonly PAGE_PADDING: number = 16;
-  static readonly CARD_RADIUS: number = 16;
-  static readonly SMALL_RADIUS: number = 10;
-  static readonly PILL_RADIUS: number = 20;
-  static readonly SECTION_GAP: number = 14;
-}
-
 export class ThemePalette {
   id: string = 'vermilion';
   name: string = '朱砂印红';

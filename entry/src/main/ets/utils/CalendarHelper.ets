@@ -7,7 +7,7 @@ import { DateParts, DateUtil, LunarInfo } from './DateUtil';
 /**
  * 单个公历日期聚合的事件标记（日程提醒、已办提醒、礼金往来与收礼礼簿）
  */
-export class CalendarDayMarker {
+class CalendarDayMarker {
   upcomingReminderCount: number = 0;
   doneReminderCount: number = 0;
   recordCount: number = 0;

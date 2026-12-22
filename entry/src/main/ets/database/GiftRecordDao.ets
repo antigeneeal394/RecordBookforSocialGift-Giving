@@ -161,6 +161,23 @@ export class GiftRecordDao {
     }
   }
 
+  async detachContact(contactId: string): Promise<void> {
+    try {
+      const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(AppConstants.TABLE_RECORDS);
+      predicates.equalTo('contact_id', contactId);
+      const bucket: relationalStore.ValuesBucket = {
+        contact_id: '',
+        updated_at: Date.now()
+      };
+      await store.update(bucket, predicates);
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.error('GiftRecordDao', `detachContact failed: code=${err.code}, msg=${err.message}`);
+      throw new Error(`解除亲友关联失败: ${err.message}`);
+    }
+  }
+
   async deleteById(id: string): Promise<void> {
     try {
       const store: relationalStore.RdbStore = RdbHelper.getInstance().getStore();

@@ -1,12 +1,14 @@
-import { ThemeColors } from '../constants/ThemeConstants';
+import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { APP_STORAGE_THEME_ID } from '../service/AppStateService';
 import { BiometricAuthOutcome, PrivacyService } from '../service/PrivacyService';
 import { SealBadge } from './SealBadge';
 
 /**
- * 新中式应用隐私锁全屏蒙层（支持系统人脸/指纹认证 + 4 位应用 PIN 密码键盘）
+ * 新中式应用隐私锁全屏蒙层（严格遵循生物识别开关 + 4 位应用 PIN 密码键盘 + 主题联动）
  */
 @Component
 export struct PrivacyLockOverlay {
+  @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
   @State pinInput: string = '';
   @State errorMessage: string = '';
   @State biometricEnabled: boolean = false;
@@ -27,6 +29,10 @@ export struct PrivacyLockOverlay {
     }
   }
 
+  private palette(): ThemePalette {
+    return ThemePalettes.get(this.themeId);
+  }
+
   private triggerBiometric(): void {
     PrivacyService.getInstance().authenticateWithSystemBiometric('验证身份以打开礼记·人情簿')
       .then((outcome: BiometricAuthOutcome) => {
@@ -41,10 +47,10 @@ export struct PrivacyLockOverlay {
 
   private handleKeyPress(key: string): void {
     if (key === '生物') {
-      if (this.biometricEnabled || PrivacyService.getInstance().isBiometricSupported()) {
+      if (this.biometricEnabled) {
         this.triggerBiometric();
       } else {
-        this.errorMessage = '当前设备未开启生物识别，请输入 4 位密码';
+        this.errorMessage = '未开启生物识别解锁，请输入 4 位隐私密码';
       }
       return;
     }
@@ -87,7 +93,7 @@ export struct PrivacyLockOverlay {
           Column({ space: 12 }) {
             SealBadge({
               sealText: '礼',
-              accentColor: ThemeColors.VERMILION,
+              accentColor: this.palette().primary,
               badgeSize: 64,
               filled: true
             })
@@ -107,12 +113,12 @@ export struct PrivacyLockOverlay {
                   .width(14)
                   .height(14)
                   .borderRadius(7)
-                  .backgroundColor(dotIndex < this.pinInput.length ? ThemeColors.VERMILION : Color.Transparent)
+                  .backgroundColor(dotIndex < this.pinInput.length ? this.palette().primary : Color.Transparent)
                   .border({
                     width: 1.5,
-                    color: dotIndex < this.pinInput.length ? ThemeColors.VERMILION : ThemeColors.GOLD
+                    color: dotIndex < this.pinInput.length ? this.palette().primary : ThemeColors.GOLD
                   })
-              }, (dotIndex: number): string => `dot_${dotIndex}`)
+              }, (dotIndex: number): string => `dot_${dotIndex}_${dotIndex < this.pinInput.length ? 1 : 0}_${this.themeId}`)
             }
             .margin({ top: 18 })
 
@@ -134,16 +140,24 @@ export struct PrivacyLockOverlay {
                     .borderRadius(28)
                     .fontSize(key.length > 1 ? 14 : 23)
                     .fontWeight(key.length > 1 ? FontWeight.Medium : FontWeight.Bold)
-                    .fontColor(key.length > 1 ? ThemeColors.VERMILION : ThemeColors.INK_PRIMARY)
-                    .backgroundColor(key.length > 1 ? ThemeColors.VERMILION_SOFT : ThemeColors.PAPER_CARD)
+                    .fontColor(
+                      key === '生物' && !this.biometricEnabled
+                        ? ThemeColors.INK_MUTED
+                        : (key.length > 1 ? this.palette().primary : ThemeColors.INK_PRIMARY)
+                    )
+                    .backgroundColor(
+                      key === '生物' && !this.biometricEnabled
+                        ? ThemeColors.PAPER_SURFACE
+                        : (key.length > 1 ? this.palette().primarySoft : ThemeColors.PAPER_CARD)
+                    )
                     .border({ width: 1, color: ThemeColors.PAPER_BORDER })
                     .onClick(() => {
                       this.handleKeyPress(key);
                     })
-                }, (key: string): string => `k_${rowIndex}_${key}`)
+                }, (key: string): string => `k_${rowIndex}_${key}_${this.themeId}_${this.biometricEnabled ? 1 : 0}`)
               }
               .justifyContent(FlexAlign.Center)
-            }, (row: string[], rowIndex: number): string => `row_${rowIndex}`)
+            }, (row: string[], rowIndex: number): string => `row_${rowIndex}_${this.themeId}_${this.biometricEnabled ? 1 : 0}`)
           }
           .margin({ top: 24, bottom: 36 })
         }

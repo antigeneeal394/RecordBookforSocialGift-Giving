@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { AppConstants, GiftDirection } from '../constants/AppConstants';
-import { ThemeColors } from '../constants/ThemeConstants';
+import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { GiftRecordRow } from '../components/GiftRecordRow';
 import { PrivacyMaskText } from '../components/PrivacyMaskText';
@@ -10,6 +10,7 @@ import { BookDetailParams, RecordEditorParams } from '../model/RouteParams';
 import {
   APP_STORAGE_AMOUNT_MASKED,
   APP_STORAGE_DATA_VERSION,
+  APP_STORAGE_THEME_ID,
   AppStateService
 } from '../service/AppStateService';
 import { BackupService } from '../service/BackupService';
@@ -26,6 +27,7 @@ import { UiHelper } from '../utils/UiHelper';
 struct GiftBookDetailPage {
   @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
   @StorageProp(APP_STORAGE_AMOUNT_MASKED) amountMasked: boolean = false;
+  @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
 
   @State bookId: string = '';
   @State book: GiftBook = new GiftBook();
@@ -44,6 +46,10 @@ struct GiftBookDetailPage {
       this.bookId = params.bookId;
     }
     this.refreshData();
+  }
+
+  private palette(): ThemePalette {
+    return ThemePalettes.get(this.themeId);
   }
 
   refreshData(): void {
@@ -103,6 +109,7 @@ struct GiftBookDetailPage {
         }
       })
       .catch((err: Error) => {
+        AppStorage.setOrCreate('suppress_next_relock', false);
         UiHelper.showToast(this.getUIContext(), err.message);
       });
   }
@@ -152,7 +159,7 @@ struct GiftBookDetailPage {
           .textAlign(TextAlign.End)
           .fontSize(14)
           .fontWeight(FontWeight.Medium)
-          .fontColor(ThemeColors.VERMILION)
+          .fontColor(this.palette().primary)
           .onClick(() => {
             this.exportBookCsv();
           })

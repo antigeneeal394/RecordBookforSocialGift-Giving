@@ -323,7 +323,7 @@ export struct AnalyticsView {
                       .width('100%')
                     }
                     .width('100%')
-                  }, (cat: CategoryStat): string => `${cat.category}_${cat.amount}`)
+                  }, (cat: CategoryStat): string => `${cat.category}_${cat.count}_${cat.amount}`)
                 }
                 .width('100%')
               }
@@ -446,7 +446,7 @@ export struct AnalyticsView {
                     const params: ContactDetailParams = { contactId: rank.contactId };
                     UiHelper.pushUrl(this.getUIContext(), 'pages/ContactDetailPage', params);
                   })
-                }, (rank: ContactRankItem): string => `${rank.contactId}_${rank.totalAmount}`)
+                }, (rank: ContactRankItem): string => `${rank.contactId}_${rank.contactName}_${rank.relationGroup}_${rank.totalAmount}_${rank.netBalance}_${this.themeId}`)
               }
               .width('100%')
             }
