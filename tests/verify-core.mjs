@@ -937,6 +937,23 @@ check('正式上架发布就绪门禁（零演示数据/调试日志、最小权
     assert.ok(width === 512 && height === 512, `上架图标尺寸应为 512×512，实际 ${width}×${height}: ${relPng}`);
   }
 
+  // 校验 AppGallery Connect 1024×1024 无透明通道商店主图标
+  const storeIconRel = 'release_assets/app_icon_1024x1024.png';
+  const storeIconAbs = path.join(ROOT, storeIconRel);
+  assert.ok(fs.existsSync(storeIconAbs), `缺少 1024×1024 上架商店图标: ${storeIconRel}`);
+  const storeBuf = fs.readFileSync(storeIconAbs);
+  assert.ok(
+    storeBuf.length >= 26 &&
+    storeBuf.length < 2 * 1024 * 1024 &&
+    storeBuf[0] === 0x89 && storeBuf[1] === 0x50 && storeBuf[2] === 0x4E && storeBuf[3] === 0x47,
+    `商店图标不是合法 PNG 或超过 2MB: ${storeIconRel}`
+  );
+  const storeW = storeBuf.readUInt32BE(16);
+  const storeH = storeBuf.readUInt32BE(20);
+  const storeColorType = storeBuf[25]; // PNG color type 2 = truecolor RGB (no alpha)
+  assert.ok(storeW === 1024 && storeH === 1024, `商店图标尺寸必须为 1024×1024，实际 ${storeW}×${storeH}`);
+  assert.equal(storeColorType, 2, `商店图标应为无透明通道 RGB PNG (colorType=2)，实际 ${storeColorType}`);
+
   assert.equal(releaseViolations.length, 0, `上架发布门禁未通过:\n${releaseViolations.join('\n')}`);
 });
 
