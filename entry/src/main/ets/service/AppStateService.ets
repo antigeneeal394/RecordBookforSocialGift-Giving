@@ -21,6 +21,7 @@ import { WidgetSyncService } from './WidgetSyncService';
 export const APP_STORAGE_DATA_VERSION: string = 'app_data_version';
 export const APP_STORAGE_AMOUNT_MASKED: string = 'privacy_amount_masked';
 export const APP_STORAGE_APP_LOCKED: string = 'privacy_app_locked';
+export const APP_STORAGE_PRIVACY_CONSENTED: string = 'privacy_consent_accepted';
 export const APP_STORAGE_WIDGET_ROUTE: string = 'widget_pending_route';
 export const APP_STORAGE_THEME_ID: string = 'app_theme_id';
 
@@ -94,6 +95,7 @@ export class AppStateService {
 
     AppStorage.setOrCreate(APP_STORAGE_AMOUNT_MASKED, settings.amountMasked);
     AppStorage.setOrCreate(APP_STORAGE_APP_LOCKED, settings.appLockEnabled && settings.pinHash.length > 0);
+    AppStorage.setOrCreate(APP_STORAGE_PRIVACY_CONSENTED, settings.privacyConsentAccepted);
     AppStorage.setOrCreate(APP_STORAGE_WIDGET_ROUTE, '');
     AppStorage.setOrCreate(APP_STORAGE_THEME_ID, settings.themeId.length > 0 ? settings.themeId : 'vermilion');
     this.bumpVersion();
@@ -395,6 +397,11 @@ export class AppStateService {
   async setThemeId(themeId: string): Promise<void> {
     await PrivacyService.getInstance().setThemeId(themeId);
     AppStorage.setOrCreate(APP_STORAGE_THEME_ID, themeId);
+  }
+
+  async acceptPrivacyConsent(): Promise<void> {
+    await PrivacyService.getInstance().setPrivacyConsentAccepted(true);
+    AppStorage.setOrCreate(APP_STORAGE_PRIVACY_CONSENTED, true);
   }
 
   buildBackupPayload(): BackupPayload {

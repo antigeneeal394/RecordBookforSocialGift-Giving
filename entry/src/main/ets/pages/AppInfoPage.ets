@@ -65,7 +65,11 @@ struct AppInfoPage {
     } else {
       this.lockStatusText = '未开启';
     }
-    this.biometricSupportText = privacy.isBiometricSupported() ? '已录入系统生物特征' : '未录入或不支持';
+    if (this.activeSection === 'help' && settings.privacyConsentAccepted) {
+      this.biometricSupportText = privacy.isBiometricSupported() ? '已录入系统生物特征' : '未录入或不支持';
+    } else {
+      this.biometricSupportText = settings.privacyConsentAccepted ? '点击帮助诊断实时检测' : '同意隐私政策后检测';
+    }
     const latest: LatestBackupInfo = LatestBackupInfo.resolve(settings);
     this.latestBackupText = latest.hasBackup
       ? `${DateUtil.formatTimestamp(latest.timestamp)}（${latest.channelLabel}）`
@@ -135,6 +139,9 @@ struct AppInfoPage {
       .maxLines(1)
       .onClick(() => {
         this.activeSection = key;
+        if (key === 'help') {
+          this.refreshDiagnostics();
+        }
       })
   }
 
@@ -213,20 +220,28 @@ struct AppInfoPage {
         Column({ space: 12 }) {
           if (this.activeSection === 'privacy') {
             this.InfoParagraphCard(
+              '《礼记·人情簿》隐私政策与用户协议',
+              '应用名称：礼记·人情簿（包名：com.antigeneeal.giftbook）\n开发者：antigeneeal（个人开发者）\n生效与更新日期：2026年12月22日\n我们高度重视您的个人隐私与账本数据安全，请在使用前仔细阅读以下条款。'
+            )
+            this.InfoParagraphCard(
               '1. 纯本地离线存储承诺',
-              '《礼记·人情簿》所有礼簿、亲友档案、礼金往来明细与日程提醒均存储于您本机 HarmonyOS 应用沙箱内的 RelationalStore 数据库与 Preferences 中。本应用未声明网络访问权限，不设任何自有服务器，绝不上传、收集或分析您的个人账本数据。'
+              '《礼记·人情簿》所有礼簿、亲友档案、礼金往来明细与日程提醒均存储于您本机 HarmonyOS 应用沙箱内的 RelationalStore 数据库与 Preferences 中。本应用未声明网络访问权限（ohos.permission.INTERNET），不设任何自有服务器，绝不上传、收集或分析您的个人账本数据。'
             )
             this.InfoParagraphCard(
-              '2. 隐私锁与生物识别安全',
-              '开启应用锁后，您设置的 4 位数字隐私密码采用随机盐值 + 纯本地 SHA-256 哈希保存，不存明文。生物识别解锁仅调用系统级 UserAuthenticationKit 验证本人身份，本应用无法获取或留存您的人脸与指纹原始特征。'
+              '2. 隐私锁、权限最小化与生物识别安全',
+              '本应用仅按需声明生物识别认证（ohos.permission.ACCESS_BIOMETRIC）与系统后台代理提醒（ohos.permission.PUBLISH_AGENT_REMINDER）两项普通权限。开启应用锁后，您设置的 4 位数字隐私密码采用随机盐值 + 纯本地 SHA-256 哈希保存，不存明文；生物识别解锁仅调用系统级 UserAuthenticationKit 验证本人身份，不获取或留存您的人脸与指纹原始特征。'
             )
             this.InfoParagraphCard(
-              '3. 云备份与换机数据控制权',
-              '本应用通过鸿蒙原生 BackupExtensionAbility 响应系统整机云备份与华为手机克隆，是否开启及同步频率完全由您在系统「设置 → 云空间」中自主决定。您也可随时通过 JSON/CSV 完整导出数据或一键清空本地记录。'
+              '3. 云备份、换机与您的数据控制权',
+              '本应用通过鸿蒙原生 BackupExtensionAbility 响应系统整机云备份与华为手机克隆，是否开启及同步频率完全由您在系统「设置 → 华为账号 → 云空间 → 云备份」中自主决定。您可随时查阅、修改、通过 JSON/CSV 完整导出数据，或在「我的 → 清空全部账本记录」一键删除全部本地数据。'
             )
             this.InfoParagraphCard(
               '4. 零广告与零第三方 SDK 追踪',
-              '本应用零第三方广告 SDK、零行为埋点统计、零账号强制登录，打开即可安心记账。'
+              '本应用未集成任何第三方广告、统计分析、推送或社交 SDK，零行为埋点追踪、零账号强制登录，不向任何第三方共享、转让或公开披露您的个人信息。'
+            )
+            this.InfoParagraphCard(
+              '5. 未成年人保护与联系我们',
+              '本应用主要面向成年人家庭人情往来记录场景，不主动收集未成年人信息；如未成年人在监护人指导下使用，数据亦仅留存于本机设备。如对本政策有疑问，可在应用商店页面或项目开源主页联系开发者（antigeneeal），我们将在 15 个工作日内响应处理。'
             )
           } else if (this.activeSection === 'permissions') {
             Column({ space: 12 }) {

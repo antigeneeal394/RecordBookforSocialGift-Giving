@@ -385,7 +385,7 @@ check('ArkTS 严格空值校验、异常安全与 API 18+ UIContext 规范审计
         issues.push(`${rel}: 直接调用已废弃 getContext()，应改用 UiHelper.getAbilityContext(this.getUIContext())`);
       }
       // Verify every UiHelper method call supplies UIContext as its first argument
-      const uiHelperCallRegex = /UiHelper\.(showToast|pushUrl|back|getParams|showConfirmDialog|getAbilityContext)\(\s*([^)]*)/g;
+      const uiHelperCallRegex = /UiHelper\.(showToast|pushUrl|back|getParams|showConfirmDialog|getAbilityContext|terminateAbility)\(\s*([^)]*)/g;
       let hm;
       while ((hm = uiHelperCallRegex.exec(codeOnly)) !== null) {
         const argPreview = hm[2].trim();
@@ -609,14 +609,30 @@ check(`ArkUI 点击层级静态审计（扫描 ${allUiEtsFiles.length} 个 UI �
   assert.equal(nestedClicks.length, 0, `存在嵌套 .onClick() 点击冲突:\n${nestedClicks.join('\n')}`);
 });
 
-check('主框架悬浮按钮与隐私锁层级配置正确（Stack 独立层 + zIndex + 背景拦截）', () => {
+check('主框架悬浮按钮、隐私锁与首次启动隐私政策弹窗层级配置正确（Stack 独立层 + zIndex + 背景拦截）', () => {
   const indexSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/Index.ets'), 'utf8');
   assert.ok(indexSrc.includes('Stack({ alignContent: Alignment.Bottom })'), 'Index 根容器应使用 Stack 承载悬浮记账按钮');
   assert.ok(/\.zIndex\(\s*10\s*\)/.test(indexSrc), '中央悬浮记一笔按钮应设置独立 zIndex 层级');
-  assert.ok(/\.zIndex\(\s*100\s*\)/.test(indexSrc), 'PrivacyLockOverlay 应置于最高 zIndex(100) 层级');
+  assert.ok(/\.zIndex\(\s*100\s*\)/.test(indexSrc), 'PrivacyLockOverlay 应置于 zIndex(100) 层级');
+  assert.ok(/\.zIndex\(\s*200\s*\)/.test(indexSrc), 'PrivacyConsentOverlay 应置于最高 zIndex(200) 层级');
+  assert.ok(
+    indexSrc.includes('APP_STORAGE_PRIVACY_CONSENTED') && indexSrc.includes('PrivacyConsentOverlay'),
+    'Index 必须在首次启动时弹出 PrivacyConsentOverlay（华为应用市场审核指南 7.5 项）'
+  );
 
   const lockSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PrivacyLockOverlay.ets'), 'utf8');
   assert.ok(lockSrc.includes('.onClick(() => {'), 'PrivacyLockOverlay 应具备底层触摸拦截，防止点击穿透');
+
+  const consentSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PrivacyConsentOverlay.ets'), 'utf8');
+  assert.ok(
+    consentSrc.includes('.onClick(() => {') &&
+    consentSrc.includes('pages/AppInfoPage') &&
+    consentSrc.includes('UiHelper.terminateAbility(this.getUIContext())') &&
+    consentSrc.includes('acceptPrivacyConsent') &&
+    consentSrc.includes('不同意并退出') &&
+    consentSrc.includes('同意并继续'),
+    'PrivacyConsentOverlay 必须具备遮罩拦截、离线完整隐私政策阅读、不同意退出与同意持久化闭环'
+  );
 });
 
 check('自定义组件入参属性校验（全量自定义组件零非法属性）', () => {
@@ -630,7 +646,8 @@ check('自定义组件入参属性校验（全量自定义组件零非法属性�
     GiftBookManagerView: new Set(['toggleFormTick', 'autoCreateOnAppear', 'bottomSafePadding', 'onFormVisibleChange']),
     ContactsView: new Set(['showTitleHeader', 'bottomSafePadding']),
     AnalyticsView: new Set(['showTitleHeader', 'bottomSafePadding']),
-    MineProfileView: new Set(['refreshTick'])
+    MineProfileView: new Set(['refreshTick']),
+    PrivacyConsentOverlay: new Set(['onAccepted'])
   };
   const badProps = [];
   for (const file of allUiEtsFiles) {

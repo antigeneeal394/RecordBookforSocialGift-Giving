@@ -1,9 +1,11 @@
 import { GiftDirection } from '../constants/AppConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { PrivacyConsentOverlay } from '../components/PrivacyConsentOverlay';
 import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
 import { RecordEditorParams } from '../model/RouteParams';
 import {
   APP_STORAGE_APP_LOCKED,
+  APP_STORAGE_PRIVACY_CONSENTED,
   APP_STORAGE_THEME_ID,
   APP_STORAGE_WIDGET_ROUTE
 } from '../service/AppStateService';
@@ -17,6 +19,7 @@ import { MineProfileView } from '../views/MineProfileView';
 @Component
 struct Index {
   @StorageLink(APP_STORAGE_APP_LOCKED) isAppLocked: boolean = false;
+  @StorageLink(APP_STORAGE_PRIVACY_CONSENTED) privacyConsentAccepted: boolean = false;
   @StorageLink(APP_STORAGE_WIDGET_ROUTE) @Watch('onWidgetRouteChanged') pendingWidgetRoute: string = '';
   @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
 
@@ -41,7 +44,7 @@ struct Index {
   }
 
   private consumeWidgetRoute(): void {
-    if (this.pendingWidgetRoute.length === 0 || this.isAppLocked) {
+    if (this.pendingWidgetRoute.length === 0 || this.isAppLocked || !this.privacyConsentAccepted) {
       return;
     }
     const target: string = this.pendingWidgetRoute;
@@ -170,8 +173,8 @@ struct Index {
         UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
       })
 
-      // 隐私锁全屏拦截层（最高层级 + 彻底阻断底层触摸穿透）
-      if (this.isAppLocked) {
+      // 隐私锁全屏拦截层（已同意隐私政策后生效，彻底阻断底层触摸穿透）
+      if (this.privacyConsentAccepted && this.isAppLocked) {
         PrivacyLockOverlay({
           onUnlocked: (): void => {
             this.isAppLocked = false;
@@ -179,6 +182,17 @@ struct Index {
           }
         })
           .zIndex(100)
+      }
+
+      // 首次启动隐私政策同意弹窗（最高层级 zIndex 200，满足华为应用市场审核指南第 7.5 项）
+      if (!this.privacyConsentAccepted) {
+        PrivacyConsentOverlay({
+          onAccepted: (): void => {
+            this.privacyConsentAccepted = true;
+            this.consumeWidgetRoute();
+          }
+        })
+          .zIndex(200)
       }
     }
     .width('100%')

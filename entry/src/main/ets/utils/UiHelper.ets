@@ -94,4 +94,19 @@ export class UiHelper {
     }
     return null;
   }
+
+  static terminateAbility(uiContext: UIContext): void {
+    const ctx: common.UIAbilityContext | null = UiHelper.getAbilityContext(uiContext);
+    if (ctx === null) {
+      return;
+    }
+    try {
+      ctx.terminateSelf().catch((err: BusinessError) => {
+        Logger.warn('UiHelper', `terminateSelf rejected: code=${err.code}, msg=${err.message}`);
+      });
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.warn('UiHelper', `terminateSelf threw: code=${err.code}, msg=${err.message}`);
+    }
+  }
 }

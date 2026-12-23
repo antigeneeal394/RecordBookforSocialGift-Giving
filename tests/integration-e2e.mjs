@@ -535,6 +535,7 @@ import {
   APP_STORAGE_AMOUNT_MASKED,
   APP_STORAGE_APP_LOCKED,
   APP_STORAGE_DATA_VERSION,
+  APP_STORAGE_PRIVACY_CONSENTED,
   APP_STORAGE_WIDGET_ROUTE,
   AppStateService
 } from './service/AppStateService.ts';
@@ -568,13 +569,21 @@ async function main(): Promise<void> {
 
   console.log('\\n=== E2E 端到端全功能集成测试（真实 SQLite + HarmonyOS Kit 仿真） ===');
 
-  await test('模块1 - 启动初始化、建表 DDL 与纯净空白首次启动（零演示数据注入）', async () => {
+  await test('模块1 - 启动初始化、建表 DDL、首次隐私政策待同意态与纯净空白启动', async () => {
     await app.init(ctx);
     assert.equal(app.getBooks().length, 0, '正式版首次启动应保持纯净空白（0 本礼簿）');
     assert.equal(app.getContacts().length, 0, '正式版首次启动应保持纯净空白（0 位亲友）');
     assert.equal(app.getRecords().length, 0, '正式版首次启动应保持纯净空白（0 笔记录）');
     assert.equal(app.getReminders().length, 0, '正式版首次启动应保持纯净空白（0 条提醒）');
+    assert.equal(privacy.getSettings().privacyConsentAccepted, false, '首次启动尚未点击同意前 privacyConsentAccepted 必须为 false');
+    assert.equal(AppStorage.get<boolean>(APP_STORAGE_PRIVACY_CONSENTED), false, 'AppStorage 首次启动应触发隐私政策弹窗');
     assert.ok((AppStorage.get<number>(APP_STORAGE_DATA_VERSION) ?? 0) >= 1);
+
+    // 模拟用户点击「同意并继续」并校验持久化
+    await app.acceptPrivacyConsent();
+    assert.equal(AppStorage.get<boolean>(APP_STORAGE_PRIVACY_CONSENTED), true);
+    await privacy.reloadSettings();
+    assert.equal(privacy.getSettings().privacyConsentAccepted, true, '同意隐私政策后应持久化至 Preferences');
 
     const emptySnap = AnalyticsEngine.buildWidgetSnapshot(app.getRecords(), app.getReminders(), false);
     assert.equal(emptySnap.receivedText, '¥0');
@@ -1250,12 +1259,14 @@ async function main(): Promise<void> {
     assert.equal(app.getRecords().length, 0);
     assert.equal(app.hasLocalSafetySnapshot(), false, '用户主动清空后应同步清除本地升级快照');
     assert.equal(privacy.getSettings().dataClearedByUser, true);
+    assert.equal(privacy.getSettings().privacyConsentAccepted, true, '清空账本记录不应重置用户已同意隐私政策的状态');
 
     await privacy.recordAppVersion(999500, '0.9.95');
     (app as any).initialized = false;
     await app.init(upgradeCtx);
     assert.equal(app.getBooks().length, 0, '主动清空后跨版本更新不得误注入示例礼簿');
     assert.equal(app.getRecords().length, 0, '主动清空后跨版本更新不得误复活已清空记录');
+    assert.equal(AppStorage.get<boolean>(APP_STORAGE_PRIVACY_CONSENTED), true, '版本升级后已同意隐私政策状态应完整保留');
 
     fs.rmSync(upgradeFilesDir, { recursive: true, force: true });
     if (fs.existsSync(preUpgradeDbPath)) {

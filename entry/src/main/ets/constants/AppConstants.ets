@@ -73,6 +73,7 @@ export class AppConstants {
   static readonly PREF_KEY_BIOMETRIC_ENABLED: string = 'privacy_biometric_enabled';
   static readonly PREF_KEY_PIN_HASH: string = 'privacy_pin_hash';
   static readonly PREF_KEY_PIN_SALT: string = 'privacy_pin_salt';
+  static readonly PREF_KEY_PRIVACY_CONSENT_ACCEPTED: string = 'app_privacy_consent_accepted';
   static readonly PREF_KEY_DATA_CLEARED_BY_USER: string = 'app_data_cleared_by_user';
   static readonly PREF_KEY_LAST_APP_VERSION_CODE: string = 'app_last_version_code';
   static readonly PREF_KEY_LAST_APP_VERSION_NAME: string = 'app_last_version_name';
