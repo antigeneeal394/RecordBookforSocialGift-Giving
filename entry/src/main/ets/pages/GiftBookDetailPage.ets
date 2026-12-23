@@ -3,12 +3,14 @@ import { AppConstants, GiftDirection } from '../constants/AppConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { GiftRecordRow } from '../components/GiftRecordRow';
+import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
 import { PrivacyMaskText } from '../components/PrivacyMaskText';
 import { GiftBook } from '../model/GiftBook';
 import { GiftRecord, RecordFilter } from '../model/GiftRecord';
 import { BookDetailParams, RecordEditorParams } from '../model/RouteParams';
 import {
   APP_STORAGE_AMOUNT_MASKED,
+  APP_STORAGE_APP_LOCKED,
   APP_STORAGE_DATA_VERSION,
   APP_STORAGE_THEME_ID,
   AppStateService
@@ -28,6 +30,7 @@ struct GiftBookDetailPage {
   @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
   @StorageProp(APP_STORAGE_AMOUNT_MASKED) amountMasked: boolean = false;
   @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
+  @StorageLink(APP_STORAGE_APP_LOCKED) isAppLocked: boolean = false;
 
   @State bookId: string = '';
   @State book: GiftBook = new GiftBook();
@@ -46,6 +49,10 @@ struct GiftBookDetailPage {
       this.bookId = params.bookId;
     }
     this.refreshData();
+  }
+
+  onBackPress(): boolean {
+    return this.isAppLocked;
   }
 
   private palette(): ThemePalette {
@@ -131,7 +138,8 @@ struct GiftBookDetailPage {
   }
 
   build() {
-    Column() {
+    Stack() {
+      Column() {
       // 顶栏
       Row() {
         Text('< 返回')
@@ -335,9 +343,21 @@ struct GiftBookDetailPage {
       }
       .layoutWeight(1)
       .scrollBar(BarState.Off)
+      }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(ThemeColors.PAPER_BG)
+
+      if (this.isAppLocked) {
+        PrivacyLockOverlay({
+          onUnlocked: (): void => {
+            this.isAppLocked = false;
+          }
+        })
+          .zIndex(100)
+      }
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(ThemeColors.PAPER_BG)
   }
 }

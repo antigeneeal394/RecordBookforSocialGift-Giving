@@ -404,6 +404,12 @@ export class AppStateService {
     AppStorage.setOrCreate(APP_STORAGE_PRIVACY_CONSENTED, true);
   }
 
+  async revokePrivacyConsent(): Promise<void> {
+    await PrivacyService.getInstance().setPrivacyConsentAccepted(false);
+    AppStorage.setOrCreate(APP_STORAGE_PRIVACY_CONSENTED, false);
+    AppStorage.setOrCreate(APP_STORAGE_APP_LOCKED, false);
+  }
+
   buildBackupPayload(): BackupPayload {
     const payload: BackupPayload = new BackupPayload();
     payload.schemaVersion = AppConstants.BACKUP_SCHEMA_VERSION;

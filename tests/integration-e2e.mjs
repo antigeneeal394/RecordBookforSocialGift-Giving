@@ -1021,6 +1021,18 @@ async function main(): Promise<void> {
     ability.onBackground();
     assert.equal(AppStorage.get<boolean>(APP_STORAGE_APP_LOCKED), false);
     assert.equal(AppStorage.get<boolean>('suppress_next_relock'), false);
+
+    // 撤回隐私政策同意后：退后台不得触发隐私锁，且已保存账本数据完整留存；重新同意后恢复正常
+    const recCountBeforeRevoke = app.getRecords().length;
+    await app.revokePrivacyConsent();
+    assert.equal(AppStorage.get<boolean>(APP_STORAGE_PRIVACY_CONSENTED), false);
+    assert.equal(privacy.getSettings().privacyConsentAccepted, false);
+    assert.equal(app.getRecords().length, recCountBeforeRevoke, '撤回隐私政策同意不得删除本地账本记录');
+    AppStorage.setOrCreate(APP_STORAGE_APP_LOCKED, false);
+    ability.onBackground();
+    assert.equal(AppStorage.get<boolean>(APP_STORAGE_APP_LOCKED), false, '未同意隐私政策前退后台不得弹出隐私锁');
+    await app.acceptPrivacyConsent();
+    assert.equal(AppStorage.get<boolean>(APP_STORAGE_PRIVACY_CONSENTED), true);
   });
 
   await test('模块7 - 鸿蒙原生 BackupExtensionAbility（手机克隆/系统云备份、双通道自愈与新机数据净化）', async () => {

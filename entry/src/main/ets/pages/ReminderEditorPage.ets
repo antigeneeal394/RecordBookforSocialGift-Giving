@@ -3,9 +3,14 @@ import { AppConstants, ReminderStatus } from '../constants/AppConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { CategoryGridSelector } from '../components/CategoryGridSelector';
 import { LunarDatePickerDialog } from '../components/LunarDatePickerDialog';
+import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
 import { ReminderEvent } from '../model/ReminderEvent';
 import { ReminderEditorParams } from '../model/RouteParams';
-import { APP_STORAGE_THEME_ID, AppStateService } from '../service/AppStateService';
+import {
+  APP_STORAGE_APP_LOCKED,
+  APP_STORAGE_THEME_ID,
+  AppStateService
+} from '../service/AppStateService';
 import { DateUtil } from '../utils/DateUtil';
 import { UiHelper } from '../utils/UiHelper';
 
@@ -16,6 +21,7 @@ import { UiHelper } from '../utils/UiHelper';
 @Component
 struct ReminderEditorPage {
   @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
+  @StorageLink(APP_STORAGE_APP_LOCKED) isAppLocked: boolean = false;
   @State editingId: string = '';
   @State title: string = '';
   @State contactName: string = '';
@@ -88,6 +94,10 @@ struct ReminderEditorPage {
     }
   }
 
+  onBackPress(): boolean {
+    return this.isAppLocked;
+  }
+
   private palette(): ThemePalette {
     return ThemePalettes.get(this.themeId);
   }
@@ -122,10 +132,16 @@ struct ReminderEditorPage {
     ev.createdAt = this.existingCreatedAt;
 
     const context: common.UIAbilityContext | null = UiHelper.getAbilityContext(this.getUIContext());
+    // 系统通知授权弹窗可能短暂触发 onBackground，防止已开启隐私锁时误锁屏
+    AppStorage.setOrCreate('suppress_next_relock', true);
     AppStateService.getInstance().saveReminder(ev, context !== null ? context : undefined).then((saved: ReminderEvent) => {
+      AppStorage.setOrCreate('suppress_next_relock', false);
       const sysTip: string = saved.systemReminderId >= 0 ? '（已同步系统日历提醒）' : '（已加入应用人情日程）';
       UiHelper.showToast(this.getUIContext(), `提醒已保存${sysTip}`);
       UiHelper.back(this.getUIContext());
+    }).catch(() => {
+      AppStorage.setOrCreate('suppress_next_relock', false);
+      UiHelper.showToast(this.getUIContext(), '保存提醒失败，请重试');
     });
   }
 
@@ -149,7 +165,8 @@ struct ReminderEditorPage {
   }
 
   build() {
-    Column() {
+    Stack() {
+      Column() {
       Row() {
         Text('取消')
           .width(68)
@@ -450,9 +467,21 @@ struct ReminderEditorPage {
       }
       .layoutWeight(1)
       .scrollBar(BarState.Off)
+      }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(ThemeColors.PAPER_BG)
+
+      if (this.isAppLocked) {
+        PrivacyLockOverlay({
+          onUnlocked: (): void => {
+            this.isAppLocked = false;
+          }
+        })
+          .zIndex(100)
+      }
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(ThemeColors.PAPER_BG)
   }
 }

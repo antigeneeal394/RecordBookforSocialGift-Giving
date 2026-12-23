@@ -6,10 +6,15 @@ import {
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { CategoryGridSelector } from '../components/CategoryGridSelector';
 import { LunarDatePickerDialog } from '../components/LunarDatePickerDialog';
+import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
 import { GiftBook } from '../model/GiftBook';
 import { GiftRecord } from '../model/GiftRecord';
 import { RecordEditorParams } from '../model/RouteParams';
-import { APP_STORAGE_THEME_ID, AppStateService } from '../service/AppStateService';
+import {
+  APP_STORAGE_APP_LOCKED,
+  APP_STORAGE_THEME_ID,
+  AppStateService
+} from '../service/AppStateService';
 import { DateUtil } from '../utils/DateUtil';
 import { FormatUtil } from '../utils/FormatUtil';
 import { UiHelper } from '../utils/UiHelper';
@@ -21,6 +26,7 @@ import { UiHelper } from '../utils/UiHelper';
 @Component
 struct RecordEditorPage {
   @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
+  @StorageLink(APP_STORAGE_APP_LOCKED) isAppLocked: boolean = false;
   @State editingId: string = '';
   @State giftDirection: GiftDirection = GiftDirection.GIVE;
   @State amountText: string = '';
@@ -216,8 +222,13 @@ struct RecordEditorPage {
       })
   }
 
+  onBackPress(): boolean {
+    return this.isAppLocked;
+  }
+
   build() {
-    Column() {
+    Stack() {
+      Column() {
       // 顶栏
       Row() {
         Text('取消')
@@ -599,9 +610,21 @@ struct RecordEditorPage {
       }
       .layoutWeight(1)
       .scrollBar(BarState.Off)
+      }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(ThemeColors.PAPER_BG)
+
+      if (this.isAppLocked) {
+        PrivacyLockOverlay({
+          onUnlocked: (): void => {
+            this.isAppLocked = false;
+          }
+        })
+          .zIndex(100)
+      }
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(ThemeColors.PAPER_BG)
   }
 }

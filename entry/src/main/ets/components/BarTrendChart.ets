@@ -123,6 +123,11 @@ export struct BarTrendChart {
           this.canvasReady = true;
           this.drawBars();
         })
+        .onAreaChange((_oldVal: Area, _newVal: Area) => {
+          if (this.canvasReady) {
+            this.drawBars();
+          }
+        })
     }
     .width('100%')
   }

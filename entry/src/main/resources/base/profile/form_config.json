@@ -10,7 +10,7 @@
         "designWidth": 720,
         "autoDesignWidth": true
       },
-      "colorMode": "auto",
+      "colorMode": "light",
       "isDynamic": true,
       "isDefault": true,
       "updateEnabled": true,

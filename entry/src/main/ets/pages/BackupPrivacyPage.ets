@@ -1,7 +1,9 @@
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
 import { RdbHelper } from '../database/RdbHelper';
 import { LatestBackupInfo, PrivacySettings } from '../model/SettingsModel';
 import {
+  APP_STORAGE_APP_LOCKED,
   APP_STORAGE_DATA_VERSION,
   APP_STORAGE_THEME_ID,
   AppStateService
@@ -19,6 +21,7 @@ import { UiHelper } from '../utils/UiHelper';
 struct BackupPrivacyPage {
   @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshState') dataVersion: number = 0;
   @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
+  @StorageLink(APP_STORAGE_APP_LOCKED) isAppLocked: boolean = false;
 
   @State lastSystemBackupAt: number = 0;
   @State lastSystemRestoreAt: number = 0;
@@ -33,6 +36,10 @@ struct BackupPrivacyPage {
     PrivacyService.getInstance().reloadSettings().then(() => {
       this.refreshState();
     });
+  }
+
+  onBackPress(): boolean {
+    return this.isAppLocked;
   }
 
   private palette(): ThemePalette {
@@ -62,7 +69,8 @@ struct BackupPrivacyPage {
   }
 
   build() {
-    Column() {
+    Stack() {
+      Column() {
       // 顶栏
       Row() {
         Text('< 返回')
@@ -312,9 +320,21 @@ struct BackupPrivacyPage {
       }
       .layoutWeight(1)
       .scrollBar(BarState.Off)
+      }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(ThemeColors.PAPER_BG)
+
+      if (this.isAppLocked) {
+        PrivacyLockOverlay({
+          onUnlocked: (): void => {
+            this.isAppLocked = false;
+          }
+        })
+          .zIndex(100)
+      }
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(ThemeColors.PAPER_BG)
   }
 }

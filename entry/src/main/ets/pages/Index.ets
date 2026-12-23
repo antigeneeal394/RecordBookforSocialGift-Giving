@@ -112,20 +112,26 @@ struct Index {
         .layoutWeight(1)
         .width('100%')
 
-        // 鸿蒙原生 SymbolGlyph 底部导航栏：「礼簿 / 日程 / 〔+〕 / 统计 / 我的」
+        // 鸿蒙原生 SymbolGlyph 底部导航栏：「礼簿 / 日程 / 〔+〕 / 统计 / 我的」（宽屏/平板居中限宽，手机端满宽不变）
         Row() {
-          this.NavTabItem(0, $r('sys.symbol.doc_text'), $r('sys.symbol.doc_text_fill'), '礼簿')
-          this.NavTabItem(1, $r('sys.symbol.calendar'), $r('sys.symbol.calendar_fill'), '日程')
+          Row() {
+            this.NavTabItem(0, $r('sys.symbol.doc_text'), $r('sys.symbol.doc_text_fill'), '礼簿')
+            this.NavTabItem(1, $r('sys.symbol.calendar'), $r('sys.symbol.calendar_fill'), '日程')
 
-          Column()
-            .width(72)
-            .height('100%')
+            Column()
+              .width(72)
+              .height('100%')
 
-          this.NavTabItem(2, $r('sys.symbol.data_proportion'), $r('sys.symbol.data_proportion'), '统计')
-          this.NavTabItem(3, $r('sys.symbol.person'), $r('sys.symbol.person_fill'), '我的')
+            this.NavTabItem(2, $r('sys.symbol.data_proportion'), $r('sys.symbol.data_proportion'), '统计')
+            this.NavTabItem(3, $r('sys.symbol.person'), $r('sys.symbol.person_fill'), '我的')
+          }
+          .width('100%')
+          .constraintSize({ maxWidth: 680 })
+          .height('100%')
         }
         .width('100%')
         .height(64)
+        .justifyContent(FlexAlign.Center)
         .backgroundColor(ThemeColors.PAPER_CARD)
         .border({ width: { top: 1 }, color: ThemeColors.PAPER_BORDER })
         .padding({ left: 6, right: 6, bottom: 2 })

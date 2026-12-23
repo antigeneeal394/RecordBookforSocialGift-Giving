@@ -88,10 +88,23 @@ export struct PrivacyConsentOverlay {
         // 中部可滚动正文区（固定 maxHeight 保障小屏/大字号下底部双按钮永不裁切）
         Scroll() {
           Column({ space: 10 }) {
-            Text('欢迎使用《礼记·人情簿》！我们高度重视您的个人信息与隐私安全。在您开始使用前，请仔细阅读并充分理解《隐私政策与用户协议》的全部内容：')
-              .fontSize(13)
-              .fontColor(ThemeColors.INK_PRIMARY)
-              .lineHeight(20)
+            Text() {
+              Span('欢迎使用《礼记·人情簿》！我们高度重视您的个人信息与隐私安全。在您开始使用前，请仔细阅读并充分理解')
+                .fontSize(13)
+                .fontColor(ThemeColors.INK_PRIMARY)
+              Span('《隐私政策与用户协议》')
+                .fontSize(13)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(this.palette().primary)
+                .decoration({ type: TextDecorationType.Underline, color: this.palette().primary })
+                .onClick(() => {
+                  this.openPolicySection('privacy');
+                })
+              Span('的全部内容：')
+                .fontSize(13)
+                .fontColor(ThemeColors.INK_PRIMARY)
+            }
+            .lineHeight(20)
 
             Column({ space: 8 }) {
               Text('1. 纯本地离线存储：您录入的礼簿、亲友档案、礼金明细与日程提醒均仅保存在您本机 HarmonyOS 应用沙箱中。本应用未申请网络权限，无自有服务器、无账号登录、无广告且零第三方 SDK。')

@@ -1,8 +1,13 @@
 import { RepayStatus } from '../constants/AppConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
 import { PendingRepayListView } from '../components/PendingRepayListView';
+import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
 import { GiftRecord } from '../model/GiftRecord';
-import { APP_STORAGE_DATA_VERSION, AppStateService } from '../service/AppStateService';
+import {
+  APP_STORAGE_APP_LOCKED,
+  APP_STORAGE_DATA_VERSION,
+  AppStateService
+} from '../service/AppStateService';
 import { UiHelper } from '../utils/UiHelper';
 
 /**
@@ -12,10 +17,15 @@ import { UiHelper } from '../utils/UiHelper';
 @Component
 struct PendingRepayPage {
   @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshCount') dataVersion: number = 0;
+  @StorageLink(APP_STORAGE_APP_LOCKED) isAppLocked: boolean = false;
   @State allPendingCount: number = 0;
 
   aboutToAppear(): void {
     this.refreshCount();
+  }
+
+  onBackPress(): boolean {
+    return this.isAppLocked;
   }
 
   refreshCount(): void {
@@ -30,49 +40,62 @@ struct PendingRepayPage {
   }
 
   build() {
-    Column() {
-      // 顶栏
-      Row() {
-        Text('< 返回')
-          .width(72)
-          .height(44)
-          .textAlign(TextAlign.Start)
-          .fontSize(15)
-          .fontColor(ThemeColors.INK_SECONDARY)
-          .onClick(() => {
-            UiHelper.back(this.getUIContext());
-          })
-
-        Text('待还人情清单')
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
-          .fontSize(17)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeColors.INK_PRIMARY)
-          .maxLines(1)
-
-        Text(`${this.allPendingCount} 笔`)
-          .width(72)
-          .height(44)
-          .textAlign(TextAlign.End)
-          .fontSize(13)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(ThemeColors.AMBER)
-      }
-      .width('100%')
-      .padding({ left: 16, right: 16, top: 8, bottom: 4 })
-
+    Stack() {
       Column() {
-        PendingRepayListView({
-          showEmptyBackAction: true,
-          bottomSafePadding: 20
-        })
+        // 顶栏
+        Row() {
+          Text('< 返回')
+            .width(72)
+            .height(44)
+            .textAlign(TextAlign.Start)
+            .fontSize(15)
+            .fontColor(ThemeColors.INK_SECONDARY)
+            .onClick(() => {
+              UiHelper.back(this.getUIContext());
+            })
+
+          Text('待还人情清单')
+            .layoutWeight(1)
+            .textAlign(TextAlign.Center)
+            .fontSize(17)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(ThemeColors.INK_PRIMARY)
+            .maxLines(1)
+
+          Text(`${this.allPendingCount} 笔`)
+            .width(72)
+            .height(44)
+            .textAlign(TextAlign.End)
+            .fontSize(13)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(ThemeColors.AMBER)
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 8, bottom: 4 })
+
+        Column() {
+          PendingRepayListView({
+            showEmptyBackAction: true,
+            bottomSafePadding: 20
+          })
+        }
+        .width('100%')
+        .layoutWeight(1)
       }
       .width('100%')
-      .layoutWeight(1)
+      .height('100%')
+      .backgroundColor(ThemeColors.PAPER_BG)
+
+      if (this.isAppLocked) {
+        PrivacyLockOverlay({
+          onUnlocked: (): void => {
+            this.isAppLocked = false;
+          }
+        })
+          .zIndex(100)
+      }
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(ThemeColors.PAPER_BG)
   }
 }

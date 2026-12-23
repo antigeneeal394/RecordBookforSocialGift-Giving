@@ -1,10 +1,16 @@
 import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import { AppConstants } from '../constants/AppConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
 import { RdbHelper } from '../database/RdbHelper';
 import { AppInfoParams } from '../model/RouteParams';
 import { LatestBackupInfo, PrivacySettings } from '../model/SettingsModel';
-import { APP_STORAGE_THEME_ID, AppStateService } from '../service/AppStateService';
+import {
+  APP_STORAGE_APP_LOCKED,
+  APP_STORAGE_PRIVACY_CONSENTED,
+  APP_STORAGE_THEME_ID,
+  AppStateService
+} from '../service/AppStateService';
 import { PrivacyService } from '../service/PrivacyService';
 import { DateUtil } from '../utils/DateUtil';
 import { UiHelper } from '../utils/UiHelper';
@@ -16,6 +22,8 @@ import { UiHelper } from '../utils/UiHelper';
 @Component
 struct AppInfoPage {
   @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
+  @StorageLink(APP_STORAGE_APP_LOCKED) isAppLocked: boolean = false;
+  @StorageLink(APP_STORAGE_PRIVACY_CONSENTED) privacyConsentAccepted: boolean = false;
 
   @State activeSection: string = 'privacy'; // 'privacy' | 'permissions' | 'changelog' | 'help'
   @State bookCount: number = 0;
@@ -42,6 +50,10 @@ struct AppInfoPage {
       }
     }
     this.refreshDiagnostics();
+  }
+
+  onBackPress(): boolean {
+    return this.privacyConsentAccepted && this.isAppLocked;
   }
 
   private palette(): ThemePalette {
@@ -121,6 +133,21 @@ struct AppInfoPage {
     }
   }
 
+  private confirmRevokeConsent(): void {
+    UiHelper.showConfirmDialog(
+      this.getUIContext(),
+      '撤回隐私政策同意',
+      '撤回同意不会删除您已保存的本地礼簿与账本记录。确认撤回后，应用将安全退出并在下次打开时重新弹出《隐私政策与用户协议》提示。确定撤回吗？',
+      '确认撤回并退出',
+      ThemeColors.VERMILION,
+      () => {
+        AppStateService.getInstance().revokePrivacyConsent().then(() => {
+          UiHelper.terminateAbility(this.getUIContext());
+        });
+      }
+    );
+  }
+
   @Builder
   SectionTab(key: string, label: string) {
     Text(label)
@@ -166,7 +193,8 @@ struct AppInfoPage {
   }
 
   build() {
-    Column() {
+    Stack() {
+      Column() {
       // 顶栏
       Row() {
         Text('< 返回')
@@ -243,6 +271,37 @@ struct AppInfoPage {
               '5. 未成年人保护与联系我们',
               '本应用主要面向成年人家庭人情往来记录场景，不主动收集未成年人信息；如未成年人在监护人指导下使用，数据亦仅留存于本机设备。如对本政策有疑问，可在应用商店页面或项目开源主页联系开发者（antigeneeal），我们将在 15 个工作日内响应处理。'
             )
+
+            if (this.privacyConsentAccepted) {
+              Column({ space: 10 }) {
+                Text('撤回隐私政策同意')
+                  .fontSize(14)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(ThemeColors.INK_PRIMARY)
+                Text('您享有随时撤回隐私政策同意的权利。撤回不会删除本地已记录的账本数据，应用将安全退出并在下次打开时重新向您提示隐私政策。')
+                  .fontSize(12.5)
+                  .fontColor(ThemeColors.INK_SECONDARY)
+                  .lineHeight(19)
+                Button('撤回隐私政策同意')
+                  .width('100%')
+                  .height(40)
+                  .fontSize(13)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(ThemeColors.VERMILION)
+                  .backgroundColor(ThemeColors.VERMILION_SOFT)
+                  .borderRadius(10)
+                  .border({ width: 1, color: '#F0D0CD' })
+                  .onClick(() => {
+                    this.confirmRevokeConsent();
+                  })
+              }
+              .width('100%')
+              .padding(16)
+              .backgroundColor(ThemeColors.PAPER_CARD)
+              .borderRadius(14)
+              .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+              .alignItems(HorizontalAlign.Start)
+            }
           } else if (this.activeSection === 'permissions') {
             Column({ space: 12 }) {
               Text('已声明系统权限清单（最小必要原则）')
@@ -451,9 +510,21 @@ struct AppInfoPage {
       }
       .layoutWeight(1)
       .scrollBar(BarState.Off)
+      }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(ThemeColors.PAPER_BG)
+
+      if (this.privacyConsentAccepted && this.isAppLocked) {
+        PrivacyLockOverlay({
+          onUnlocked: (): void => {
+            this.isAppLocked = false;
+          }
+        })
+          .zIndex(100)
+      }
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(ThemeColors.PAPER_BG)
   }
 }

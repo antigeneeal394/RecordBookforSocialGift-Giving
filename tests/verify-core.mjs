@@ -626,13 +626,49 @@ check('主框架悬浮按钮、隐私锁与首次启动隐私政策弹窗层级�
   const consentSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PrivacyConsentOverlay.ets'), 'utf8');
   assert.ok(
     consentSrc.includes('.onClick(() => {') &&
+    consentSrc.includes("Span('《隐私政策与用户协议》')") &&
     consentSrc.includes('pages/AppInfoPage') &&
     consentSrc.includes('UiHelper.terminateAbility(this.getUIContext())') &&
     consentSrc.includes('acceptPrivacyConsent') &&
     consentSrc.includes('不同意并退出') &&
     consentSrc.includes('同意并继续'),
-    'PrivacyConsentOverlay 必须具备遮罩拦截、离线完整隐私政策阅读、不同意退出与同意持久化闭环'
+    'PrivacyConsentOverlay 必须具备遮罩拦截、正文内嵌可点击高亮协议、离线阅读、不同意退出与同意持久化闭环'
   );
+
+  // 华为应用市场审核指南 §7.11：必须提供「撤回隐私政策同意」便捷入口
+  const appInfoSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/AppInfoPage.ets'), 'utf8');
+  assert.ok(
+    appInfoSrc.includes('撤回隐私政策同意') &&
+    appInfoSrc.includes('revokePrivacyConsent') &&
+    appInfoSrc.includes('UiHelper.terminateAbility(this.getUIContext())'),
+    'AppInfoPage 必须提供「撤回隐私政策同意」入口（审核指南 7.11 项）'
+  );
+
+  // 全页面隐私锁全覆盖（避免停留在子页面退后台再返回时绕过隐私锁）
+  const lockedSubPages = [
+    'pages/RecordEditorPage.ets',
+    'pages/GiftBookDetailPage.ets',
+    'pages/ContactDetailPage.ets',
+    'pages/ReminderEditorPage.ets',
+    'pages/PendingRepayPage.ets',
+    'pages/BackupPrivacyPage.ets',
+    'pages/AppInfoPage.ets'
+  ];
+  for (const relPage of lockedSubPages) {
+    const pSrc = fs.readFileSync(path.join(ETS_ROOT, relPage), 'utf8');
+    assert.ok(
+      pSrc.includes('PrivacyLockOverlay') && pSrc.includes('onBackPress(): boolean'),
+      `${relPage} 必须挂载 PrivacyLockOverlay 与 onBackPress 锁屏防返回穿透`
+    );
+  }
+
+  // 多窗 / 折叠屏 / 平板 Canvas 尺寸变化重绘与服务卡片浅色显式声明
+  const barSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/BarTrendChart.ets'), 'utf8');
+  const ringSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/RingChartView.ets'), 'utf8');
+  assert.ok(barSrc.includes('.onAreaChange(') && ringSrc.includes('.onAreaChange('), 'Canvas 图表必须监听 onAreaChange 以适配多窗/折叠屏/平板');
+
+  const formCfg = parsedConfigs.get('entry/src/main/resources/base/profile/form_config.json');
+  assert.equal(formCfg.forms[0].colorMode, 'light', 'form_config.json 应显式声明 colorMode=light 防止深色模式反色');
 });
 
 check('自定义组件入参属性校验（全量自定义组件零非法属性）', () => {

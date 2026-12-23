@@ -81,6 +81,11 @@ export struct RingChartView {
           this.canvasReady = true;
           this.drawRing();
         })
+        .onAreaChange((_oldVal: Area, _newVal: Area) => {
+          if (this.canvasReady) {
+            this.drawRing();
+          }
+        })
 
       Column({ space: 4 }) {
         Text(this.centerTitle)

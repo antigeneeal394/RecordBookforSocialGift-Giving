@@ -54,7 +54,7 @@ export default class EntryAbility extends UIAbility {
   onBackground(): void {
     Logger.info('EntryAbility', 'onBackground');
     const settings: PrivacySettings = PrivacyService.getInstance().getSettings();
-    if (settings.appLockEnabled && settings.pinHash.length > 0) {
+    if (settings.privacyConsentAccepted && settings.appLockEnabled && settings.pinHash.length > 0) {
       const suppressRelock: boolean = AppStorage.get<boolean>('suppress_next_relock') ?? false;
       if (suppressRelock) {
         AppStorage.setOrCreate('suppress_next_relock', false);

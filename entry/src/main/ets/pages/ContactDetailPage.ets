@@ -2,11 +2,13 @@ import { AppConstants, GiftDirection } from '../constants/AppConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { GiftRecordRow } from '../components/GiftRecordRow';
+import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
 import { PrivacyMaskText } from '../components/PrivacyMaskText';
 import { Contact } from '../model/Contact';
 import { GiftRecord } from '../model/GiftRecord';
 import { ContactDetailParams, RecordEditorParams } from '../model/RouteParams';
 import {
+  APP_STORAGE_APP_LOCKED,
   APP_STORAGE_DATA_VERSION,
   APP_STORAGE_THEME_ID,
   AppStateService
@@ -22,6 +24,7 @@ import { UiHelper } from '../utils/UiHelper';
 struct ContactDetailPage {
   @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
   @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
+  @StorageLink(APP_STORAGE_APP_LOCKED) isAppLocked: boolean = false;
 
   @State contactId: string = '';
   @State contact: Contact = new Contact();
@@ -46,6 +49,10 @@ struct ContactDetailPage {
       this.contactId = params.contactId;
     }
     this.refreshData();
+  }
+
+  onBackPress(): boolean {
+    return this.isAppLocked;
   }
 
   private palette(): ThemePalette {
@@ -143,7 +150,8 @@ struct ContactDetailPage {
   }
 
   build() {
-    Column() {
+    Stack() {
+      Column() {
       // 顶栏
       Row() {
         Text('< 返回')
@@ -492,9 +500,21 @@ struct ContactDetailPage {
       }
       .layoutWeight(1)
       .scrollBar(BarState.Off)
+      }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(ThemeColors.PAPER_BG)
+
+      if (this.isAppLocked) {
+        PrivacyLockOverlay({
+          onUnlocked: (): void => {
+            this.isAppLocked = false;
+          }
+        })
+          .zIndex(100)
+      }
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(ThemeColors.PAPER_BG)
   }
 }
