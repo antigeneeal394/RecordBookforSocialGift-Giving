@@ -24,7 +24,7 @@ export class GiftRecordDao {
       Logger.error('GiftRecordDao', `queryAll failed: code=${err.code}, msg=${err.message}`);
       throw new Error(`查询礼金记录失败: ${err.message}`);
     } finally {
-      this.closeResultSet(resultSet);
+      RdbReadUtil.closeResultSet(resultSet, 'GiftRecordDao');
     }
   }
 
@@ -44,7 +44,7 @@ export class GiftRecordDao {
       Logger.error('GiftRecordDao', `queryById failed: code=${err.code}, msg=${err.message}`);
       throw new Error(`查询单笔礼金失败: ${err.message}`);
     } finally {
-      this.closeResultSet(resultSet);
+      RdbReadUtil.closeResultSet(resultSet, 'GiftRecordDao');
     }
   }
 
@@ -65,7 +65,7 @@ export class GiftRecordDao {
       Logger.error('GiftRecordDao', `queryByBookId failed: code=${err.code}, msg=${err.message}`);
       throw new Error(`查询礼簿明细失败: ${err.message}`);
     } finally {
-      this.closeResultSet(resultSet);
+      RdbReadUtil.closeResultSet(resultSet, 'GiftRecordDao');
     }
   }
 
@@ -86,7 +86,7 @@ export class GiftRecordDao {
       Logger.error('GiftRecordDao', `queryByContactId failed: code=${err.code}, msg=${err.message}`);
       throw new Error(`查询亲友往来失败: ${err.message}`);
     } finally {
-      this.closeResultSet(resultSet);
+      RdbReadUtil.closeResultSet(resultSet, 'GiftRecordDao');
     }
   }
 
@@ -200,16 +200,6 @@ export class GiftRecordDao {
       const err: BusinessError = e as BusinessError;
       Logger.error('GiftRecordDao', `clearAll failed: code=${err.code}, msg=${err.message}`);
       throw new Error(`清空礼金记录失败: ${err.message}`);
-    }
-  }
-
-  private closeResultSet(resultSet: relationalStore.ResultSet | null): void {
-    if (resultSet !== null) {
-      try {
-        resultSet.close();
-      } catch (_closeErr) {
-        Logger.warn('GiftRecordDao', 'Failed to close ResultSet');
-      }
     }
   }
 

@@ -75,7 +75,6 @@ const jsonFiles = [
   'entry/oh-package.json5',
   'entry/src/main/module.json5',
   'entry/src/main/resources/base/element/color.json',
-  'entry/src/main/resources/base/element/float.json',
   'entry/src/main/resources/base/element/string.json',
   'entry/src/main/resources/base/media/layered_image.json',
   'entry/src/main/resources/base/profile/main_pages.json',
@@ -1130,8 +1129,8 @@ run('纯 ArkTS SHA-256 符合 NIST 标准向量且加盐 PIN 校验准确', () =
     CryptoUtil.sha256Hex('abc'),
     'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
   );
-  const salt = CryptoUtil.generateSalt();
-  assert.equal(salt.length, 16);
+  const salt = '0123456789abcdef';
+  assert.equal(CryptoUtil.generateChallengeBytes(16).length, 16);
   const hash = CryptoUtil.hashPin('6888', salt);
   assert.equal(CryptoUtil.verifyPin('6888', salt, hash), true);
   assert.equal(CryptoUtil.verifyPin('6889', salt, hash), false);

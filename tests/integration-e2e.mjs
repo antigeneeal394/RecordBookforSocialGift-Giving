@@ -57,6 +57,7 @@ const modulesToCopy = [
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'liji-e2e-'));
 
 const KIT_MOCK_SOURCE = `
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -512,6 +513,25 @@ export const formProvider = {
       throw err;
     }
     mockHarness.widgetUpdates.push({ formId, data: bindingData.data });
+  }
+};
+
+// ---- @kit.CryptoArchitectureKit ----
+export namespace cryptoFramework {
+  export interface DataBlob {
+    data: Uint8Array;
+  }
+  export interface Random {
+    generateRandomSync(len: number): DataBlob;
+  }
+}
+export const cryptoFramework = {
+  createRandom(): { generateRandomSync(len: number): { data: Uint8Array } } {
+    return {
+      generateRandomSync(len: number): { data: Uint8Array } {
+        return { data: new Uint8Array(randomBytes(len)) };
+      }
+    };
   }
 };
 `;

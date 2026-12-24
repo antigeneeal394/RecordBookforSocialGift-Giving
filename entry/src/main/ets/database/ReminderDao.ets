@@ -24,7 +24,7 @@ export class ReminderDao {
       Logger.error('ReminderDao', `queryAll failed: code=${err.code}, msg=${err.message}`);
       throw new Error(`查询日程提醒失败: ${err.message}`);
     } finally {
-      this.closeResultSet(resultSet);
+      RdbReadUtil.closeResultSet(resultSet, 'ReminderDao');
     }
   }
 
@@ -44,7 +44,7 @@ export class ReminderDao {
       Logger.error('ReminderDao', `queryById failed: code=${err.code}, msg=${err.message}`);
       throw new Error(`查询提醒详情失败: ${err.message}`);
     } finally {
-      this.closeResultSet(resultSet);
+      RdbReadUtil.closeResultSet(resultSet, 'ReminderDao');
     }
   }
 
@@ -123,16 +123,6 @@ export class ReminderDao {
       const err: BusinessError = e as BusinessError;
       Logger.error('ReminderDao', `clearAll failed: code=${err.code}, msg=${err.message}`);
       throw new Error(`清空日程提醒失败: ${err.message}`);
-    }
-  }
-
-  private closeResultSet(resultSet: relationalStore.ResultSet | null): void {
-    if (resultSet !== null) {
-      try {
-        resultSet.close();
-      } catch (_closeErr) {
-        Logger.warn('ReminderDao', 'Failed to close ResultSet');
-      }
     }
   }
 

@@ -12,20 +12,6 @@ import { AnalyticsEngine } from '../utils/AnalyticsEngine';
 import { DateUtil } from '../utils/DateUtil';
 import { Logger } from '../utils/Logger';
 
-class WidgetCardPayload {
-  yearLabel: string = '';
-  receivedText: string = '¥0';
-  givenText: string = '¥0';
-  netText: string = '¥0';
-  pendingCount: number = 0;
-  nextEventTitle: string = '近期暂无日程提醒';
-  nextEventDate: string = '点击快速记一笔';
-  nextEventDaysText: string = '礼记';
-  privacyMasked: boolean = false;
-  updatedAtText: string = '';
-  isWide: boolean = true;
-}
-
 /**
  * 鸿蒙桌面服务卡片 FormExtensionAbility（支持 2×2 与 2×4 尺寸）
  */
@@ -50,8 +36,10 @@ export default class GiftWidgetFormAbility extends FormExtensionAbility {
       }
     }
 
-    const initialPayload: WidgetCardPayload = new WidgetCardPayload();
+    const initialPayload: WidgetSnapshot = new WidgetSnapshot();
     initialPayload.yearLabel = `${DateUtil.extractYear(DateUtil.todayStr())}年人情账`;
+    initialPayload.nextEventDate = '点击快速记一笔';
+    initialPayload.nextEventDaysText = '礼记';
     initialPayload.isWide = isWide;
 
     if (formId.length > 0) {
@@ -110,21 +98,10 @@ export default class GiftWidgetFormAbility extends FormExtensionAbility {
     const masked: boolean = PrivacyService.getInstance().getSettings().amountMasked;
 
     const snap: WidgetSnapshot = AnalyticsEngine.buildWidgetSnapshot(records, reminders, masked);
-    const payload: WidgetCardPayload = new WidgetCardPayload();
-    payload.yearLabel = snap.yearLabel;
-    payload.receivedText = snap.receivedText;
-    payload.givenText = snap.givenText;
-    payload.netText = snap.netText;
-    payload.pendingCount = snap.pendingCount;
-    payload.nextEventTitle = snap.nextEventTitle;
-    payload.nextEventDate = snap.nextEventDate;
-    payload.nextEventDaysText = snap.nextEventDaysText;
-    payload.privacyMasked = snap.privacyMasked;
-    payload.updatedAtText = snap.updatedAtText;
-    payload.isWide = resolvedWide;
+    snap.isWide = resolvedWide;
 
     try {
-      const formData: formBindingData.FormBindingData = formBindingData.createFormBindingData(payload);
+      const formData: formBindingData.FormBindingData = formBindingData.createFormBindingData(snap);
       await formProvider.updateForm(formId, formData);
     } catch (e) {
       const err: BusinessError = e as BusinessError;

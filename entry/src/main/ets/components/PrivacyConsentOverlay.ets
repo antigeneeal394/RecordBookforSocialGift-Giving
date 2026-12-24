@@ -97,6 +97,7 @@ export struct PrivacyConsentOverlay {
                 .fontWeight(FontWeight.Medium)
                 .fontColor(this.palette().primary)
                 .decoration({ type: TextDecorationType.Underline, color: this.palette().primary })
+                .accessibilityText('打开隐私政策与用户协议')
                 .onClick(() => {
                   this.openPolicySection('privacy');
                 })

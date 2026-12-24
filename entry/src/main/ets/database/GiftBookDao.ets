@@ -24,7 +24,7 @@ export class GiftBookDao {
       Logger.error('GiftBookDao', `queryAll failed: code=${err.code}, msg=${err.message}`);
       throw new Error(`查询礼簿列表失败: ${err.message}`);
     } finally {
-      this.closeResultSet(resultSet);
+      RdbReadUtil.closeResultSet(resultSet, 'GiftBookDao');
     }
   }
 
@@ -44,7 +44,7 @@ export class GiftBookDao {
       Logger.error('GiftBookDao', `queryById failed: code=${err.code}, msg=${err.message}`);
       throw new Error(`查询礼簿详情失败: ${err.message}`);
     } finally {
-      this.closeResultSet(resultSet);
+      RdbReadUtil.closeResultSet(resultSet, 'GiftBookDao');
     }
   }
 
@@ -89,16 +89,6 @@ export class GiftBookDao {
       const err: BusinessError = e as BusinessError;
       Logger.error('GiftBookDao', `clearAll failed: code=${err.code}, msg=${err.message}`);
       throw new Error(`清空礼簿失败: ${err.message}`);
-    }
-  }
-
-  private closeResultSet(resultSet: relationalStore.ResultSet | null): void {
-    if (resultSet !== null) {
-      try {
-        resultSet.close();
-      } catch (_closeErr) {
-        Logger.warn('GiftBookDao', 'Failed to close ResultSet');
-      }
     }
   }
 

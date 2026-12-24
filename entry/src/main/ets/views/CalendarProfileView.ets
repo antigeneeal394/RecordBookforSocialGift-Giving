@@ -399,6 +399,17 @@ export struct CalendarProfileView {
     return AppConstants.getCategoryOption(cat);
   }
 
+  @Builder
+  LegendDot(color: string, label: string) {
+    Row({ space: 4 }) {
+      Column().width(6).height(6).borderRadius(3).backgroundColor(color)
+      Text(label)
+        .fontSize(11)
+        .fontColor(ThemeColors.INK_SECONDARY)
+    }
+    .alignItems(VerticalAlign.Center)
+  }
+
   build() {
     Column() {
       // 顶栏（按当前分段动态展示主操作按钮）
@@ -972,29 +983,9 @@ export struct CalendarProfileView {
                   // 标记图例与本月有事统计
                   Row({ space: 6 }) {
                     Row({ space: 8 }) {
-                      Row({ space: 4 }) {
-                        Column().width(6).height(6).borderRadius(3).backgroundColor(ThemeColors.VERMILION)
-                        Text('提醒')
-                          .fontSize(11)
-                          .fontColor(ThemeColors.INK_SECONDARY)
-                      }
-                      .alignItems(VerticalAlign.Center)
-
-                      Row({ space: 4 }) {
-                        Column().width(6).height(6).borderRadius(3).backgroundColor(ThemeColors.GOLD_DARK)
-                        Text('礼金')
-                          .fontSize(11)
-                          .fontColor(ThemeColors.INK_SECONDARY)
-                      }
-                      .alignItems(VerticalAlign.Center)
-
-                      Row({ space: 4 }) {
-                        Column().width(6).height(6).borderRadius(3).backgroundColor(ThemeColors.JADE)
-                        Text('已办')
-                          .fontSize(11)
-                          .fontColor(ThemeColors.INK_SECONDARY)
-                      }
-                      .alignItems(VerticalAlign.Center)
+                      this.LegendDot(ThemeColors.VERMILION, '提醒')
+                      this.LegendDot(ThemeColors.GOLD_DARK, '礼金')
+                      this.LegendDot(ThemeColors.JADE, '已办')
                     }
 
                     Blank()

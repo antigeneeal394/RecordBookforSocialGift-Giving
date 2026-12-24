@@ -151,16 +151,26 @@ export struct LedgerHomeView {
       })
   }
 
+  private getSegmentCount(index: number): number {
+    if (index === 1) {
+      return this.bookCount;
+    }
+    if (index === 2) {
+      return this.contactCount;
+    }
+    return 0;
+  }
+
   @Builder
-  SegmentTab(index: number, label: string, count: number) {
+  SegmentTab(index: number, label: string) {
     Row({ space: 4 }) {
       Text(label)
         .fontSize(13)
         .fontWeight(this.activeSegment === index ? FontWeight.Bold : FontWeight.Medium)
         .fontColor(this.activeSegment === index ? this.palette().primary : ThemeColors.INK_SECONDARY)
         .maxLines(1)
-      if (count > 0) {
-        Text(`${count}`)
+      if (this.getSegmentCount(index) > 0) {
+        Text(`${this.getSegmentCount(index)}`)
           .fontSize(10)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.activeSegment === index ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
@@ -266,9 +276,9 @@ export struct LedgerHomeView {
       // 合并后的三段切换器：「往来明细」 | 「礼簿管理」 | 「亲友档案」
       Row() {
         Row({ space: 4 }) {
-          this.SegmentTab(0, '往来明细', 0)
-          this.SegmentTab(1, '礼簿管理', this.bookCount)
-          this.SegmentTab(2, '亲友档案', this.contactCount)
+          this.SegmentTab(0, '往来明细')
+          this.SegmentTab(1, '礼簿管理')
+          this.SegmentTab(2, '亲友档案')
         }
         .width('100%')
         .padding(4)

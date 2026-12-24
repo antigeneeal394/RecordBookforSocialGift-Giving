@@ -127,11 +127,6 @@ export class CryptoUtil {
     return hex;
   }
 
-  static generateSalt(): string {
-    const raw: string = `${Date.now()}_${Math.random()}_${Math.random()}`;
-    return CryptoUtil.sha256Hex(raw).substring(0, 16);
-  }
-
   static hashPin(pin: string, salt: string): string {
     return CryptoUtil.sha256Hex(`liji_v1:${salt}:${pin}`);
   }

@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { BusinessError } from '@kit.BasicServicesKit';
+import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { userAuth } from '@kit.UserAuthenticationKit';
 import { AppConstants } from '../constants/AppConstants';
 import { PrivacySettings } from '../model/SettingsModel';
@@ -177,7 +178,7 @@ export class PrivacyService {
   }
 
   async setPinCode(pin: string): Promise<void> {
-    const salt: string = CryptoUtil.generateSalt();
+    const salt: string = this.generateSecureSalt();
     const hash: string = CryptoUtil.hashPin(pin, salt);
     this.cachedSettings.pinSalt = salt;
     this.cachedSettings.pinHash = hash;
@@ -194,6 +195,28 @@ export class PrivacyService {
         throw new Error(`保存隐私密码失败: ${err.message}`);
       }
     }
+  }
+
+  private generateSecureRandomBytes(length: number): Uint8Array {
+    try {
+      const rand: cryptoFramework.Random = cryptoFramework.createRandom();
+      const blob: cryptoFramework.DataBlob = rand.generateRandomSync(length);
+      if (blob.data.length === length) {
+        return blob.data;
+      }
+    } catch (_e) {
+      Logger.warn('PrivacyService', 'CryptoArchitectureKit CSPRNG unavailable, using fallback entropy');
+    }
+    return CryptoUtil.generateChallengeBytes(length);
+  }
+
+  private generateSecureSalt(): string {
+    const bytes: Uint8Array = this.generateSecureRandomBytes(16);
+    let hex: string = '';
+    for (let i: number = 0; i < bytes.length; i++) {
+      hex += bytes[i].toString(16).padStart(2, '0');
+    }
+    return hex;
   }
 
   verifyPinCode(pin: string): boolean {
@@ -274,7 +297,7 @@ export class PrivacyService {
 
       try {
         const authParam: userAuth.AuthParam = {
-          challenge: CryptoUtil.generateChallengeBytes(16),
+          challenge: this.generateSecureRandomBytes(16),
           authType: types,
           authTrustLevel: userAuth.AuthTrustLevel.ATL2
         };

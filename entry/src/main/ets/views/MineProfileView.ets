@@ -259,22 +259,6 @@ export struct MineProfileView {
   }
 
   @Builder
-  SoftIconBox(iconRes: Resource, bgColor: string, iconColor: string) {
-    Stack({ alignContent: Alignment.Center }) {
-      Column()
-        .width(36)
-        .height(36)
-        .borderRadius(10)
-        .backgroundColor(bgColor)
-      SymbolGlyph(iconRes)
-        .fontSize(18)
-        .fontColor([iconColor])
-    }
-    .width(36)
-    .height(36)
-  }
-
-  @Builder
   IndentedDivider() {
     Divider()
       .color(ThemeColors.DIVIDER)
@@ -416,104 +400,62 @@ export struct MineProfileView {
 
           // 卡片 1：隐私与安全（原位开关，无需多绕二级页）
           Column() {
-            Row({ space: 12 }) {
-              this.SoftIconBox($r('sys.symbol.key_shield_fill'), '#EAF2FC', '#2E66B2')
-
-              Column({ space: 2 }) {
-                Text('隐私应用锁')
-                  .fontSize(15)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(ThemeColors.INK_PRIMARY)
-                  .maxLines(1)
-                Text('进入账本前通过 4 位数字密码、指纹或人脸解锁')
-                  .fontSize(12)
-                  .fontColor(ThemeColors.INK_MUTED)
-                  .maxLines(2)
-                  .lineHeight(17)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+            SettingsToggleRow({
+              iconRes: $r('sys.symbol.key_shield_fill'),
+              iconBg: '#EAF2FC',
+              iconColor: '#2E66B2',
+              rowTitle: '隐私应用锁',
+              rowSubtitle: '进入账本前通过 4 位数字密码、指纹或人脸解锁',
+              isOn: this.appLockEnabled,
+              accentColor: this.palette().primary,
+              topPad: 14,
+              bottomPad: 14,
+              onToggle: (isOn: boolean): void => {
+                this.handleToggleAppLock(isOn);
               }
-              .layoutWeight(1)
-              .alignItems(HorizontalAlign.Start)
-
-              Toggle({ type: ToggleType.Switch, isOn: this.appLockEnabled })
-                .selectedColor(this.palette().primary)
-                .onChange((isOn: boolean) => {
-                  this.handleToggleAppLock(isOn);
-                })
-            }
-            .width('100%')
-            .padding({ top: 14, bottom: 14 })
-            .alignItems(VerticalAlign.Center)
+            })
 
             if (this.hasPin && this.appLockEnabled) {
               this.IndentedDivider()
 
-              Row({ space: 12 }) {
-                this.SoftIconBox($r('sys.symbol.touchid'), '#EAF6F3', '#1F7A63')
-
-                Column({ space: 2 }) {
-                  Text('生物识别快捷解锁')
-                    .fontSize(15)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(ThemeColors.INK_PRIMARY)
-                    .maxLines(1)
-                  Text(this.biometricSupported
-                    ? '调用系统人脸或指纹控件快速验证解锁'
-                    : '当前设备未检测到已录入的人脸/指纹，可使用 PIN 码')
-                    .fontSize(12)
-                    .fontColor(ThemeColors.INK_MUTED)
-                    .maxLines(2)
-                    .lineHeight(17)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+              SettingsToggleRow({
+                iconRes: $r('sys.symbol.touchid'),
+                iconBg: '#EAF6F3',
+                iconColor: '#1F7A63',
+                rowTitle: '生物识别快捷解锁',
+                rowSubtitle: this.biometricSupported
+                  ? '调用系统人脸或指纹控件快速验证解锁'
+                  : '当前设备未检测到已录入的人脸/指纹，可使用 PIN 码',
+                isOn: this.biometricEnabled,
+                accentColor: this.palette().primary,
+                topPad: 12,
+                bottomPad: 12,
+                onToggle: (isOn: boolean): void => {
+                  this.handleToggleBiometric(isOn);
                 }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Start)
-
-                Toggle({ type: ToggleType.Switch, isOn: this.biometricEnabled })
-                  .selectedColor(this.palette().primary)
-                  .onChange((isOn: boolean) => {
-                    this.handleToggleBiometric(isOn);
-                  })
-              }
-              .width('100%')
-              .padding({ top: 12, bottom: 12 })
-              .alignItems(VerticalAlign.Center)
+              })
             }
 
             if (this.hasPin) {
               this.IndentedDivider()
 
-              Row({ space: 12 }) {
-                this.SoftIconBox($r('sys.symbol.key_fill'), '#FAF3E4', '#9E732D')
-
-                Column({ space: 2 }) {
-                  Text('修改 4 位隐私密码')
-                    .fontSize(15)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(ThemeColors.INK_PRIMARY)
-                    .maxLines(1)
-                  Text('采用加盐 SHA-256 本地保存，随时可更新')
-                    .fontSize(12)
-                    .fontColor(ThemeColors.INK_MUTED)
-                    .maxLines(2)
-                    .lineHeight(17)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+              SettingsActionRow({
+                iconRes: $r('sys.symbol.key_fill'),
+                iconBg: '#FAF3E4',
+                iconColor: '#9E732D',
+                rowTitle: '修改 4 位隐私密码',
+                rowSubtitle: '采用加盐 SHA-256 本地保存，随时可更新',
+                trailingText: this.showPinSetup ? '收起' : '修改 >',
+                trailingColor: this.palette().primary,
+                trailingSize: 12,
+                trailingMedium: true,
+                topPad: 12,
+                bottomPad: 12,
+                onTap: (): void => {
+                  this.showPinSetup = !this.showPinSetup;
+                  this.newPin = '';
+                  this.confirmPin = '';
                 }
-                .layoutWeight(1)
-                .alignItems(HorizontalAlign.Start)
-
-                Text(this.showPinSetup ? '收起' : '修改 >')
-                  .fontSize(12)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(this.palette().primary)
-              }
-              .width('100%')
-              .padding({ top: 12, bottom: 12 })
-              .alignItems(VerticalAlign.Center)
-              .onClick(() => {
-                this.showPinSetup = !this.showPinSetup;
-                this.newPin = '';
-                this.confirmPin = '';
               })
             }
 
@@ -577,42 +519,24 @@ export struct MineProfileView {
 
             this.IndentedDivider()
 
-            Row({ space: 12 }) {
-              this.SoftIconBox(
-                this.amountMasked ? $r('sys.symbol.eye_slash') : $r('sys.symbol.eye'),
-                '#F0EEFC',
-                '#5F4BB6'
-              )
-
-              Column({ space: 2 }) {
-                Text('金额隐私隐藏模式')
-                  .fontSize(15)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(ThemeColors.INK_PRIMARY)
-                  .maxLines(1)
-                Text('开启后礼簿、统计与亲友金额均以 **** 掩码显示')
-                  .fontSize(12)
-                  .fontColor(ThemeColors.INK_MUTED)
-                  .maxLines(2)
-                  .lineHeight(17)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+            SettingsToggleRow({
+              iconRes: this.amountMasked ? $r('sys.symbol.eye_slash') : $r('sys.symbol.eye'),
+              iconBg: '#F0EEFC',
+              iconColor: '#5F4BB6',
+              rowTitle: '金额隐私隐藏模式',
+              rowSubtitle: '开启后礼簿、统计与亲友金额均以 **** 掩码显示',
+              isOn: this.amountMasked,
+              accentColor: this.palette().primary,
+              topPad: 14,
+              bottomPad: 14,
+              onToggle: (isOn: boolean): void => {
+                if (isOn !== this.amountMasked) {
+                  AppStateService.getInstance().setAmountMasked(isOn).then(() => {
+                    UiHelper.showToast(this.getUIContext(), isOn ? '已开启金额隐私隐藏模式' : '已恢复显示具体金额');
+                  });
+                }
               }
-              .layoutWeight(1)
-              .alignItems(HorizontalAlign.Start)
-
-              Toggle({ type: ToggleType.Switch, isOn: this.amountMasked })
-                .selectedColor(this.palette().primary)
-                .onChange((isOn: boolean) => {
-                  if (isOn !== this.amountMasked) {
-                    AppStateService.getInstance().setAmountMasked(isOn).then(() => {
-                      UiHelper.showToast(this.getUIContext(), isOn ? '已开启金额隐私隐藏模式' : '已恢复显示具体金额');
-                    });
-                  }
-                })
-            }
-            .width('100%')
-            .padding({ top: 14, bottom: 14 })
-            .alignItems(VerticalAlign.Center)
+            })
           }
           .width('100%')
           .padding({ left: 14, right: 14 })
@@ -651,102 +575,59 @@ export struct MineProfileView {
             .border({ width: 1, color: this.latestBackup.hasBackup ? ThemeColors.JADE_BORDER : '#F0D7B0' })
             .alignItems(VerticalAlign.Center)
 
-            // 华为云备份与手机克隆
-            Row({ space: 12 }) {
-              this.SoftIconBox($r('sys.symbol.icloud'), '#EAF5FC', '#1D7EC2')
-
-              Column({ space: 2 }) {
-                Text('华为云备份与手机克隆')
-                  .fontSize(15)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(ThemeColors.INK_PRIMARY)
-                  .maxLines(1)
-                Text('系统云备份与华为手机克隆自动加密迁移，零服务器零费用')
-                  .fontSize(12)
-                  .fontColor(ThemeColors.INK_MUTED)
-                  .maxLines(2)
-                  .lineHeight(17)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+            SettingsActionRow({
+              iconRes: $r('sys.symbol.icloud'),
+              iconBg: '#EAF5FC',
+              iconColor: '#1D7EC2',
+              rowTitle: '华为云备份与手机克隆',
+              rowSubtitle: '系统云备份与华为手机克隆自动加密迁移，零服务器零费用',
+              trailingText: '已就绪 >',
+              trailingColor: ThemeColors.INK_SECONDARY,
+              trailingSize: 12,
+              trailingMedium: true,
+              topPad: 13,
+              bottomPad: 13,
+              onTap: (): void => {
+                UiHelper.pushUrl(this.getUIContext(), 'pages/BackupPrivacyPage');
               }
-              .layoutWeight(1)
-              .alignItems(HorizontalAlign.Start)
-
-              Text('已就绪 >')
-                .fontSize(12)
-                .fontWeight(FontWeight.Medium)
-                .fontColor(ThemeColors.INK_SECONDARY)
-            }
-            .width('100%')
-            .padding({ top: 13, bottom: 13 })
-            .alignItems(VerticalAlign.Center)
-            .onClick(() => {
-              UiHelper.pushUrl(this.getUIContext(), 'pages/BackupPrivacyPage');
             })
 
             this.IndentedDivider()
 
-            // 导出全量备份 JSON
-            Row({ space: 12 }) {
-              this.SoftIconBox($r('sys.symbol.externaldrive_fill'), '#EAF6F1', '#1F7A5C')
-
-              Column({ space: 2 }) {
-                Text('导出全量备份（JSON）')
-                  .fontSize(15)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(ThemeColors.INK_PRIMARY)
-                  .maxLines(1)
-                Text('完整备份礼簿、亲友档案、礼金明细与日程提醒')
-                  .fontSize(12)
-                  .fontColor(ThemeColors.INK_MUTED)
-                  .maxLines(2)
-                  .lineHeight(17)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+            SettingsActionRow({
+              iconRes: $r('sys.symbol.externaldrive_fill'),
+              iconBg: '#EAF6F1',
+              iconColor: '#1F7A5C',
+              rowTitle: '导出全量备份（JSON）',
+              rowSubtitle: '完整备份礼簿、亲友档案、礼金明细与日程提醒',
+              trailingText: '>',
+              trailingColor: ThemeColors.INK_MUTED,
+              trailingSize: 14,
+              trailingMedium: false,
+              topPad: 13,
+              bottomPad: 13,
+              onTap: (): void => {
+                this.handleExportJson();
               }
-              .layoutWeight(1)
-              .alignItems(HorizontalAlign.Start)
-
-              Text('>')
-                .fontSize(14)
-                .fontColor(ThemeColors.INK_MUTED)
-            }
-            .width('100%')
-            .padding({ top: 13, bottom: 13 })
-            .alignItems(VerticalAlign.Center)
-            .onClick(() => {
-              this.handleExportJson();
             })
 
             this.IndentedDivider()
 
-            // 从 JSON 备份恢复（展开合并/覆盖双选项，防误覆盖）
-            Row({ space: 12 }) {
-              this.SoftIconBox($r('sys.symbol.arrow_counterclockwise_clock'), '#EBF5FA', '#247BA0')
-
-              Column({ space: 2 }) {
-                Text('从 JSON 备份恢复')
-                  .fontSize(15)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(ThemeColors.INK_PRIMARY)
-                  .maxLines(1)
-                Text('换机或重装后一键还原历史账本，可选合并或覆盖')
-                  .fontSize(12)
-                  .fontColor(ThemeColors.INK_MUTED)
-                  .maxLines(2)
-                  .lineHeight(17)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+            SettingsActionRow({
+              iconRes: $r('sys.symbol.arrow_counterclockwise_clock'),
+              iconBg: '#EBF5FA',
+              iconColor: '#247BA0',
+              rowTitle: '从 JSON 备份恢复',
+              rowSubtitle: '换机或重装后一键还原历史账本，可选合并或覆盖',
+              trailingText: this.showJsonRestoreOptions ? '▴' : '>',
+              trailingColor: ThemeColors.INK_MUTED,
+              trailingSize: 14,
+              trailingMedium: false,
+              topPad: 13,
+              bottomPad: 13,
+              onTap: (): void => {
+                this.showJsonRestoreOptions = !this.showJsonRestoreOptions;
               }
-              .layoutWeight(1)
-              .alignItems(HorizontalAlign.Start)
-
-              Text(this.showJsonRestoreOptions ? '▴' : '>')
-                .fontSize(14)
-                .fontColor(ThemeColors.INK_MUTED)
-            }
-            .width('100%')
-            .padding({ top: 13, bottom: 13 })
-            .alignItems(VerticalAlign.Center)
-            .onClick(() => {
-              this.showJsonRestoreOptions = !this.showJsonRestoreOptions;
             })
 
             if (this.showJsonRestoreOptions) {
@@ -798,101 +679,59 @@ export struct MineProfileView {
 
             this.IndentedDivider()
 
-            // 导入 CSV 礼金表格
-            Row({ space: 12 }) {
-              this.SoftIconBox($r('sys.symbol.download'), '#F1EFFC', '#624CAB')
-
-              Column({ space: 2 }) {
-                Text('导入 CSV 礼金表格')
-                  .fontSize(15)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(ThemeColors.INK_PRIMARY)
-                  .maxLines(1)
-                Text('从标准 CSV 表格批量导入明细，自动识别并关联收礼礼簿')
-                  .fontSize(12)
-                  .fontColor(ThemeColors.INK_MUTED)
-                  .maxLines(2)
-                  .lineHeight(17)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+            SettingsActionRow({
+              iconRes: $r('sys.symbol.download'),
+              iconBg: '#F1EFFC',
+              iconColor: '#624CAB',
+              rowTitle: '导入 CSV 礼金表格',
+              rowSubtitle: '从标准 CSV 表格批量导入明细，自动识别并关联收礼礼簿',
+              trailingText: '>',
+              trailingColor: ThemeColors.INK_MUTED,
+              trailingSize: 14,
+              trailingMedium: false,
+              topPad: 13,
+              bottomPad: 13,
+              onTap: (): void => {
+                this.handleImportCsv();
               }
-              .layoutWeight(1)
-              .alignItems(HorizontalAlign.Start)
-
-              Text('>')
-                .fontSize(14)
-                .fontColor(ThemeColors.INK_MUTED)
-            }
-            .width('100%')
-            .padding({ top: 13, bottom: 13 })
-            .alignItems(VerticalAlign.Center)
-            .onClick(() => {
-              this.handleImportCsv();
             })
 
             this.IndentedDivider()
 
-            // 导出礼金明细为 CSV
-            Row({ space: 12 }) {
-              this.SoftIconBox($r('sys.symbol.upload'), '#E9F6F6', '#1D8282')
-
-              Column({ space: 2 }) {
-                Text('导出礼金明细为 CSV')
-                  .fontSize(15)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(ThemeColors.INK_PRIMARY)
-                  .maxLines(1)
-                Text('调用系统文件选择器保存，UTF-8 BOM 支持 Excel 直接打开')
-                  .fontSize(12)
-                  .fontColor(ThemeColors.INK_MUTED)
-                  .maxLines(2)
-                  .lineHeight(17)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+            SettingsActionRow({
+              iconRes: $r('sys.symbol.upload'),
+              iconBg: '#E9F6F6',
+              iconColor: '#1D8282',
+              rowTitle: '导出礼金明细为 CSV',
+              rowSubtitle: '调用系统文件选择器保存，UTF-8 BOM 支持 Excel 直接打开',
+              trailingText: '>',
+              trailingColor: ThemeColors.INK_MUTED,
+              trailingSize: 14,
+              trailingMedium: false,
+              topPad: 13,
+              bottomPad: 13,
+              onTap: (): void => {
+                this.handleExportCsv();
               }
-              .layoutWeight(1)
-              .alignItems(HorizontalAlign.Start)
-
-              Text('>')
-                .fontSize(14)
-                .fontColor(ThemeColors.INK_MUTED)
-            }
-            .width('100%')
-            .padding({ top: 13, bottom: 13 })
-            .alignItems(VerticalAlign.Center)
-            .onClick(() => {
-              this.handleExportCsv();
             })
 
             this.IndentedDivider()
 
-            // 清空全部账本记录（高危红色图标区隔）
-            Row({ space: 12 }) {
-              this.SoftIconBox($r('sys.symbol.trash'), '#FDEEEE', '#C4312B')
-
-              Column({ space: 2 }) {
-                Text('清空全部账本记录')
-                  .fontSize(15)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(ThemeColors.INK_PRIMARY)
-                  .maxLines(1)
-                Text('删除全部本地礼簿、亲友、礼金明细与提醒（建议先备份）')
-                  .fontSize(12)
-                  .fontColor(ThemeColors.INK_MUTED)
-                  .maxLines(2)
-                  .lineHeight(17)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+            SettingsActionRow({
+              iconRes: $r('sys.symbol.trash'),
+              iconBg: '#FDEEEE',
+              iconColor: '#C4312B',
+              rowTitle: '清空全部账本记录',
+              rowSubtitle: '删除全部本地礼簿、亲友、礼金明细与提醒（建议先备份）',
+              trailingText: '>',
+              trailingColor: ThemeColors.INK_MUTED,
+              trailingSize: 14,
+              trailingMedium: false,
+              topPad: 13,
+              bottomPad: 14,
+              onTap: (): void => {
+                this.confirmClearAll();
               }
-              .layoutWeight(1)
-              .alignItems(HorizontalAlign.Start)
-
-              Text('>')
-                .fontSize(14)
-                .fontColor(ThemeColors.INK_MUTED)
-            }
-            .width('100%')
-            .padding({ top: 13, bottom: 14 })
-            .alignItems(VerticalAlign.Center)
-            .onClick(() => {
-              this.confirmClearAll();
             })
           }
           .width('100%')
@@ -904,130 +743,78 @@ export struct MineProfileView {
 
           // 卡片 3：版本日志、使用帮助、隐私政策与权限合规（纯本地离线可查）
           Column() {
-            Row({ space: 12 }) {
-              this.SoftIconBox($r('sys.symbol.arrow_up_circle'), '#EAF6F3', '#1F7A63')
-
-              Column({ space: 2 }) {
-                Text('版本说明与更新日志')
-                  .fontSize(15)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(ThemeColors.INK_PRIMARY)
-                  .maxLines(1)
-                Text('查看当前版本功能特性与迭代更新记录')
-                  .fontSize(12)
-                  .fontColor(ThemeColors.INK_MUTED)
-                  .maxLines(2)
-                  .lineHeight(17)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+            SettingsActionRow({
+              iconRes: $r('sys.symbol.arrow_up_circle'),
+              iconBg: '#EAF6F3',
+              iconColor: '#1F7A63',
+              rowTitle: '版本说明与更新日志',
+              rowSubtitle: '查看当前版本功能特性与迭代更新记录',
+              trailingText: `v${AppConstants.APP_VERSION_NAME} >`,
+              trailingColor: ThemeColors.INK_SECONDARY,
+              trailingSize: 12,
+              trailingMedium: false,
+              topPad: 13,
+              bottomPad: 13,
+              onTap: (): void => {
+                this.openAppInfo('changelog');
               }
-              .layoutWeight(1)
-              .alignItems(HorizontalAlign.Start)
-
-              Text(`v${AppConstants.APP_VERSION_NAME} >`)
-                .fontSize(12)
-                .fontColor(ThemeColors.INK_SECONDARY)
-            }
-            .width('100%')
-            .padding({ top: 13, bottom: 13 })
-            .alignItems(VerticalAlign.Center)
-            .onClick(() => {
-              this.openAppInfo('changelog');
             })
 
             this.IndentedDivider()
 
-            Row({ space: 12 }) {
-              this.SoftIconBox($r('sys.symbol.ellipsis_message'), '#EAF2FC', '#2E66B2')
-
-              Column({ space: 2 }) {
-                Text('使用帮助与脱敏诊断')
-                  .fontSize(15)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(ThemeColors.INK_PRIMARY)
-                  .maxLines(1)
-                Text('换机备份与卡片使用指引，支持一键复制不含隐私的诊断信息')
-                  .fontSize(12)
-                  .fontColor(ThemeColors.INK_MUTED)
-                  .maxLines(2)
-                  .lineHeight(17)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+            SettingsActionRow({
+              iconRes: $r('sys.symbol.ellipsis_message'),
+              iconBg: '#EAF2FC',
+              iconColor: '#2E66B2',
+              rowTitle: '使用帮助与脱敏诊断',
+              rowSubtitle: '换机备份与卡片使用指引，支持一键复制不含隐私的诊断信息',
+              trailingText: '>',
+              trailingColor: ThemeColors.INK_MUTED,
+              trailingSize: 14,
+              trailingMedium: false,
+              topPad: 13,
+              bottomPad: 13,
+              onTap: (): void => {
+                this.openAppInfo('help');
               }
-              .layoutWeight(1)
-              .alignItems(HorizontalAlign.Start)
-
-              Text('>')
-                .fontSize(14)
-                .fontColor(ThemeColors.INK_MUTED)
-            }
-            .width('100%')
-            .padding({ top: 13, bottom: 13 })
-            .alignItems(VerticalAlign.Center)
-            .onClick(() => {
-              this.openAppInfo('help');
             })
 
             this.IndentedDivider()
 
-            Row({ space: 12 }) {
-              this.SoftIconBox($r('sys.symbol.checkmark_shield_fill'), '#EAF6F1', '#1F7A5C')
-
-              Column({ space: 2 }) {
-                Text('隐私政策与用户协议')
-                  .fontSize(15)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(ThemeColors.INK_PRIMARY)
-                  .maxLines(1)
-                Text('纯本地离线存储承诺，未申请网络权限，随时查阅完整条款')
-                  .fontSize(12)
-                  .fontColor(ThemeColors.INK_MUTED)
-                  .maxLines(2)
-                  .lineHeight(17)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+            SettingsActionRow({
+              iconRes: $r('sys.symbol.checkmark_shield_fill'),
+              iconBg: '#EAF6F1',
+              iconColor: '#1F7A5C',
+              rowTitle: '隐私政策与用户协议',
+              rowSubtitle: '纯本地离线存储承诺，未申请网络权限，随时查阅完整条款',
+              trailingText: '>',
+              trailingColor: ThemeColors.INK_MUTED,
+              trailingSize: 14,
+              trailingMedium: false,
+              topPad: 13,
+              bottomPad: 13,
+              onTap: (): void => {
+                this.openAppInfo('privacy');
               }
-              .layoutWeight(1)
-              .alignItems(HorizontalAlign.Start)
-
-              Text('>')
-                .fontSize(14)
-                .fontColor(ThemeColors.INK_MUTED)
-            }
-            .width('100%')
-            .padding({ top: 13, bottom: 13 })
-            .alignItems(VerticalAlign.Center)
-            .onClick(() => {
-              this.openAppInfo('privacy');
             })
 
             this.IndentedDivider()
 
-            Row({ space: 12 }) {
-              this.SoftIconBox($r('sys.symbol.list_bullet_square'), '#EEF0F2', '#5D646B')
-
-              Column({ space: 2 }) {
-                Text('权限清单与关于应用')
-                  .fontSize(15)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(ThemeColors.INK_PRIMARY)
-                  .maxLines(1)
-                Text('透明说明系统权限用途、技术架构与版本合规信息')
-                  .fontSize(12)
-                  .fontColor(ThemeColors.INK_MUTED)
-                  .maxLines(2)
-                  .lineHeight(17)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+            SettingsActionRow({
+              iconRes: $r('sys.symbol.list_bullet_square'),
+              iconBg: '#EEF0F2',
+              iconColor: '#5D646B',
+              rowTitle: '权限清单与关于应用',
+              rowSubtitle: '透明说明系统权限用途、技术架构与版本合规信息',
+              trailingText: '合规说明 >',
+              trailingColor: ThemeColors.INK_SECONDARY,
+              trailingSize: 12,
+              trailingMedium: false,
+              topPad: 13,
+              bottomPad: 14,
+              onTap: (): void => {
+                this.openAppInfo('permissions');
               }
-              .layoutWeight(1)
-              .alignItems(HorizontalAlign.Start)
-
-              Text('合规说明 >')
-                .fontSize(12)
-                .fontColor(ThemeColors.INK_SECONDARY)
-            }
-            .width('100%')
-            .padding({ top: 13, bottom: 14 })
-            .alignItems(VerticalAlign.Center)
-            .onClick(() => {
-              this.openAppInfo('permissions');
             })
           }
           .width('100%')
@@ -1081,5 +868,121 @@ export struct MineProfileView {
     .width('100%')
     .height('100%')
     .backgroundColor(ThemeColors.PAPER_BG)
+  }
+}
+
+@Component
+struct SettingsToggleRow {
+  @Prop iconRes: Resource = $r('sys.symbol.eye');
+  @Prop iconBg: string = '#EAF2FC';
+  @Prop iconColor: string = '#2E66B2';
+  @Prop rowTitle: string = '';
+  @Prop rowSubtitle: string = '';
+  @Prop isOn: boolean = false;
+  @Prop accentColor: string = ThemeColors.VERMILION;
+  @Prop topPad: number = 13;
+  @Prop bottomPad: number = 13;
+  onToggle: (nextOn: boolean) => void = (): void => {};
+
+  build() {
+    Row({ space: 12 }) {
+      Stack({ alignContent: Alignment.Center }) {
+        Column()
+          .width(36)
+          .height(36)
+          .borderRadius(10)
+          .backgroundColor(this.iconBg)
+        SymbolGlyph(this.iconRes)
+          .fontSize(18)
+          .fontColor([this.iconColor])
+      }
+      .width(36)
+      .height(36)
+
+      Column({ space: 2 }) {
+        Text(this.rowTitle)
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(ThemeColors.INK_PRIMARY)
+          .maxLines(1)
+        Text(this.rowSubtitle)
+          .fontSize(12)
+          .fontColor(ThemeColors.INK_MUTED)
+          .maxLines(2)
+          .lineHeight(17)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+
+      Toggle({ type: ToggleType.Switch, isOn: this.isOn })
+        .selectedColor(this.accentColor)
+        .onChange((nextOn: boolean) => {
+          this.onToggle(nextOn);
+        })
+    }
+    .width('100%')
+    .padding({ top: this.topPad, bottom: this.bottomPad })
+    .alignItems(VerticalAlign.Center)
+  }
+}
+
+@Component
+struct SettingsActionRow {
+  @Prop iconRes: Resource = $r('sys.symbol.eye');
+  @Prop iconBg: string = '#EAF2FC';
+  @Prop iconColor: string = '#2E66B2';
+  @Prop rowTitle: string = '';
+  @Prop rowSubtitle: string = '';
+  @Prop trailingText: string = '>';
+  @Prop trailingColor: string = ThemeColors.INK_MUTED;
+  @Prop trailingSize: number = 14;
+  @Prop trailingMedium: boolean = false;
+  @Prop topPad: number = 13;
+  @Prop bottomPad: number = 13;
+  onTap: () => void = (): void => {};
+
+  build() {
+    Row({ space: 12 }) {
+      Stack({ alignContent: Alignment.Center }) {
+        Column()
+          .width(36)
+          .height(36)
+          .borderRadius(10)
+          .backgroundColor(this.iconBg)
+        SymbolGlyph(this.iconRes)
+          .fontSize(18)
+          .fontColor([this.iconColor])
+      }
+      .width(36)
+      .height(36)
+
+      Column({ space: 2 }) {
+        Text(this.rowTitle)
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(ThemeColors.INK_PRIMARY)
+          .maxLines(1)
+        Text(this.rowSubtitle)
+          .fontSize(12)
+          .fontColor(ThemeColors.INK_MUTED)
+          .maxLines(2)
+          .lineHeight(17)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+
+      Text(this.trailingText)
+        .fontSize(this.trailingSize)
+        .fontWeight(this.trailingMedium ? FontWeight.Medium : FontWeight.Regular)
+        .fontColor(this.trailingColor)
+    }
+    .width('100%')
+    .padding({ top: this.topPad, bottom: this.bottomPad })
+    .alignItems(VerticalAlign.Center)
+    .onClick(() => {
+      this.onTap();
+    })
   }
 }

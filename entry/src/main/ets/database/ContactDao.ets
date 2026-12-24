@@ -24,7 +24,7 @@ export class ContactDao {
       Logger.error('ContactDao', `queryAll failed: code=${err.code}, msg=${err.message}`);
       throw new Error(`查询亲友列表失败: ${err.message}`);
     } finally {
-      this.closeResultSet(resultSet);
+      RdbReadUtil.closeResultSet(resultSet, 'ContactDao');
     }
   }
 
@@ -44,7 +44,7 @@ export class ContactDao {
       Logger.error('ContactDao', `queryById failed: code=${err.code}, msg=${err.message}`);
       throw new Error(`查询亲友详情失败: ${err.message}`);
     } finally {
-      this.closeResultSet(resultSet);
+      RdbReadUtil.closeResultSet(resultSet, 'ContactDao');
     }
   }
 
@@ -64,7 +64,7 @@ export class ContactDao {
       Logger.error('ContactDao', `findByName failed: code=${err.code}, msg=${err.message}`);
       throw new Error(`按姓名查找亲友失败: ${err.message}`);
     } finally {
-      this.closeResultSet(resultSet);
+      RdbReadUtil.closeResultSet(resultSet, 'ContactDao');
     }
   }
 
@@ -109,16 +109,6 @@ export class ContactDao {
       const err: BusinessError = e as BusinessError;
       Logger.error('ContactDao', `clearAll failed: code=${err.code}, msg=${err.message}`);
       throw new Error(`清空亲友档案失败: ${err.message}`);
-    }
-  }
-
-  private closeResultSet(resultSet: relationalStore.ResultSet | null): void {
-    if (resultSet !== null) {
-      try {
-        resultSet.close();
-      } catch (_closeErr) {
-        Logger.warn('ContactDao', 'Failed to close ResultSet');
-      }
     }
   }
 

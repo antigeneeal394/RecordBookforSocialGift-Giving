@@ -3,8 +3,6 @@
  */
 export class ThemeColors {
   static readonly VERMILION: string = '#B82925';
-  static readonly VERMILION_DARK: string = '#8C1B18';
-  static readonly VERMILION_LIGHT: string = '#D6453D';
   static readonly VERMILION_SOFT: string = '#FDF0EE';
 
   static readonly GOLD: string = '#C69749';
@@ -21,7 +19,6 @@ export class ThemeColors {
 
   static readonly SLATE: string = '#5D646B';
   static readonly SLATE_SOFT: string = '#EEF0F2';
-  static readonly SLATE_BORDER: string = '#D2D7DC';
 
   static readonly PAPER_BG: string = '#F8F4EC';
   static readonly PAPER_CARD: string = '#FFFFFF';
@@ -39,17 +36,6 @@ export class ThemeColors {
   static readonly WHITE_ALPHA_85: string = '#D9FFFFFF';
   static readonly WHITE_ALPHA_65: string = '#A6FFFFFF';
   static readonly WHITE_ALPHA_20: string = '#33FFFFFF';
-
-  static readonly CHART_PALETTE: string[] = [
-    '#B82925',
-    '#C69749',
-    '#276B59',
-    '#8A4B38',
-    '#4A6B8A',
-    '#9E5A7B',
-    '#6E7F4B',
-    '#7B6B63'
-  ];
 }
 
 export class ThemePalette {

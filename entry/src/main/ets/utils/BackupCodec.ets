@@ -208,17 +208,10 @@ export class BackupCodec {
         } else if (ch === ',') {
           currentRow.push(currentField);
           currentField = '';
-        } else if (ch === '\r') {
-          if (i + 1 < text.length && text.charAt(i + 1) === '\n') {
+        } else if (ch === '\r' || ch === '\n') {
+          if (ch === '\r' && i + 1 < text.length && text.charAt(i + 1) === '\n') {
             i++;
           }
-          currentRow.push(currentField);
-          if (currentRow.length > 1 || currentField.trim().length > 0) {
-            rows.push(currentRow);
-          }
-          currentRow = [];
-          currentField = '';
-        } else if (ch === '\n') {
           currentRow.push(currentField);
           if (currentRow.length > 1 || currentField.trim().length > 0) {
             rows.push(currentRow);
