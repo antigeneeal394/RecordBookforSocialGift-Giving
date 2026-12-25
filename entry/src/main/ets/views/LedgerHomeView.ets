@@ -306,7 +306,7 @@ export struct LedgerHomeView {
                     this.YearPill('全部', 0)
                     ForEach(this.availableYears, (y: number) => {
                       this.YearPill(`${y}年`, y)
-                    }, (y: number): string => `yr_${y}_${this.themeId}`)
+                    }, (y: number): string => `yr_${y}_${this.themeId}_${this.selectedYear === y ? 1 : 0}`)
                   }
                 }
                 .layoutWeight(1)
@@ -492,7 +492,7 @@ export struct LedgerHomeView {
                         this.handleToggleRepay(item);
                       }
                     })
-                  }, (rec: GiftRecord): string => `${rec.id}_${rec.updatedAt}_${rec.repayStatus}`)
+                  }, (rec: GiftRecord): string => `${rec.id}_${rec.updatedAt}_${rec.repayStatus}_${rec.bookId.length > 0 ? (this.bookTitleMap.get(rec.bookId) ?? '') : ''}`)
 
                   if (this.filteredRecords.length > this.visibleRecordLimit) {
                     Row() {

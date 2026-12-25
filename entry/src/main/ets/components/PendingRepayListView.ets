@@ -47,6 +47,8 @@ export struct PendingRepayListView {
   @State selectedCategory: string = 'ALL';
   @State sortMode: string = 'date_desc';
 
+  private togglingIds: Set<string> = new Set<string>();
+
   private readonly sortOptions: SortOptionItem[] = [
     new SortOptionItem('date_desc', '最新优先'),
     new SortOptionItem('date_asc', '最早优先'),
@@ -98,8 +100,16 @@ export struct PendingRepayListView {
   }
 
   private handleMarkRepaid(rec: GiftRecord): void {
+    if (this.togglingIds.has(rec.id)) {
+      return;
+    }
+    this.togglingIds.add(rec.id);
     AppStateService.getInstance().toggleRepayStatus(rec.id).then(() => {
+      this.togglingIds.delete(rec.id);
       UiHelper.showToast(this.getUIContext(), `已将「${rec.contactName}」标记为已还礼`);
+    }).catch(() => {
+      this.togglingIds.delete(rec.id);
+      UiHelper.showToast(this.getUIContext(), '更新还礼状态失败，请重试');
     });
   }
 
@@ -137,10 +147,14 @@ export struct PendingRepayListView {
               : '当前筛选结果小计')
               .fontSize(12)
               .fontColor(ThemeColors.INK_SECONDARY)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
             Text(`共 ${this.filteredSummary.count} 笔待回礼`)
               .fontSize(14)
               .fontWeight(FontWeight.Bold)
               .fontColor(ThemeColors.INK_PRIMARY)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
           .layoutWeight(1)
           .alignItems(HorizontalAlign.Start)
@@ -149,6 +163,7 @@ export struct PendingRepayListView {
             Text('待还参考总额')
               .fontSize(11)
               .fontColor(ThemeColors.INK_MUTED)
+              .maxLines(1)
             PrivacyMaskText({
               amount: this.filteredSummary.totalAmount,
               mode: 'plain',
@@ -268,34 +283,38 @@ export struct PendingRepayListView {
 
       // 虚拟化滚动列表（支持上百条待还人情流畅滚动）
       if (this.filteredRecords.length === 0) {
-        Column() {
-          EmptyStateView({
-            sealChar: '清',
-            title: this.allPendingCount === 0 ? '暂无待还人情' : '未找到匹配的待还记录',
-            subtitle: this.allPendingCount === 0
-              ? '所有人情往来均已妥帖回礼，记收礼时可勾选「待还礼」自动纳入此清单'
-              : '请尝试更换搜索关键词或切换事由筛选',
-            actionLabel: this.allPendingCount === 0
-              ? (this.showEmptyBackAction ? '返回上一页' : '记一笔收礼')
-              : '重置筛选条件',
-            onAction: (): void => {
-              if (this.allPendingCount === 0) {
-                if (this.showEmptyBackAction) {
-                  UiHelper.back(this.getUIContext());
+        Scroll() {
+          Column() {
+            EmptyStateView({
+              sealChar: '清',
+              title: this.allPendingCount === 0 ? '暂无待还人情' : '未找到匹配的待还记录',
+              subtitle: this.allPendingCount === 0
+                ? '所有人情往来均已妥帖回礼，记收礼时可勾选「待还礼」自动纳入此清单'
+                : '请尝试更换搜索关键词或切换事由筛选',
+              actionLabel: this.allPendingCount === 0
+                ? (this.showEmptyBackAction ? '返回上一页' : '记一笔收礼')
+                : '重置筛选条件',
+              onAction: (): void => {
+                if (this.allPendingCount === 0) {
+                  if (this.showEmptyBackAction) {
+                    UiHelper.back(this.getUIContext());
+                  } else {
+                    this.openQuickReceive();
+                  }
                 } else {
-                  this.openQuickReceive();
+                  this.searchKeyword = '';
+                  this.selectedCategory = 'ALL';
+                  this.refreshData();
                 }
-              } else {
-                this.searchKeyword = '';
-                this.selectedCategory = 'ALL';
-                this.refreshData();
               }
-            }
-          })
+            })
+          }
+          .width('100%')
+          .padding({ left: 16, right: 16, top: 12, bottom: this.bottomSafePadding })
         }
         .width('100%')
         .layoutWeight(1)
-        .padding({ left: 16, right: 16, top: 12 })
+        .scrollBar(BarState.Off)
       } else {
         List({ space: 8 }) {
           ForEach(this.filteredRecords, (rec: GiftRecord) => {

@@ -34,6 +34,7 @@ struct ReminderEditorPage {
   @State note: string = '';
   @State pickerSeedDate: string = DateUtil.addDays(DateUtil.todayStr(), 7);
   @State pickerOpenTick: number = 0;
+  @State saving: boolean = false;
 
   private existingSystemReminderId: number = -1;
   private existingCreatedAt: number = 0;
@@ -111,11 +112,15 @@ struct ReminderEditorPage {
   }
 
   private handleSave(): void {
+    if (this.saving) {
+      return;
+    }
     const cleanTitle: string = this.title.trim();
     if (cleanTitle.length === 0) {
       UiHelper.showToast(this.getUIContext(), '请输入事项或提醒标题');
       return;
     }
+    this.saving = true;
     const amt: number = Number.parseFloat(this.plannedAmountText.trim());
     const ev: ReminderEvent = new ReminderEvent();
     ev.id = this.editingId;
@@ -135,11 +140,13 @@ struct ReminderEditorPage {
     // 系统通知授权弹窗可能短暂触发 onBackground，防止已开启隐私锁时误锁屏
     AppStorage.setOrCreate('suppress_next_relock', true);
     AppStateService.getInstance().saveReminder(ev, context !== null ? context : undefined).then((saved: ReminderEvent) => {
+      this.saving = false;
       AppStorage.setOrCreate('suppress_next_relock', false);
       const sysTip: string = saved.systemReminderId >= 0 ? '（已同步系统日历提醒）' : '（已加入应用人情日程）';
       UiHelper.showToast(this.getUIContext(), `提醒已保存${sysTip}`);
       UiHelper.back(this.getUIContext());
     }).catch(() => {
+      this.saving = false;
       AppStorage.setOrCreate('suppress_next_relock', false);
       UiHelper.showToast(this.getUIContext(), '保存提醒失败，请重试');
     });
@@ -198,13 +205,14 @@ struct ReminderEditorPage {
               this.handleDelete();
             })
         } else {
-          Text('保存')
+          Text(this.saving ? '保存中' : '保存')
             .width(68)
             .height(44)
             .textAlign(TextAlign.End)
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
             .fontColor(this.palette().primary)
+            .opacity(this.saving ? 0.6 : 1)
             .onClick(() => {
               this.handleSave();
             })
@@ -449,13 +457,15 @@ struct ReminderEditorPage {
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
           .alignItems(HorizontalAlign.Start)
 
-          Button('保存人情提醒')
+          Button(this.saving ? '正在保存...' : '保存人情提醒')
             .width('100%')
             .height(48)
             .fontSize(16)
             .fontWeight(FontWeight.Bold)
             .fontColor(ThemeColors.WHITE)
             .backgroundColor(this.palette().primary)
+            .enabled(!this.saving)
+            .opacity(this.saving ? 0.65 : 1)
             .borderRadius(14)
             .margin({ bottom: 28 })
             .onClick(() => {

@@ -61,6 +61,7 @@ struct PendingRepayPage {
             .fontWeight(FontWeight.Bold)
             .fontColor(ThemeColors.INK_PRIMARY)
             .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
 
           Text(`${this.allPendingCount} 笔`)
             .width(72)
@@ -69,9 +70,14 @@ struct PendingRepayPage {
             .fontSize(13)
             .fontWeight(FontWeight.Medium)
             .fontColor(ThemeColors.AMBER)
+            .maxLines(1)
         }
         .width('100%')
-        .padding({ left: 16, right: 16, top: 8, bottom: 4 })
+        .height(52)
+        .padding({ left: 16, right: 16 })
+        .alignItems(VerticalAlign.Center)
+        .backgroundColor(ThemeColors.PAPER_CARD)
+        .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
 
         Column() {
           PendingRepayListView({

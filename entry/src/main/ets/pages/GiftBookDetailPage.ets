@@ -41,6 +41,7 @@ struct GiftBookDetailPage {
   @State avgAmount: number = 0;
   @State searchKeyword: string = '';
   private allBookRecordsCache: GiftRecord[] = [];
+  private filePickerBusy: boolean = false;
 
   aboutToAppear(): void {
     const rawParams: Object | undefined | null = UiHelper.getParams(this.getUIContext());
@@ -102,14 +103,19 @@ struct GiftBookDetailPage {
   }
 
   private exportBookCsv(): void {
+    if (this.filePickerBusy) {
+      return;
+    }
     const context: common.UIAbilityContext | null = UiHelper.getAbilityContext(this.getUIContext());
     if (context === null) {
       UiHelper.showToast(this.getUIContext(), '无法获取应用上下文，请重试');
       return;
     }
+    this.filePickerBusy = true;
     AppStorage.setOrCreate('suppress_next_relock', true);
     BackupService.exportCsvRecords(context, this.allBookRecordsCache, [this.book], this.book.title)
       .then((uri: string) => {
+        this.filePickerBusy = false;
         AppStorage.setOrCreate('suppress_next_relock', false);
         if (uri.length > 0) {
           PrivacyService.getInstance().recordManualBackup('CSV');
@@ -117,12 +123,16 @@ struct GiftBookDetailPage {
         }
       })
       .catch((err: Error) => {
+        this.filePickerBusy = false;
         AppStorage.setOrCreate('suppress_next_relock', false);
         UiHelper.showToast(this.getUIContext(), err.message);
       });
   }
 
   private confirmDeleteBook(): void {
+    if (this.book.id.length === 0) {
+      return;
+    }
     UiHelper.showConfirmDialog(
       this.getUIContext(),
       '删除礼簿',
@@ -205,14 +215,16 @@ struct GiftBookDetailPage {
             .width('100%')
             .alignItems(VerticalAlign.Center)
 
-            Text(this.book.title)
+            Text(this.book.title.length > 0 ? this.book.title : '收礼礼簿')
               .fontSize(21)
               .fontWeight(FontWeight.Bold)
               .fontColor(ThemeColors.WHITE)
               .maxLines(2)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-            Text(`${this.book.eventDate} · 农历${this.book.lunarDate}${this.book.note.length > 0 ? ` · ${this.book.note}` : ''}`)
+            Text(this.book.eventDate.length > 0
+              ? `${this.book.eventDate} · 农历${this.book.lunarDate}${this.book.note.length > 0 ? ` · ${this.book.note}` : ''}`
+              : (this.book.note.length > 0 ? this.book.note : '礼簿信息已更新或不存在'))
               .fontSize(12)
               .fontColor(ThemeColors.WHITE_ALPHA_85)
               .maxLines(2)

@@ -13,10 +13,11 @@ export class FormatUtil {
       return '¥ ****';
     }
     const safeVal: number = Number.isFinite(amount) ? amount : 0;
-    const isNeg: boolean = safeVal < 0;
     const absVal: number = Math.abs(safeVal);
-    const hasDecimal: boolean = Math.abs(absVal - Math.round(absVal)) > 0.001;
-    const fixed: string = hasDecimal ? absVal.toFixed(2) : Math.round(absVal).toString();
+    const rounded: number = Math.round(absVal * 100) / 100;
+    const isNeg: boolean = safeVal < 0 && rounded > 0;
+    const hasDecimal: boolean = Math.abs(rounded - Math.round(rounded)) > 0.001;
+    const fixed: string = hasDecimal ? rounded.toFixed(2) : Math.round(rounded).toString();
     const formatted: string = FormatUtil.addThousandsSeparator(fixed);
     return isNeg ? `-¥${formatted}` : `¥${formatted}`;
   }

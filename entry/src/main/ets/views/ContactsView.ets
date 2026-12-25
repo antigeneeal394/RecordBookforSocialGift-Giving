@@ -166,7 +166,7 @@ export struct ContactsView {
                   this.selectedRelation = rel;
                   this.refreshData();
                 })
-            }, (rel: string): string => `rel_${rel}_${this.themeId}`)
+            }, (rel: string): string => `rel_${rel}_${this.themeId}_${this.selectedRelation === rel ? 1 : 0}`)
           }
         }
         .width('100%')
@@ -220,6 +220,7 @@ export struct ContactsView {
                         .maxLines(1)
                         .textOverflow({ overflow: TextOverflow.Ellipsis })
                         .constraintSize({ maxWidth: 104 })
+                        .flexShrink(1)
 
                       Text(item.contact.relationGroup)
                         .fontSize(11)
@@ -272,7 +273,7 @@ export struct ContactsView {
 
                 // 双向收礼 / 随礼明细栏
                 Row({ space: 4 }) {
-                  Row({ space: 4 }) {
+                  Row({ space: 3 }) {
                     Text('收TA礼')
                       .fontSize(12)
                       .fontColor(ThemeColors.INK_MUTED)
@@ -284,13 +285,13 @@ export struct ContactsView {
                       textColor: ThemeColors.VERMILION,
                       textFontWeight: FontWeight.Medium
                     })
-                      .constraintSize({ maxWidth: 74 })
+                      .layoutWeight(1)
                   }
                   .layoutWeight(1)
                   .padding({ right: 4 })
                   .alignItems(VerticalAlign.Center)
 
-                  Row({ space: 4 }) {
+                  Row({ space: 3 }) {
                     Text('送TA礼')
                       .fontSize(12)
                       .fontColor(ThemeColors.INK_MUTED)
@@ -302,7 +303,7 @@ export struct ContactsView {
                       textColor: ThemeColors.JADE,
                       textFontWeight: FontWeight.Medium
                     })
-                      .constraintSize({ maxWidth: 74 })
+                      .layoutWeight(1)
                   }
                   .layoutWeight(1)
                   .padding({ right: 4 })
@@ -326,7 +327,7 @@ export struct ContactsView {
               .onClick(() => {
                 this.openContactDetail(item.contact.id);
               })
-            }, (item: ContactLedgerSummary): string => `${item.contact.id}_${item.contact.updatedAt}_${item.recordCount}_${item.netBalance}_${item.pendingRepayCount}`)
+            }, (item: ContactLedgerSummary): string => `${item.contact.id}_${item.contact.updatedAt}_${item.recordCount}_${item.totalReceived}_${item.totalGiven}_${item.netBalance}_${item.pendingRepayCount}`)
           }
         }
         .width('100%')

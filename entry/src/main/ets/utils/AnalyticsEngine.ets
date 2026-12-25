@@ -406,7 +406,8 @@ export class AnalyticsEngine {
       if (r.repayStatus !== RepayStatus.PENDING) {
         continue;
       }
-      if (category !== 'ALL' && category.length > 0 && r.category !== category) {
+      const recCat: string = r.category.length > 0 ? r.category : '其他';
+      if (category !== 'ALL' && category.length > 0 && recCat !== category) {
         continue;
       }
       if (kw.length > 0) {

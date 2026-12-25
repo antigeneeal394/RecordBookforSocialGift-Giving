@@ -799,7 +799,7 @@ check('重构组件功能接线、交互控件层级、@Builder 响应性与防�
     assert.ok(setTrueCount > 0 && setFalseCount >= setTrueCount * 2, `${rel} 的 suppress_next_relock 必须在每个 .then 与 .catch 中配对重置为 false（true=${setTrueCount}, false=${setFalseCount}）`);
   }
 
-  // 3. MineProfileView 13 行组件接线与 @Prop 响应式校验
+  // 3. MineProfileView 14 行组件接线与 @Prop 响应式校验
   const mineSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/MineProfileView.ets'), 'utf8');
   assert.equal((mineSrc.match(/SettingsToggleRow\(\{/g) || []).length, 3, 'MineProfileView 应挂载 3 个响应式 SettingsToggleRow');
   assert.equal((mineSrc.match(/SettingsActionRow\(\{/g) || []).length, 11, 'MineProfileView 应挂载 11 个响应式 SettingsActionRow（卡片1共1个、卡片2共6个、卡片3共4个）');
@@ -824,6 +824,7 @@ check('重构组件功能接线、交互控件层级、@Builder 响应性与防�
   }
   assert.ok(mineSrc.includes('struct SettingsToggleRow') && mineSrc.includes('@Prop isOn: boolean'), 'SettingsToggleRow 必须使用 @Prop 保障开关响应式刷新');
   assert.ok(mineSrc.includes('struct SettingsActionRow') && mineSrc.includes('@Prop trailingText: string'), 'SettingsActionRow 必须使用 @Prop 保障文本与主题色响应式刷新');
+  assert.ok(mineSrc.includes('this.filePickerBusy') && mineSrc.includes('this.biometricAuthBusy'), 'MineProfileView 必须防抖并发文件选择器与生物识别验证');
 
   // 4. LedgerHomeView SegmentTab 必须通过 this.getSegmentCount 读取角标，禁止动态值参数冻结
   const homeSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/LedgerHomeView.ets'), 'utf8');
@@ -832,6 +833,8 @@ check('重构组件功能接线、交互控件层级、@Builder 响应性与防�
     homeSrc.includes('this.getSegmentCount(index)'),
     'LedgerHomeView SegmentTab 必须直接通过 this.getSegmentCount(index) 读取角标以确保真机刷新'
   );
+  assert.ok(homeSrc.includes('yr_${y}_${this.themeId}_${this.selectedYear === y ? 1 : 0}'), 'LedgerHomeView YearPill ForEach 键必须包含选中态');
+  assert.ok(homeSrc.includes('this.bookTitleMap.get(rec.bookId)'), 'LedgerHomeView 礼金行 ForEach 键必须包含所属礼簿名称');
 
   // 5. PrivacyConsentOverlay 内嵌 Span 可点击且含无障碍文本
   const consentSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PrivacyConsentOverlay.ets'), 'utf8');
@@ -845,6 +848,38 @@ check('重构组件功能接线、交互控件层级、@Builder 响应性与防�
   const calSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/CalendarProfileView.ets'), 'utf8');
   assert.equal((calSrc.match(/this\.LegendDot\(/g) || []).length, 3, 'CalendarProfileView 应复用 3 处 LegendDot 图例');
   assert.ok(calSrc.includes('PanGesture({ direction: PanDirection.Horizontal, distance: 12 })'), 'CalendarProfileView PanGesture 应保持 distance: 12 防止吞掉单格点击');
+
+  // 7. Wave 1-4 全量走查修复回归守卫（防连点、ForEach 键值完整性、窄屏自适应、Canvas/顶栏/工具边界）
+  const remEdSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/ReminderEditorPage.ets'), 'utf8');
+  assert.ok(remEdSrc.includes('@State saving: boolean = false') && remEdSrc.includes('if (this.saving)'), 'ReminderEditorPage 必须防重复保存');
+  const ctDetSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/ContactDetailPage.ets'), 'utf8');
+  assert.ok(ctDetSrc.includes('@State saving: boolean = false') && ctDetSrc.includes('if (this.saving)'), 'ContactDetailPage 必须防重复保存档案');
+  const bmSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/GiftBookManagerView.ets'), 'utf8');
+  assert.ok(bmSrc.includes('@State saving: boolean = false') && bmSrc.includes('if (this.saving)'), 'GiftBookManagerView 必须防重复创建礼簿');
+  const bkDetSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/GiftBookDetailPage.ets'), 'utf8');
+  assert.ok(bkDetSrc.includes('this.filePickerBusy') && bkDetSrc.includes('if (this.book.id.length === 0)'), 'GiftBookDetailPage 必须防并发导出与空 ID 删除');
+  const pendListSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PendingRepayListView.ets'), 'utf8');
+  assert.ok(pendListSrc.includes('this.togglingIds.has(rec.id)') && /if \(this\.filteredRecords\.length === 0\)\s*\{\s*Scroll\(\)/.test(pendListSrc), 'PendingRepayListView 必须防连点切换且空状态可滚动');
+  const contactsSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/ContactsView.ets'), 'utf8');
+  assert.ok(contactsSrc.includes('rel_${rel}_${this.themeId}_${this.selectedRelation === rel ? 1 : 0}'), 'ContactsView 关系筛选胶囊 ForEach 键必须包含选中态');
+  assert.ok(!contactsSrc.includes('.constraintSize({ maxWidth: 74 })'), 'ContactsView 底部收/送金额不得硬编码 maxWidth: 74 导致 360vp 裁切');
+  assert.ok(contactsSrc.includes('${item.totalReceived}_${item.totalGiven}'), 'ContactsView 亲友卡片 ForEach 键必须包含收/送总额');
+  const analyticsSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/AnalyticsView.ets'), 'utf8');
+  assert.ok(analyticsSrc.includes('ay_${y}_${this.themeId}_${this.selectedYear === y ? 1 : 0}'), 'AnalyticsView 年度胶囊 ForEach 键必须包含选中态');
+  assert.ok(analyticsSrc.includes('Math.round(cat.ratio * 10000)'), 'AnalyticsView 分类占比 ForEach 键必须包含比例值');
+  assert.ok(analyticsSrc.includes('${index}_${rank.contactId}'), 'AnalyticsView 排行榜 ForEach 键必须包含名次索引');
+  const recEdSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/RecordEditorPage.ets'), 'utf8');
+  assert.ok(recEdSrc.includes('if (val !== this.contactName)'), 'RecordEditorPage 姓名 onChange 仅在值变化时清空 contactId');
+  const pendPageSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/PendingRepayPage.ets'), 'utf8');
+  assert.ok(pendPageSrc.includes('.height(52)') && pendPageSrc.includes('ThemeColors.PAPER_CARD'), 'PendingRepayPage 顶栏应与其他二级页样式统一');
+  const ringSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/RingChartView.ets'), 'utf8');
+  assert.ok(ringSrc.includes('if (radius <= 0)') && ringSrc.includes('Number.isFinite(seg.ratio)'), 'RingChartView 必须校验半径与比例有效性');
+  const barSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/BarTrendChart.ets'), 'utf8');
+  assert.ok(barSrc.includes('if (chartW <= 0 || chartH <= 0)'), 'BarTrendChart 必须校验绘图区正尺寸');
+  const rdbSrc = fs.readFileSync(path.join(ETS_ROOT, 'database/RdbHelper.ets'), 'utf8');
+  assert.ok(rdbSrc.includes('if (nameIdx < 0)'), 'RdbHelper hasColumnOnStore 必须校验列索引非负');
+  const remSyncSrc = fs.readFileSync(path.join(ETS_ROOT, 'service/ReminderSyncService.ets'), 'utf8');
+  assert.ok(!remSyncSrc.includes('targetMinute = 59;'), 'ReminderSyncService 不得在午夜临界回退到过去时间 23:59:00');
 });
 
 check('表单排版、卡片日期选择、四栏导航（礼簿/日程/统计/我的）、去重与最新备份展示校验', () => {
@@ -1702,6 +1737,39 @@ run('ThemePalettes 4 套新中式主题配色解析、默认色与回退策略�
   assert.equal(fallback.id, 'vermilion');
   assert.equal(ThemePalettes.get('').id, 'vermilion');
 });
+
+run('Wave 4 边界修复：FormatUtil 负零消去、CSV Infinity 拒绝与尾空行忽略、空事由待还筛选一致', () => {
+  assert.equal(FormatUtil.formatAmount(-0.0001, false), '¥0');
+  assert.equal(FormatUtil.formatNetBalance(-0.004, false), '¥0');
+  assert.equal(FormatUtil.formatAmount(-0.01, false), '-¥0.01');
+  assert.equal(FormatUtil.formatAmount(NaN, false), '¥0');
+
+  const csvWithEdgeRows = [
+    '日期,农历,类型,姓名,关系,事由,金额,礼簿名称,还礼状态,备注',
+    '2026-05-01,三月十五,收礼,陈实,朋友,婚礼,Infinity,,待还礼,非法无穷大',
+    '2026-05-02,三月十六,收礼,林岚,同事,婚礼,600,,待还礼,合法记录',
+    '   '
+  ].join('\\n');
+  const parsed = BackupCodec.parseRecordsFromCsv(csvWithEdgeRows);
+  assert.equal(parsed.records.length, 1);
+  assert.equal(parsed.records[0].contactName, '林岚');
+  assert.equal(parsed.skippedRows, 1);
+
+  const emptyCatRec = new GiftRecord();
+  emptyCatRec.id = 'r_empty_cat';
+  emptyCatRec.direction = GiftDirection.RECEIVE;
+  emptyCatRec.contactName = '无事由亲友';
+  emptyCatRec.category = '';
+  emptyCatRec.amount = 200;
+  emptyCatRec.eventDate = '2026-05-03';
+  emptyCatRec.repayStatus = RepayStatus.PENDING;
+  const chips = AnalyticsEngine.buildPendingCategoryChips([emptyCatRec]);
+  assert.equal(chips.length, 2);
+  assert.equal(chips[1].key, '其他');
+  const matched = AnalyticsEngine.filterAndSortPendingRepay([emptyCatRec], '', '其他', 'date_desc');
+  assert.equal(matched.length, 1);
+  assert.equal(matched[0].id, 'r_empty_cat');
+});
 `;
 
   const runnerPath = path.join(tmpDir, 'run-tests.ts');
@@ -1714,7 +1782,7 @@ run('ThemePalettes 4 套新中式主题配色解析、默认色与回退策略�
       stdio: ['ignore', 'pipe', 'pipe']
     });
     process.stdout.write(out);
-    passedChecks += 10;
+    passedChecks += 11;
   } catch (err) {
     const stderr = err.stderr ? err.stderr.toString() : '';
     const stdout = err.stdout ? err.stdout.toString() : '';

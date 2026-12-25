@@ -32,6 +32,9 @@ export struct BarTrendChart {
     const padRight: number = 8;
     const chartW: number = width - padLeft - padRight;
     const chartH: number = height - padTop - padBottom;
+    if (chartW <= 0 || chartH <= 0) {
+      return;
+    }
 
     // 绘制宣纸水平参考线
     this.ctx.strokeStyle = ThemeColors.DIVIDER;

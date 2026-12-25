@@ -146,7 +146,7 @@ export class BackupCodec {
       const repayStr: string = cols.length > 8 ? cols[8].trim() : '';
       const noteStr: string = cols.length > 9 ? cols[9].trim() : '';
 
-      if (contactName.length === 0 || Number.isNaN(amountVal) || amountVal <= 0) {
+      if (contactName.length === 0 || !Number.isFinite(amountVal) || amountVal <= 0) {
         res.skippedRows++;
         continue;
       }
@@ -224,7 +224,7 @@ export class BackupCodec {
       }
     }
 
-    if (currentField.length > 0 || currentRow.length > 0) {
+    if (currentField.trim().length > 0 || currentRow.length > 0) {
       currentRow.push(currentField);
       rows.push(currentRow);
     }

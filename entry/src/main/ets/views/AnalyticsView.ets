@@ -149,7 +149,7 @@ export struct AnalyticsView {
                   this.selectedYear = y;
                   this.refreshData();
                 })
-            }, (y: number): string => `ay_${y}_${this.themeId}`)
+            }, (y: number): string => `ay_${y}_${this.themeId}_${this.selectedYear === y ? 1 : 0}`)
           }
         }
         .width('100%')
@@ -323,7 +323,7 @@ export struct AnalyticsView {
                       .width('100%')
                     }
                     .width('100%')
-                  }, (cat: CategoryStat): string => `${cat.category}_${cat.count}_${cat.amount}`)
+                  }, (cat: CategoryStat): string => `${cat.category}_${cat.count}_${cat.amount}_${Math.round(cat.ratio * 10000)}`)
                 }
                 .width('100%')
               }
@@ -346,8 +346,12 @@ export struct AnalyticsView {
                   .fontSize(16)
                   .fontWeight(FontWeight.Bold)
                   .fontColor(ThemeColors.INK_PRIMARY)
+                  .layoutWeight(1)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
               }
-              Blank()
+              .layoutWeight(1)
+              .alignItems(VerticalAlign.Center)
             }
             .width('100%')
 
@@ -406,6 +410,7 @@ export struct AnalyticsView {
                           .maxLines(1)
                           .textOverflow({ overflow: TextOverflow.Ellipsis })
                           .constraintSize({ maxWidth: 118 })
+                          .flexShrink(1)
                         Text(rank.relationGroup)
                           .fontSize(11)
                           .fontColor(ThemeColors.INK_SECONDARY)
@@ -446,7 +451,7 @@ export struct AnalyticsView {
                     const params: ContactDetailParams = { contactId: rank.contactId };
                     UiHelper.pushUrl(this.getUIContext(), 'pages/ContactDetailPage', params);
                   })
-                }, (rank: ContactRankItem): string => `${rank.contactId}_${rank.contactName}_${rank.relationGroup}_${rank.totalAmount}_${rank.netBalance}_${this.themeId}`)
+                }, (rank: ContactRankItem, index: number): string => `${index}_${rank.contactId}_${rank.contactName}_${rank.relationGroup}_${rank.recordCount}_${rank.totalAmount}_${rank.netBalance}_${this.themeId}`)
               }
               .width('100%')
             }

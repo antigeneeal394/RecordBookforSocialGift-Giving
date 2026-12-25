@@ -78,8 +78,8 @@ export class ReminderSyncService {
           targetHour = soon.getHours();
           targetMinute = soon.getMinutes();
         } else {
-          targetHour = 23;
-          targetMinute = 59;
+          Logger.info('ReminderSyncService', 'Less than 2 minutes left today; skipped scheduling past system reminder');
+          return -1;
         }
       }
     }

@@ -38,6 +38,7 @@ export struct GiftRecordRow {
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .constraintSize({ maxWidth: 112 })
+              .flexShrink(1)
 
             Text(this.record.relationGroup)
               .fontSize(11)

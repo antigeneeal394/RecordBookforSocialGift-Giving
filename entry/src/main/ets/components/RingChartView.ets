@@ -34,6 +34,9 @@ export struct RingChartView {
     const cx: number = width / 2;
     const cy: number = height / 2;
     const radius: number = Math.min(cx, cy) - 18;
+    if (radius <= 0) {
+      return;
+    }
     const lineWidth: number = 22;
 
     if (this.items.length === 0 || this.centerTotal <= 0) {
@@ -50,11 +53,14 @@ export struct RingChartView {
 
     for (let i: number = 0; i < this.items.length; i++) {
       const seg: CategoryStat = this.items[i];
+      if (!Number.isFinite(seg.ratio) || seg.ratio <= 0) {
+        continue;
+      }
       const sweep: number = seg.ratio * Math.PI * 2;
       if (sweep <= 0.005) {
         continue;
       }
-      const endAngle: number = startAngle + Math.max(0.02, sweep - gap);
+      const endAngle: number = startAngle + (sweep <= gap ? Math.max(0.008, sweep) : sweep - gap);
       this.ctx.beginPath();
       this.ctx.arc(cx, cy, radius, startAngle, endAngle);
       this.ctx.lineWidth = lineWidth;
@@ -65,11 +71,14 @@ export struct RingChartView {
     }
 
     // 细金内圈装饰线
-    this.ctx.beginPath();
-    this.ctx.arc(cx, cy, radius - lineWidth / 2 - 5, 0, Math.PI * 2);
-    this.ctx.lineWidth = 1;
-    this.ctx.strokeStyle = '#E5D3B3';
-    this.ctx.stroke();
+    const innerRadius: number = radius - lineWidth / 2 - 5;
+    if (innerRadius > 0) {
+      this.ctx.beginPath();
+      this.ctx.arc(cx, cy, innerRadius, 0, Math.PI * 2);
+      this.ctx.lineWidth = 1;
+      this.ctx.strokeStyle = '#E5D3B3';
+      this.ctx.stroke();
+    }
   }
 
   build() {

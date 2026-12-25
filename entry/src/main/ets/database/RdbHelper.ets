@@ -310,6 +310,9 @@ export class RdbHelper {
     try {
       rs = await rdb.querySql(`PRAGMA table_info(${tableName})`);
       const nameIdx: number = rs.getColumnIndex('name');
+      if (nameIdx < 0) {
+        return false;
+      }
       while (rs.goToNextRow()) {
         if (rs.getString(nameIdx) === columnName) {
           return true;

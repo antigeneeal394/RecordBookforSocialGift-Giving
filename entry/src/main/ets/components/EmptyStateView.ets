@@ -32,6 +32,7 @@ export struct EmptyStateView {
         .fontSize(16)
         .fontWeight(FontWeight.Medium)
         .fontColor(ThemeColors.INK_PRIMARY)
+        .textAlign(TextAlign.Center)
 
       Text(this.subtitle)
         .fontSize(13)

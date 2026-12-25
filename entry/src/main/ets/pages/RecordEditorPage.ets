@@ -400,8 +400,10 @@ struct RecordEditorPage {
               .borderRadius(10)
               .padding({ left: 12, right: 12 })
               .onChange((val: string) => {
-                this.contactName = val;
-                this.contactId = '';
+                if (val !== this.contactName) {
+                  this.contactName = val;
+                  this.contactId = '';
+                }
               })
 
             Text('关系分组')
@@ -494,6 +496,9 @@ struct RecordEditorPage {
                       .backgroundColor(this.bookId === b.id ? this.palette().primary : ThemeColors.PAPER_SURFACE)
                       .padding({ left: 12, right: 12, top: 7, bottom: 7 })
                       .borderRadius(14)
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      .constraintSize({ maxWidth: 160 })
                       .onClick(() => {
                         this.bookId = b.id;
                         this.category = b.category;

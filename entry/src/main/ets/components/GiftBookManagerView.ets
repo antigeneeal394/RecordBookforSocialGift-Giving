@@ -41,6 +41,7 @@ export struct GiftBookManagerView {
   @State formNote: string = '';
   @State pickerSeedDate: string = DateUtil.todayStr();
   @State pickerOpenTick: number = 0;
+  @State saving: boolean = false;
 
   private editingCreatedAt: number = 0;
   private listScroller: Scroller = new Scroller();
@@ -138,11 +139,16 @@ export struct GiftBookManagerView {
   }
 
   private handleSaveBook(): void {
+    if (this.saving) {
+      return;
+    }
     const cleanTitle: string = this.formTitle.trim();
     if (cleanTitle.length === 0) {
       UiHelper.showToast(this.getUIContext(), '请输入礼簿名称，如“宝宝满月酒礼簿”');
       return;
     }
+    const isEditing: boolean = this.editingBookId.length > 0;
+    this.saving = true;
     const book: GiftBook = new GiftBook();
     book.id = this.editingBookId;
     book.title = cleanTitle;
@@ -153,8 +159,12 @@ export struct GiftBookManagerView {
     book.createdAt = this.editingCreatedAt;
 
     AppStateService.getInstance().saveBook(book).then(() => {
+      this.saving = false;
       this.setFormVisible(false);
-      UiHelper.showToast(this.getUIContext(), this.editingBookId.length > 0 ? '礼簿已更新' : '新礼簿创建成功');
+      UiHelper.showToast(this.getUIContext(), isEditing ? '礼簿已更新' : '新礼簿创建成功');
+    }).catch(() => {
+      this.saving = false;
+      UiHelper.showToast(this.getUIContext(), '保存礼簿失败，请重试');
     });
   }
 
@@ -306,11 +316,13 @@ export struct GiftBookManagerView {
                   this.setFormVisible(false);
                 })
 
-              Button(this.editingBookId.length > 0 ? '保存修改' : '创建礼簿')
+              Button(this.saving ? '正在保存...' : (this.editingBookId.length > 0 ? '保存修改' : '创建礼簿'))
                 .layoutWeight(2)
                 .height(40)
                 .fontColor(ThemeColors.WHITE)
                 .backgroundColor(this.palette().primary)
+                .enabled(!this.saving)
+                .opacity(this.saving ? 0.65 : 1)
                 .borderRadius(10)
                 .onClick(() => {
                   this.handleSaveBook();

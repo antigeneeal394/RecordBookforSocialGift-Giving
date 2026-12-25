@@ -37,6 +37,9 @@ export struct MineProfileView {
   @State showJsonRestoreOptions: boolean = false;
   @State statusBanner: string = '';
 
+  private filePickerBusy: boolean = false;
+  private biometricAuthBusy: boolean = false;
+
   aboutToAppear(): void {
     this.refreshAll();
     PrivacyService.getInstance().reloadSettings().then(() => {
@@ -113,6 +116,9 @@ export struct MineProfileView {
       return;
     }
     if (nextOn) {
+      if (this.biometricAuthBusy) {
+        return;
+      }
       if (!this.appLockEnabled || !this.hasPin) {
         this.biometricEnabled = true;
         Promise.resolve().then(() => {
@@ -121,9 +127,11 @@ export struct MineProfileView {
         UiHelper.showToast(this.getUIContext(), '请先开启隐私应用锁');
         return;
       }
+      this.biometricAuthBusy = true;
       this.biometricEnabled = true;
       PrivacyService.getInstance().authenticateWithSystemBiometric('验证生物特征以启用快捷解锁')
         .then((outcome: BiometricAuthOutcome) => {
+          this.biometricAuthBusy = false;
           if (outcome.success) {
             PrivacyService.getInstance().setBiometricEnabled(true).then(() => {
               this.refreshAll();
@@ -133,6 +141,10 @@ export struct MineProfileView {
             this.biometricEnabled = false;
             UiHelper.showToast(this.getUIContext(), outcome.message);
           }
+        }).catch(() => {
+          this.biometricAuthBusy = false;
+          this.biometricEnabled = false;
+          UiHelper.showToast(this.getUIContext(), '生物识别验证异常，请重试');
         });
     } else {
       PrivacyService.getInstance().setBiometricEnabled(false).then(() => {
@@ -143,14 +155,19 @@ export struct MineProfileView {
   }
 
   private handleExportJson(): void {
+    if (this.filePickerBusy) {
+      return;
+    }
     const context: common.UIAbilityContext | null = UiHelper.getAbilityContext(this.getUIContext());
     if (context === null) {
       UiHelper.showToast(this.getUIContext(), '无法获取应用上下文，请重试');
       return;
     }
+    this.filePickerBusy = true;
     const payload: BackupPayload = AppStateService.getInstance().buildBackupPayload();
     AppStorage.setOrCreate('suppress_next_relock', true);
     BackupService.exportJsonBackup(context, payload).then((uri: string) => {
+      this.filePickerBusy = false;
       AppStorage.setOrCreate('suppress_next_relock', false);
       if (uri.length > 0) {
         PrivacyService.getInstance().recordManualBackup('JSON').then(() => {
@@ -160,20 +177,26 @@ export struct MineProfileView {
         UiHelper.showToast(this.getUIContext(), 'JSON 全量备份导出成功');
       }
     }).catch((err: Error) => {
+      this.filePickerBusy = false;
       AppStorage.setOrCreate('suppress_next_relock', false);
       UiHelper.showToast(this.getUIContext(), err.message);
     });
   }
 
   private handleImportJson(replaceExisting: boolean): void {
+    if (this.filePickerBusy) {
+      return;
+    }
     const context: common.UIAbilityContext | null = UiHelper.getAbilityContext(this.getUIContext());
     if (context === null) {
       UiHelper.showToast(this.getUIContext(), '无法获取应用上下文，请重试');
       return;
     }
+    this.filePickerBusy = true;
     this.showJsonRestoreOptions = false;
     AppStorage.setOrCreate('suppress_next_relock', true);
     BackupService.pickTextFile(context, ['.json']).then((rawText: string | null) => {
+      this.filePickerBusy = false;
       AppStorage.setOrCreate('suppress_next_relock', false);
       if (rawText === null) {
         return;
@@ -188,21 +211,27 @@ export struct MineProfileView {
           UiHelper.showToast(this.getUIContext(), `解析失败：${err.message}`);
         });
     }).catch((err: Error) => {
+      this.filePickerBusy = false;
       AppStorage.setOrCreate('suppress_next_relock', false);
       UiHelper.showToast(this.getUIContext(), err.message);
     });
   }
 
   private handleExportCsv(): void {
+    if (this.filePickerBusy) {
+      return;
+    }
     const context: common.UIAbilityContext | null = UiHelper.getAbilityContext(this.getUIContext());
     if (context === null) {
       UiHelper.showToast(this.getUIContext(), '无法获取应用上下文，请重试');
       return;
     }
+    this.filePickerBusy = true;
     const app: AppStateService = AppStateService.getInstance();
     const totalRecords: number = app.getRecords().length;
     AppStorage.setOrCreate('suppress_next_relock', true);
     BackupService.exportCsvRecords(context, app.getRecords(), app.getBooks()).then((uri: string) => {
+      this.filePickerBusy = false;
       AppStorage.setOrCreate('suppress_next_relock', false);
       if (uri.length > 0) {
         PrivacyService.getInstance().recordManualBackup('CSV').then(() => {
@@ -212,19 +241,25 @@ export struct MineProfileView {
         UiHelper.showToast(this.getUIContext(), 'CSV 表格导出成功');
       }
     }).catch((err: Error) => {
+      this.filePickerBusy = false;
       AppStorage.setOrCreate('suppress_next_relock', false);
       UiHelper.showToast(this.getUIContext(), err.message);
     });
   }
 
   private handleImportCsv(): void {
+    if (this.filePickerBusy) {
+      return;
+    }
     const context: common.UIAbilityContext | null = UiHelper.getAbilityContext(this.getUIContext());
     if (context === null) {
       UiHelper.showToast(this.getUIContext(), '无法获取应用上下文，请重试');
       return;
     }
+    this.filePickerBusy = true;
     AppStorage.setOrCreate('suppress_next_relock', true);
     BackupService.pickTextFile(context, ['.csv']).then((rawText: string | null) => {
+      this.filePickerBusy = false;
       AppStorage.setOrCreate('suppress_next_relock', false);
       if (rawText === null) {
         return;
@@ -236,6 +271,7 @@ export struct MineProfileView {
         UiHelper.showToast(this.getUIContext(), `导入失败：${err.message}`);
       });
     }).catch((err: Error) => {
+      this.filePickerBusy = false;
       AppStorage.setOrCreate('suppress_next_relock', false);
       UiHelper.showToast(this.getUIContext(), err.message);
     });

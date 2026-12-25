@@ -38,6 +38,7 @@ struct ContactDetailPage {
   @State editRelation: string = '朋友';
   @State editPhone: string = '';
   @State editNote: string = '';
+  @State saving: boolean = false;
 
   private pageScroller: Scroller = new Scroller();
   private readonly relationRows: string[][] = AppConstants.chunkStrings(AppConstants.RELATION_GROUPS, 4);
@@ -104,19 +105,27 @@ struct ContactDetailPage {
   }
 
   private saveProfile(): void {
+    if (this.saving) {
+      return;
+    }
     const nameClean: string = this.editName.trim();
     if (nameClean.length === 0) {
       UiHelper.showToast(this.getUIContext(), '姓名不能为空');
       return;
     }
+    this.saving = true;
     const updated: Contact = this.contact.clone();
     updated.name = nameClean;
     updated.relationGroup = this.editRelation;
     updated.phone = this.editPhone.trim();
     updated.note = this.editNote.trim();
     AppStateService.getInstance().saveContact(updated).then(() => {
+      this.saving = false;
       this.editingProfile = false;
       UiHelper.showToast(this.getUIContext(), '亲友档案已更新');
+    }).catch(() => {
+      this.saving = false;
+      UiHelper.showToast(this.getUIContext(), '保存档案失败，请重试');
     });
   }
 
@@ -222,6 +231,7 @@ struct ContactDetailPage {
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                     .constraintSize({ maxWidth: 150 })
+                    .flexShrink(1)
                   Text(this.contact.relationGroup)
                     .fontSize(12)
                     .fontColor(this.palette().primary)
@@ -433,13 +443,15 @@ struct ContactDetailPage {
                     this.confirmDeleteContact();
                   })
 
-                Button('保存档案修改')
+                Button(this.saving ? '正在保存...' : '保存档案修改')
                   .layoutWeight(2)
                   .height(40)
                   .padding({ left: 8, right: 8 })
                   .fontSize(14)
                   .fontColor(ThemeColors.WHITE)
                   .backgroundColor(this.palette().primary)
+                  .enabled(!this.saving)
+                  .opacity(this.saving ? 0.65 : 1)
                   .borderRadius(10)
                   .onClick(() => {
                     this.saveProfile();
