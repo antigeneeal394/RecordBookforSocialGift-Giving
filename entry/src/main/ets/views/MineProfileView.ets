@@ -34,6 +34,7 @@ export struct MineProfileView {
   @State showPinSetup: boolean = false;
   @State newPin: string = '';
   @State confirmPin: string = '';
+  @State pinSaving: boolean = false;
   @State showJsonRestoreOptions: boolean = false;
   @State statusBanner: string = '';
 
@@ -56,7 +57,7 @@ export struct MineProfileView {
     const settings: PrivacySettings = privacy.getSettings();
     this.appLockEnabled = settings.appLockEnabled;
     this.biometricEnabled = settings.biometricEnabled;
-    this.biometricSupported = privacy.isBiometricSupported();
+    this.biometricSupported = settings.privacyConsentAccepted ? privacy.isBiometricSupported() : false;
     this.hasPin = privacy.hasPinConfigured();
     this.latestBackup = LatestBackupInfo.resolve(settings);
   }
@@ -93,6 +94,9 @@ export struct MineProfileView {
   }
 
   private handleSavePin(): void {
+    if (this.pinSaving) {
+      return;
+    }
     const pinRegex: RegExp = /^\d{4}$/;
     if (!pinRegex.test(this.newPin)) {
       UiHelper.showToast(this.getUIContext(), '请输入 4 位纯数字密码');
@@ -102,13 +106,16 @@ export struct MineProfileView {
       UiHelper.showToast(this.getUIContext(), '两次输入的密码不一致');
       return;
     }
+    this.pinSaving = true;
     PrivacyService.getInstance().setPinCode(this.newPin).then(() => {
+      this.pinSaving = false;
       this.showPinSetup = false;
       this.newPin = '';
       this.confirmPin = '';
       this.refreshAll();
       UiHelper.showToast(this.getUIContext(), '4 位隐私密码设置成功，应用锁已开启');
     }).catch((err: Error) => {
+      this.pinSaving = false;
       UiHelper.showToast(this.getUIContext(), err.message.length > 0 ? err.message : '保存隐私密码失败，请重试');
     });
   }
@@ -507,7 +514,7 @@ export struct MineProfileView {
               Column({ space: 10 }) {
                 TextInput({ placeholder: '输入新的 4 位数字密码', text: this.newPin })
                   .height(40)
-                  .type(InputType.Password)
+                  .type(InputType.NUMBER_PASSWORD)
                   .maxLength(4)
                   .backgroundColor(ThemeColors.PAPER_CARD)
                   .border({ width: 1, color: ThemeColors.PAPER_BORDER })
@@ -519,7 +526,7 @@ export struct MineProfileView {
 
                 TextInput({ placeholder: '再次确认 4 位数字密码', text: this.confirmPin })
                   .height(40)
-                  .type(InputType.Password)
+                  .type(InputType.NUMBER_PASSWORD)
                   .maxLength(4)
                   .backgroundColor(ThemeColors.PAPER_CARD)
                   .border({ width: 1, color: ThemeColors.PAPER_BORDER })
@@ -537,16 +544,19 @@ export struct MineProfileView {
                     .fontColor(ThemeColors.INK_SECONDARY)
                     .backgroundColor(ThemeColors.PAPER_SURFACE)
                     .borderRadius(8)
+                    .enabled(!this.pinSaving)
                     .onClick(() => {
                       this.showPinSetup = false;
                     })
-                  Button('保存密码')
+                  Button(this.pinSaving ? '保存中...' : '保存密码')
                     .layoutWeight(2)
                     .height(36)
                     .fontSize(13)
                     .fontColor(ThemeColors.WHITE)
                     .backgroundColor(this.palette().primary)
                     .borderRadius(8)
+                    .enabled(!this.pinSaving)
+                    .opacity(this.pinSaving ? 0.6 : 1)
                     .onClick(() => {
                       this.handleSavePin();
                     })

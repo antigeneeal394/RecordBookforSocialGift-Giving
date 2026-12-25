@@ -1196,6 +1196,25 @@ check('正式上架发布就绪门禁（零演示数据/调试日志、最小权
     assert.ok(idx >= 0 && s.slice(idx, idx + 600).includes('.catch('), `${rel} 调用 ${methodName} 必须包含 .catch() 错误处理`);
   }
 
+  // 校验输入键盘类型与隐私前置门禁（4 位数字 PIN 用 NUMBER_PASSWORD、电话用 PhoneNumber、未同意隐私政策前不调用 userAuth）
+  const mineSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/MineProfileView.ets'), 'utf8');
+  assert.ok(
+    mineSrc.includes('settings.privacyConsentAccepted ? privacy.isBiometricSupported() : false'),
+    'MineProfileView.refreshAll 必须在隐私政策已同意后才调用 isBiometricSupported()'
+  );
+  assert.ok(!mineSrc.includes('InputType.Password'), 'MineProfileView 的 4 位数字 PIN 不应使用全键盘 InputType.Password');
+  assert.equal(
+    (mineSrc.match(/InputType\.NUMBER_PASSWORD/g) || []).length,
+    2,
+    'MineProfileView 的新密码与确认密码输入框应均为 InputType.NUMBER_PASSWORD'
+  );
+  assert.ok(mineSrc.includes('this.pinSaving') && mineSrc.includes('.enabled(!this.pinSaving)'), 'MineProfileView 保存隐私密码应具备防连点状态锁');
+  const contactDetailSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/ContactDetailPage.ets'), 'utf8');
+  assert.ok(
+    contactDetailSrc.includes("TextInput({ placeholder: '联系电话（选填）'") && contactDetailSrc.includes('InputType.PhoneNumber'),
+    'ContactDetailPage 联系电话输入框应使用 InputType.PhoneNumber'
+  );
+
   // 校验 AppGallery Connect 1024×1024 无透明通道商店主图标
   const storeIconRel = 'release_assets/app_icon_1024x1024.png';
   const storeIconAbs = path.join(ROOT, storeIconRel);

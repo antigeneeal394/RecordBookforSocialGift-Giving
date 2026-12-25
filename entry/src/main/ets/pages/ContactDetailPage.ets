@@ -414,6 +414,7 @@ struct ContactDetailPage {
 
               TextInput({ placeholder: '联系电话（选填）', text: this.editPhone })
                 .height(40)
+                .type(InputType.PhoneNumber)
                 .backgroundColor(ThemeColors.PAPER_CARD)
                 .borderRadius(10)
                 .border({ width: 1, color: ThemeColors.PAPER_BORDER })
