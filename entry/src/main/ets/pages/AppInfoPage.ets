@@ -143,6 +143,8 @@ struct AppInfoPage {
       () => {
         AppStateService.getInstance().revokePrivacyConsent().then(() => {
           UiHelper.terminateAbility(this.getUIContext());
+        }).catch(() => {
+          UiHelper.showToast(this.getUIContext(), '撤回状态保存失败，请重试');
         });
       }
     );

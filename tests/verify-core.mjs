@@ -1154,10 +1154,11 @@ check('正式上架发布就绪门禁（零演示数据/调试日志、最小权
     releaseViolations.push('entry/obfuscation-rules.txt: 启用 property/filename 混淆将破坏 JSON 备份模型、卡片键名与页面路由');
   }
 
-  // 校验全部桌面图标与启动图标均为合规 512×512 PNG
+  // 校验全部桌面图标与启动图标均为合规 512×512 PNG（且 AppScope 与 entry startIcon 完全一致）
   const requiredPngs = [
     'AppScope/resources/base/media/background.png',
     'AppScope/resources/base/media/foreground.png',
+    'AppScope/resources/base/media/startIcon.png',
     'entry/src/main/resources/base/media/background.png',
     'entry/src/main/resources/base/media/foreground.png',
     'entry/src/main/resources/base/media/startIcon.png'
@@ -1174,6 +1175,25 @@ check('正式上架发布就绪门禁（零演示数据/调试日志、最小权
     const width = buf.readUInt32BE(16);
     const height = buf.readUInt32BE(20);
     assert.ok(width === 512 && height === 512, `上架图标尺寸应为 512×512，实际 ${width}×${height}: ${relPng}`);
+  }
+  const appStartIcon = fs.readFileSync(path.join(ROOT, 'AppScope/resources/base/media/startIcon.png'));
+  const entryStartIcon = fs.readFileSync(path.join(ROOT, 'entry/src/main/resources/base/media/startIcon.png'));
+  assert.ok(appStartIcon.equals(entryStartIcon), 'AppScope 与 entry 的 startIcon.png 必须保持一致，避免启动页显示旧版图标');
+
+  // 校验关键写库/删库 Promise 均具备 .catch() 异常处理，避免真机未捕获异常
+  for (const [rel, methodName] of [
+    ['pages/ContactDetailPage.ets', 'deleteContact'],
+    ['pages/GiftBookDetailPage.ets', 'deleteBook'],
+    ['pages/ReminderEditorPage.ets', 'deleteReminder'],
+    ['views/MineProfileView.ets', 'clearAllData'],
+    ['views/LedgerHomeView.ets', 'toggleRepayStatus'],
+    ['pages/ContactDetailPage.ets', 'toggleRepayStatus'],
+    ['pages/GiftBookDetailPage.ets', 'toggleRepayStatus'],
+    ['pages/AppInfoPage.ets', 'revokePrivacyConsent']
+  ]) {
+    const s = fs.readFileSync(path.join(ETS_ROOT, rel), 'utf8');
+    const idx = s.indexOf(`.${methodName}(`);
+    assert.ok(idx >= 0 && s.slice(idx, idx + 600).includes('.catch('), `${rel} 调用 ${methodName} 必须包含 .catch() 错误处理`);
   }
 
   // 校验 AppGallery Connect 1024×1024 无透明通道商店主图标

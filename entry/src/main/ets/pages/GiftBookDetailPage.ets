@@ -143,6 +143,8 @@ struct GiftBookDetailPage {
         AppStateService.getInstance().deleteBook(this.book.id).then(() => {
           UiHelper.showToast(this.getUIContext(), '礼簿已删除');
           UiHelper.back(this.getUIContext());
+        }).catch(() => {
+          UiHelper.showToast(this.getUIContext(), '删除礼簿失败，请重试');
         });
       }
     );
@@ -343,7 +345,9 @@ struct GiftBookDetailPage {
                     UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
                   },
                   onToggleRepay: (item: GiftRecord): void => {
-                    AppStateService.getInstance().toggleRepayStatus(item.id);
+                    AppStateService.getInstance().toggleRepayStatus(item.id).catch(() => {
+                      UiHelper.showToast(this.getUIContext(), '更新还礼状态失败，请重试');
+                    });
                   }
                 })
               }, (rec: GiftRecord): string => `${rec.id}_${rec.updatedAt}_${rec.repayStatus}`)

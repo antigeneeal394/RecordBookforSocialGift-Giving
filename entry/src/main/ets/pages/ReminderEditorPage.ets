@@ -166,6 +166,8 @@ struct ReminderEditorPage {
         AppStateService.getInstance().deleteReminder(this.editingId).then(() => {
           UiHelper.showToast(this.getUIContext(), '提醒已删除');
           UiHelper.back(this.getUIContext());
+        }).catch(() => {
+          UiHelper.showToast(this.getUIContext(), '删除提醒失败，请重试');
         });
       }
     );

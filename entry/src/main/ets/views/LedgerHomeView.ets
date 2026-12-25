@@ -47,6 +47,7 @@ export struct LedgerHomeView {
   @State overview: OverviewStats = new OverviewStats();
   @State filteredRecords: GiftRecord[] = [];
   private bookTitleMap: Map<string, string> = new Map<string, string>();
+  private togglingIds: Set<string> = new Set<string>();
 
   aboutToAppear(): void {
     this.refreshData();
@@ -102,7 +103,12 @@ export struct LedgerHomeView {
   }
 
   private handleToggleRepay(record: GiftRecord): void {
+    if (this.togglingIds.has(record.id)) {
+      return;
+    }
+    this.togglingIds.add(record.id);
     AppStateService.getInstance().toggleRepayStatus(record.id).then((nextStatus: RepayStatus) => {
+      this.togglingIds.delete(record.id);
       let msg: string = '已更新还礼状态';
       if (nextStatus === RepayStatus.REPAID) {
         msg = `已将「${record.contactName}」标为已还礼`;
@@ -112,6 +118,9 @@ export struct LedgerHomeView {
         msg = '已清除还礼标记';
       }
       UiHelper.showToast(this.getUIContext(), msg);
+    }).catch(() => {
+      this.togglingIds.delete(record.id);
+      UiHelper.showToast(this.getUIContext(), '更新还礼状态失败，请重试');
     });
   }
 

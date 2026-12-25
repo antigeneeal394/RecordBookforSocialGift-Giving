@@ -1393,7 +1393,7 @@ export struct CalendarProfileView {
                     .backgroundColor(ThemeColors.PAPER_CARD)
                     .borderRadius(14)
                     .border({ width: 1, color: ThemeColors.PAPER_BORDER })
-                  }, (item: ReminderEvent): string => `${item.id}_${item.updatedAt}`)
+                  }, (item: ReminderEvent): string => `${item.id}_${item.updatedAt}_${this.todayStr}`)
 
                   if (this.upcomingReminders.length > MAX_INLINE_UPCOMING_REMINDERS) {
                     Row() {

@@ -290,6 +290,8 @@ export struct MineProfileView {
         AppStateService.getInstance().clearAllData().then(() => {
           this.statusBanner = '本地账本数据已清空';
           UiHelper.showToast(this.getUIContext(), '已清空全部账本记录');
+        }).catch(() => {
+          UiHelper.showToast(this.getUIContext(), '清空账本失败，请重试');
         });
       }
     );

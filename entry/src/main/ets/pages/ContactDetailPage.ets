@@ -143,6 +143,8 @@ struct ContactDetailPage {
         AppStateService.getInstance().deleteContact(this.contact.id).then(() => {
           UiHelper.showToast(this.getUIContext(), '已删除该亲友档案');
           UiHelper.back(this.getUIContext());
+        }).catch(() => {
+          UiHelper.showToast(this.getUIContext(), '删除档案失败，请重试');
         });
       }
     );
@@ -499,7 +501,9 @@ struct ContactDetailPage {
                     UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
                   },
                   onToggleRepay: (item: GiftRecord): void => {
-                    AppStateService.getInstance().toggleRepayStatus(item.id);
+                    AppStateService.getInstance().toggleRepayStatus(item.id).catch(() => {
+                      UiHelper.showToast(this.getUIContext(), '更新还礼状态失败，请重试');
+                    });
                   }
                 })
               }, (rec: GiftRecord): string => `${rec.id}_${rec.updatedAt}_${rec.repayStatus}`)
