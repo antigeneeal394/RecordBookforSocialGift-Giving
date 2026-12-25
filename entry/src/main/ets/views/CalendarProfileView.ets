@@ -32,6 +32,7 @@ export struct CalendarProfileView {
   @StorageProp(APP_STORAGE_DATA_VERSION) @Watch('refreshData') dataVersion: number = 0;
   @StorageProp(APP_STORAGE_AMOUNT_MASKED) amountMasked: boolean = false;
   @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
+  @Prop @Watch('onRefreshTickChanged') refreshTick: number = 0;
 
   @State activeSegment: number = 0; // 0 = 人情日历, 1 = 待还备忘
   @State upcomingReminders: ReminderEvent[] = [];
@@ -71,6 +72,12 @@ export struct CalendarProfileView {
     this.displayMonth = parts.month;
     this.pickerYear = parts.year;
     this.refreshData();
+  }
+
+  onRefreshTickChanged(): void {
+    if (DateUtil.todayStr() !== this.todayStr) {
+      this.refreshData();
+    }
   }
 
   refreshData(): void {
@@ -499,11 +506,11 @@ export struct CalendarProfileView {
           .justifyContent(FlexAlign.Center)
           .alignItems(VerticalAlign.Center)
           .backgroundColor(this.activeSegment === 0 ? ThemeColors.PAPER_CARD : '#00000000')
-          .borderRadius(10)
           .border({
             width: this.activeSegment === 0 ? 1 : 0,
             color: ThemeColors.PAPER_BORDER
           })
+          .borderRadius(10)
           .onClick(() => {
             this.activeSegment = 0;
           })
@@ -529,11 +536,11 @@ export struct CalendarProfileView {
           .justifyContent(FlexAlign.Center)
           .alignItems(VerticalAlign.Center)
           .backgroundColor(this.activeSegment === 1 ? ThemeColors.PAPER_CARD : '#00000000')
-          .borderRadius(10)
           .border({
             width: this.activeSegment === 1 ? 1 : 0,
             color: ThemeColors.PAPER_BORDER
           })
+          .borderRadius(10)
           .onClick(() => {
             this.showYearMonthPicker = false;
             this.activeSegment = 1;
@@ -542,8 +549,8 @@ export struct CalendarProfileView {
         .width('100%')
         .padding(4)
         .backgroundColor(ThemeColors.PAPER_SURFACE)
-        .borderRadius(14)
         .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+        .borderRadius(14)
       }
       .width('100%')
       .padding({ left: 16, right: 16, bottom: 10 })
@@ -752,13 +759,13 @@ export struct CalendarProfileView {
                                 ? this.palette().primarySoft
                                 : ThemeColors.PAPER_CARD)
                           )
-                          .borderRadius(10)
                           .border({
                             width: this.pickerYear === this.displayYear && month === this.displayMonth ? 0 : 1,
                             color: this.pickerYear === this.getTodayYear() && month === this.getTodayMonth()
                               ? this.palette().primary
                               : ThemeColors.PAPER_BORDER
                           })
+                          .borderRadius(10)
                           .onClick(() => {
                             this.selectYearMonth(this.pickerYear, month);
                           })
@@ -977,8 +984,8 @@ export struct CalendarProfileView {
                           .justifyContent(FlexAlign.Center)
                           .alignItems(HorizontalAlign.Center)
                           .backgroundColor(this.getCellBgColor(cell))
-                          .borderRadius(10)
                           .border({ width: this.getCellBorderWidth(cell), color: this.getCellBorderColor(cell) })
+                          .borderRadius(10)
                           .opacity(cell.inCurrentMonth ? 1.0 : 0.42)
                           .onClick(() => {
                             this.selectCalendarCell(cell);
@@ -1237,8 +1244,8 @@ export struct CalendarProfileView {
             }
             .width('100%')
             .backgroundColor(ThemeColors.PAPER_CARD)
-            .borderRadius(16)
             .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+            .borderRadius(16)
             .clip(true)
 
             // 即将到来的人情提醒（默认精选前 3 条，超出支持展开）
@@ -1407,8 +1414,8 @@ export struct CalendarProfileView {
                     .width('100%')
                     .padding(14)
                     .backgroundColor(ThemeColors.PAPER_CARD)
-                    .borderRadius(14)
                     .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+                    .borderRadius(14)
                   }, (item: ReminderEvent): string => `${item.id}_${item.updatedAt}_${this.todayStr}`)
 
                   if (this.upcomingReminders.length > MAX_INLINE_UPCOMING_REMINDERS) {
@@ -1425,8 +1432,8 @@ export struct CalendarProfileView {
                     .justifyContent(FlexAlign.Center)
                     .alignItems(VerticalAlign.Center)
                     .backgroundColor(ThemeColors.PAPER_CARD)
-                    .borderRadius(12)
                     .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+                    .borderRadius(12)
                     .onClick(() => {
                       this.showAllUpcoming = !this.showAllUpcoming;
                     })
@@ -1470,8 +1477,8 @@ export struct CalendarProfileView {
                 }
                 .width('100%')
                 .backgroundColor(ThemeColors.PAPER_CARD)
-                .borderRadius(12)
                 .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+                .borderRadius(12)
               }
             }
             .width('100%')

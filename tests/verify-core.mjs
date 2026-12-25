@@ -874,6 +874,19 @@ check('重构组件功能接线、交互控件层级、@Builder 响应性与防�
   assert.ok(wave5DpSrc.includes("maxHeight: '92%'") && wave5DpSrc.includes(".accessibilityText('上一月')"), 'LunarDatePickerDialog 必须横屏防裁切并具备箭头无障碍标签');
   const wave5AppInfoSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/AppInfoPage.ets'), 'utf8');
   assert.ok(wave5AppInfoSrc.includes(".border({ width: 1, color: '#F0D0CD' })\n                  .borderRadius(10)"), 'AppInfoPage 撤回同意 Button 的 borderRadius 必须位于 border 之后');
+  assert.ok(wave5AppInfoSrc.includes('系统剪贴板（仅写入）') && wave5AppInfoSrc.includes('RecordBookforSocialGift-Giving/issues'), 'AppInfoPage 必须与 docs/privacy.html 同步剪贴板声明与反馈入口 URL');
+  const wave6WidgetSyncSrc = fs.readFileSync(path.join(ETS_ROOT, 'service/WidgetSyncService.ets'), 'utf8');
+  const wave6FormAbilitySrc = fs.readFileSync(path.join(ETS_ROOT, 'entryformability/GiftWidgetFormAbility.ets'), 'utf8');
+  assert.ok(!wave6WidgetSyncSrc.includes('16501002') && !wave6FormAbilitySrc.includes('16501002'), 'FormKit 16501002 表示卡片数量达上限，不得当作失效 ID 删除');
+  const wave6IndexSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/Index.ets'), 'utf8');
+  const wave6CalSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/CalendarProfileView.ets'), 'utf8');
+  assert.ok(wave6IndexSrc.includes('CalendarProfileView({\n              refreshTick: this.pageShowTick'), 'Index 必须向 CalendarProfileView 传递 refreshTick 以支持跨零点刷新');
+  assert.ok(wave6CalSrc.includes('onRefreshTickChanged') && wave6CalSrc.includes('DateUtil.todayStr() !== this.todayStr'), 'CalendarProfileView 仅在跨零点日期变化时刷新');
+  const wave6WidgetCardSrc = fs.readFileSync(path.join(ETS_ROOT, 'widget/pages/GiftWidgetCard.ets'), 'utf8');
+  assert.ok(wave6WidgetCardSrc.includes('Text(this.yearLabel)\n                .layoutWeight(1)'), 'GiftWidgetCard yearLabel 必须支持弹性收缩防大字体截断');
+  const wave6RdbSrc = fs.readFileSync(path.join(ETS_ROOT, 'database/RdbHelper.ets'), 'utf8');
+  assert.ok(wave6RdbSrc.includes('SQL_IDENTIFIER_RE') && wave6RdbSrc.includes('assertSafeIdentifier'), 'RdbHelper 必须校验 PRAGMA/ALTER TABLE 标识符安全');
+  assert.ok(wave5AppStateSrc.includes('private initPromise') && wave5AppStateSrc.includes('totalEntities === 0'), 'AppStateService 必须对并发 init 去重并拒绝空 JSON 覆盖恢复');
   const pendListSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PendingRepayListView.ets'), 'utf8');
   assert.ok(pendListSrc.includes('this.togglingIds.has(rec.id)') && /if \(this\.filteredRecords\.length === 0\)\s*\{\s*Scroll\(\)/.test(pendListSrc), 'PendingRepayListView 必须防连点切换且空状态可滚动');
   const contactsSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/ContactsView.ets'), 'utf8');
@@ -901,7 +914,7 @@ check('重构组件功能接线、交互控件层级、@Builder 响应性与防�
   const privSvcSrc = fs.readFileSync(path.join(ETS_ROOT, 'service/PrivacyService.ets'), 'utf8');
   assert.ok(privSvcSrc.indexOf('await this.prefs.flush();', privSvcSrc.indexOf('async setPinCode')) < privSvcSrc.indexOf('this.cachedSettings.pinHash = hash;'), 'PrivacyService setPinCode 必须在 flush 成功后才更新内存缓存');
   const formAbSrc = fs.readFileSync(path.join(ETS_ROOT, 'entryformability/GiftWidgetFormAbility.ets'), 'utf8');
-  assert.ok(formAbSrc.includes('err.code === 16501001 || err.code === 16501002'), 'GiftWidgetFormAbility 应清理失效卡片 formId');
+  assert.ok(formAbSrc.includes('err.code === 16501001') && !formAbSrc.includes('16501002'), 'GiftWidgetFormAbility 应仅在 16501001 时清理失效卡片 formId');
   const lockOvSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PrivacyLockOverlay.ets'), 'utf8');
   assert.ok(lockOvSrc.includes('this.biometricBusy'), 'PrivacyLockOverlay 必须防止并发生物识别拉起');
   assert.ok(calSrc.includes('this.convertingIds.has(item.id)') && calSrc.includes('this.markingDoneIds.has(item.id)'), 'CalendarProfileView 一键转记账与标记已办必须防连点');
@@ -1927,6 +1940,13 @@ run('深度审计回归：严格 ISO 日期、CSV 千分位/极小值/脏数据�
   assert.equal(remBounds.reminders[1].advanceDays, 0);
   assert.equal(remBounds.reminders[1].lunarDate, DateUtil.toLunarText(DateUtil.todayStr()));
   assert.equal(remBounds.reminders[2].plannedAmount, 888.89);
+
+  // Wave 6: 批量导入同毫秒 generateId 单调序号零碰撞（20000 次紧循环）
+  const idSet = new Set<string>();
+  for (let i = 0; i < 20000; i++) {
+    idSet.add(DateUtil.generateId('rec'));
+  }
+  assert.equal(idSet.size, 20000, 'DateUtil.generateId 紧循环 20000 次必须零碰撞');
 });
 `;
 

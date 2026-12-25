@@ -311,11 +311,11 @@ export struct LunarDatePickerDialog {
                   .justifyContent(FlexAlign.Center)
                   .alignItems(HorizontalAlign.Center)
                   .backgroundColor(this.getCellBg(cell))
-                  .borderRadius(10)
                   .border({
                     width: this.selectedDate !== cell.dateStr && cell.isToday ? 1 : 0,
                     color: ThemeColors.JADE
                   })
+                  .borderRadius(10)
                   .opacity(cell.inCurrentMonth ? 1.0 : 0.38)
                   .onClick(() => {
                     this.selectDayCell(cell);
@@ -388,8 +388,8 @@ export struct LunarDatePickerDialog {
     .width('92%')
     .constraintSize({ maxWidth: 360, maxHeight: '92%' })
     .backgroundColor(ThemeColors.PAPER_CARD)
-    .borderRadius(20)
     .border({ width: 1.5, color: ThemeColors.JADE_BORDER })
+    .borderRadius(20)
     .shadow({ radius: 28, color: '#5916100E', offsetY: 12 })
     .clip(true)
   }

@@ -197,11 +197,11 @@ export struct LedgerHomeView {
     .justifyContent(FlexAlign.Center)
     .alignItems(VerticalAlign.Center)
     .backgroundColor(this.activeSegment === index ? ThemeColors.PAPER_CARD : '#00000000')
-    .borderRadius(10)
     .border({
       width: this.activeSegment === index ? 1 : 0,
       color: ThemeColors.PAPER_BORDER
     })
+    .borderRadius(10)
     .onClick(() => {
       if (this.activeSegment !== index) {
         this.activeSegment = index;
@@ -295,8 +295,8 @@ export struct LedgerHomeView {
         .width('100%')
         .padding(4)
         .backgroundColor(ThemeColors.PAPER_SURFACE)
-        .borderRadius(14)
         .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+        .borderRadius(14)
       }
       .width('100%')
       .padding({ left: 16, right: 16, bottom: 10 })
@@ -423,7 +423,6 @@ export struct LedgerHomeView {
             }
             .width('100%')
             .padding(16)
-            .borderRadius(18)
             .linearGradient({
               angle: 140,
               colors: [
@@ -432,6 +431,7 @@ export struct LedgerHomeView {
               ]
             })
             .border({ width: 1, color: '#55D8B168' })
+            .borderRadius(18)
             .shadow({ radius: 14, color: this.palette().shadowColor, offsetY: 6 })
 
             // 人情往来明细列表
@@ -458,8 +458,8 @@ export struct LedgerHomeView {
                 .fontColor(ThemeColors.INK_PRIMARY)
                 .placeholderColor(ThemeColors.INK_MUTED)
                 .backgroundColor(ThemeColors.PAPER_CARD)
-                .borderRadius(12)
                 .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+                .borderRadius(12)
                 .padding({ left: 14, right: 14 })
                 .onChange((val: string) => {
                   this.searchKeyword = val;
@@ -521,8 +521,8 @@ export struct LedgerHomeView {
                     .justifyContent(FlexAlign.Center)
                     .alignItems(VerticalAlign.Center)
                     .backgroundColor(ThemeColors.PAPER_CARD)
-                    .borderRadius(12)
                     .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+                    .borderRadius(12)
                     .onClick(() => {
                       this.visibleRecordLimit += HOME_RECORDS_PAGE_SIZE;
                     })

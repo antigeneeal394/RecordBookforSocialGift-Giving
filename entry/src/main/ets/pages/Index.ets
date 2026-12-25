@@ -97,7 +97,9 @@ struct Index {
           if (this.currentTab === 0) {
             LedgerHomeView()
           } else if (this.currentTab === 1) {
-            CalendarProfileView()
+            CalendarProfileView({
+              refreshTick: this.pageShowTick
+            })
           } else if (this.currentTab === 2) {
             AnalyticsView({
               showTitleHeader: true,
@@ -146,7 +148,6 @@ struct Index {
           Column()
             .width(52)
             .height(52)
-            .borderRadius(26)
             .linearGradient({
               angle: 135,
               colors: [
@@ -155,6 +156,7 @@ struct Index {
               ]
             })
             .border({ width: 2, color: '#F2D69B' })
+            .borderRadius(26)
             .shadow({ radius: 10, color: this.palette().shadowColor, offsetY: 4 })
 
           SymbolGlyph($r('sys.symbol.plus'))

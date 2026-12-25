@@ -233,8 +233,8 @@ export struct PrivacyConsentOverlay {
       .width('90%')
       .constraintSize({ maxWidth: 380, maxHeight: '92%' })
       .backgroundColor(ThemeColors.PAPER_CARD)
-      .borderRadius(20)
       .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+      .borderRadius(20)
       .shadow({ radius: 24, color: '#40000000', offsetY: 8 })
     }
     .width('100%')

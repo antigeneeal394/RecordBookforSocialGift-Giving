@@ -160,11 +160,11 @@ struct AppInfoPage {
       .fontWeight(this.activeSection === key ? FontWeight.Bold : FontWeight.Medium)
       .fontColor(this.activeSection === key ? this.palette().primary : ThemeColors.INK_SECONDARY)
       .backgroundColor(this.activeSection === key ? ThemeColors.PAPER_CARD : '#00000000')
-      .borderRadius(9)
       .border({
         width: this.activeSection === key ? 1 : 0,
         color: ThemeColors.PAPER_BORDER
       })
+      .borderRadius(9)
       .maxLines(1)
       .textOverflow({ overflow: TextOverflow.Ellipsis })
       .onClick(() => {
@@ -190,8 +190,8 @@ struct AppInfoPage {
     .width('100%')
     .padding(16)
     .backgroundColor(ThemeColors.PAPER_CARD)
-    .borderRadius(14)
     .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+    .borderRadius(14)
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -241,8 +241,8 @@ struct AppInfoPage {
         .width('100%')
         .padding(4)
         .backgroundColor(ThemeColors.PAPER_SURFACE)
-        .borderRadius(12)
         .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+        .borderRadius(12)
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 10, bottom: 8 })
@@ -272,7 +272,7 @@ struct AppInfoPage {
             )
             this.InfoParagraphCard(
               '5. 未成年人保护与联系我们',
-              '本应用主要面向成年人家庭人情往来记录场景，不主动收集未成年人信息；如未成年人在监护人指导下使用，数据亦仅留存于本机设备。如对本政策有疑问，可在应用商店页面或项目开源主页联系开发者（antigeneeal），我们将在 15 个工作日内响应处理。'
+              '本应用主要面向成年人家庭人情往来记录场景，不主动收集未成年人信息；如未成年人在监护人指导下使用，数据亦仅留存于本机设备。如对本政策有疑问，可在应用商店页面或通过项目反馈入口（https://github.com/antigeneeal394/RecordBookforSocialGift-Giving/issues）联系开发者（antigeneeal），我们将在 15 个工作日内响应处理。'
             )
 
             if (this.privacyConsentAccepted) {
@@ -301,8 +301,8 @@ struct AppInfoPage {
               .width('100%')
               .padding(16)
               .backgroundColor(ThemeColors.PAPER_CARD)
-              .borderRadius(14)
               .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+              .borderRadius(14)
               .alignItems(HorizontalAlign.Start)
             }
           } else if (this.activeSection === 'permissions') {
@@ -390,12 +390,37 @@ struct AppInfoPage {
               }
               .width('100%')
               .alignItems(HorizontalAlign.Start)
+
+              Divider().color(ThemeColors.DIVIDER)
+
+              Column({ space: 4 }) {
+                Row({ space: 8 }) {
+                  Text('系统剪贴板（仅写入）')
+                    .fontSize(14)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(ThemeColors.INK_PRIMARY)
+                    .layoutWeight(1)
+                  Text('按需触发')
+                    .fontSize(11)
+                    .fontColor(ThemeColors.JADE)
+                    .backgroundColor(ThemeColors.JADE_SOFT)
+                    .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+                    .borderRadius(8)
+                }
+                .width('100%')
+                Text('仅在您于「帮助诊断」点击「复制脱敏诊断信息」时写入不含姓名、金额或备注的统计汇总，不读取您的剪贴板内容。')
+                  .fontSize(12)
+                  .fontColor(ThemeColors.INK_SECONDARY)
+                  .lineHeight(18)
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
             }
             .width('100%')
             .padding(16)
             .backgroundColor(ThemeColors.PAPER_CARD)
-            .borderRadius(16)
             .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+            .borderRadius(16)
             .alignItems(HorizontalAlign.Start)
 
             this.InfoParagraphCard(
@@ -440,8 +465,8 @@ struct AppInfoPage {
             .width('100%')
             .padding(16)
             .backgroundColor(ThemeColors.PAPER_CARD)
-            .borderRadius(16)
             .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+            .borderRadius(16)
             .alignItems(HorizontalAlign.Start)
           } else {
             this.InfoParagraphCard(
@@ -503,8 +528,8 @@ struct AppInfoPage {
             .width('100%')
             .padding(16)
             .backgroundColor(ThemeColors.PAPER_CARD)
-            .borderRadius(16)
             .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+            .borderRadius(16)
             .alignItems(HorizontalAlign.Start)
           }
         }

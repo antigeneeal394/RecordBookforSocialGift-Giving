@@ -150,7 +150,7 @@ export struct GiftRecordRow {
     .width('100%')
     .alignItems(VerticalAlign.Center)
     .backgroundColor(ThemeColors.PAPER_CARD)
-    .borderRadius(14)
     .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+    .borderRadius(14)
   }
 }

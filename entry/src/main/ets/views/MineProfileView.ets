@@ -379,12 +379,12 @@ export struct MineProfileView {
                       Column()
                         .width(28)
                         .height(28)
-                        .borderRadius(14)
                         .backgroundColor(item.primary)
                         .border({
                           width: this.themeId === item.id ? 2 : 0,
                           color: ThemeColors.GOLD
                         })
+                        .borderRadius(14)
                       if (this.themeId === item.id) {
                         Text('✓')
                           .fontSize(12)
@@ -405,11 +405,11 @@ export struct MineProfileView {
                   .layoutWeight(1)
                   .padding({ top: 10, bottom: 10, left: 4, right: 4 })
                   .backgroundColor(this.themeId === item.id ? item.primarySoft : ThemeColors.PAPER_SURFACE)
-                  .borderRadius(12)
                   .border({
                     width: this.themeId === item.id ? 1.5 : 1,
                     color: this.themeId === item.id ? item.primary : ThemeColors.PAPER_BORDER
                   })
+                  .borderRadius(12)
                   .alignItems(HorizontalAlign.Center)
                   .onClick(() => {
                     this.handleSelectTheme(item);
@@ -421,8 +421,8 @@ export struct MineProfileView {
             .width('100%')
             .padding(14)
             .backgroundColor(ThemeColors.PAPER_CARD)
-            .borderRadius(16)
             .border({ width: 1, color: this.palette().primaryBorder })
+            .borderRadius(16)
           }
 
           if (this.statusBanner.length > 0) {
@@ -445,8 +445,8 @@ export struct MineProfileView {
             .width('100%')
             .padding({ left: 12, right: 8, top: 10, bottom: 10 })
             .backgroundColor(ThemeColors.JADE_SOFT)
-            .borderRadius(12)
             .border({ width: 1, color: ThemeColors.JADE_BORDER })
+            .borderRadius(12)
             .alignItems(VerticalAlign.Center)
           }
 
@@ -596,8 +596,8 @@ export struct MineProfileView {
           .width('100%')
           .padding({ left: 14, right: 14 })
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(16)
           .alignItems(HorizontalAlign.Start)
 
           // 卡片 2：数据备份与管理（顶部突出展示最新一次备份日期，全部备份恢复与清理一键直达）
@@ -626,8 +626,8 @@ export struct MineProfileView {
             .padding({ left: 10, right: 10, top: 9, bottom: 9 })
             .margin({ top: 12, bottom: 4 })
             .backgroundColor(this.latestBackup.hasBackup ? ThemeColors.JADE_SOFT : ThemeColors.AMBER_SOFT)
-            .borderRadius(10)
             .border({ width: 1, color: this.latestBackup.hasBackup ? ThemeColors.JADE_BORDER : '#F0D7B0' })
+            .borderRadius(10)
             .alignItems(VerticalAlign.Center)
 
             SettingsActionRow({
@@ -728,8 +728,8 @@ export struct MineProfileView {
               .padding(10)
               .margin({ top: 2, bottom: 10 })
               .backgroundColor(ThemeColors.PAPER_SURFACE)
-              .borderRadius(12)
               .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+              .borderRadius(12)
             }
 
             this.IndentedDivider()
@@ -792,8 +792,8 @@ export struct MineProfileView {
           .width('100%')
           .padding({ left: 14, right: 14 })
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(16)
           .alignItems(HorizontalAlign.Start)
 
           // 卡片 3：版本日志、使用帮助、隐私政策与权限合规（纯本地离线可查）
@@ -875,8 +875,8 @@ export struct MineProfileView {
           .width('100%')
           .padding({ left: 14, right: 14 })
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(16)
           .alignItems(HorizontalAlign.Start)
 
           // 鸿蒙桌面服务卡片提示条（随主题色柔和联动）
@@ -895,8 +895,8 @@ export struct MineProfileView {
           .width('100%')
           .padding(14)
           .backgroundColor(this.palette().primarySoft)
-          .borderRadius(14)
           .border({ width: 1, color: this.palette().primaryBorder })
+          .borderRadius(14)
           .alignItems(VerticalAlign.Top)
 
           // 底部极简版本号与技术栈注脚

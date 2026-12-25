@@ -359,8 +359,8 @@ struct ContactDetailPage {
           .width('100%')
           .padding(16)
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(16)
 
           // 编辑资料面板（暖米金框独立底色，与上方静态资料卡明确区分）
           if (this.editingProfile) {
@@ -385,8 +385,8 @@ struct ContactDetailPage {
               TextInput({ placeholder: '亲友姓名', text: this.editName })
                 .height(40)
                 .backgroundColor(ThemeColors.PAPER_CARD)
-                .borderRadius(10)
                 .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+                .borderRadius(10)
                 .padding({ left: 12, right: 12 })
                 .onChange((v: string) => {
                   this.editName = v;
@@ -426,8 +426,8 @@ struct ContactDetailPage {
                 .height(40)
                 .type(InputType.PhoneNumber)
                 .backgroundColor(ThemeColors.PAPER_CARD)
-                .borderRadius(10)
                 .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+                .borderRadius(10)
                 .padding({ left: 12, right: 12 })
                 .onChange((v: string) => {
                   this.editPhone = v;
@@ -436,8 +436,8 @@ struct ContactDetailPage {
               TextInput({ placeholder: '亲友备注（如：大学室友、大舅家）', text: this.editNote })
                 .height(40)
                 .backgroundColor(ThemeColors.PAPER_CARD)
-                .borderRadius(10)
                 .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+                .borderRadius(10)
                 .padding({ left: 12, right: 12 })
                 .onChange((v: string) => {
                   this.editNote = v;
@@ -475,8 +475,8 @@ struct ContactDetailPage {
             .width('100%')
             .padding(16)
             .backgroundColor(ThemeColors.EDITOR_PANEL_BG)
-            .borderRadius(16)
             .border({ width: 1.5, color: ThemeColors.GOLD })
+            .borderRadius(16)
             .alignItems(HorizontalAlign.Start)
           }
 

@@ -91,6 +91,7 @@ export const mockHarness = {
   lastAuthChallenge: null as Uint8Array | null,
   widgetUpdates: [] as Array<{ formId: string; data: any }>,
   invalidWidgetIds: new Set<string>(),
+  maxFormsWidgetIds: new Set<string>(),
   pickerSaveTarget: '',
   pickerSelectTarget: '',
   loadedPages: [] as string[],
@@ -513,6 +514,10 @@ export const formProvider = {
   async updateForm(formId: string, bindingData: { data: any }): Promise<void> {
     if (mockHarness.invalidWidgetIds.has(formId)) {
       const err: BusinessError = { code: 16501001, message: 'Form not found' };
+      throw err;
+    }
+    if (mockHarness.maxFormsWidgetIds.has(formId)) {
+      const err: BusinessError = { code: 16501002, message: 'Max forms reached' };
       throw err;
     }
     mockHarness.widgetUpdates.push({ formId, data: bindingData.data });
@@ -1032,7 +1037,13 @@ async function main(): Promise<void> {
     assert.equal(wideMasked.data.receivedText, '¥ ****');
     assert.equal(wideMasked.data.isWide, true);
 
-    // 失效卡片自动清理
+    // FormKit 16501002（卡片数量达到上限）不得误删有效卡片 ID
+    mockHarness.maxFormsWidgetIds.add('form_2x4');
+    await app.setAmountMasked(false);
+    assert.equal((await privacy.getFormIds()).includes('form_2x4'), true, '16501002 不得误删有效卡片 ID');
+    mockHarness.maxFormsWidgetIds.delete('form_2x4');
+
+    // 失效卡片（16501001）自动清理
     mockHarness.invalidWidgetIds.add('form_2x2');
     await app.setAmountMasked(false);
     const remainingIds = await privacy.getFormIds();
@@ -1354,6 +1365,79 @@ async function main(): Promise<void> {
     if (fs.existsSync(preUpgradeDbPath)) {
       fs.rmSync(preUpgradeDbPath, { force: true });
     }
+  });
+
+  await test('Wave 6 - 脱敏提醒通知、空 JSON 防误覆盖、非法 SQL 标识符拦截与并发 init 去重', async () => {
+    const rdbHelper = RdbHelper.getInstance();
+
+    // 1. 并发 init 去重
+    (app as any).initialized = false;
+    let initCalls = 0;
+    const origReload = app.reloadAllFromDb.bind(app);
+    (app as any).reloadAllFromDb = async () => {
+      initCalls++;
+      await new Promise((r) => setTimeout(r, 15));
+      return await origReload();
+    };
+    try {
+      await Promise.all([app.init(ctx), app.init(ctx)]);
+    } finally {
+      (app as any).reloadAllFromDb = origReload;
+    }
+    assert.equal(initCalls, 1, '并发调用 AppStateService.init() 应去重为一次初始化');
+
+    // 2. 开启金额脱敏后发布系统代理提醒，通知内容不得泄露真实金额
+    await app.setAmountMasked(true);
+    const maskedRem = new ReminderEvent();
+    maskedRem.title = '隐私脱敏提醒测试';
+    maskedRem.contactName = '周明';
+    maskedRem.relationGroup = '朋友';
+    maskedRem.category = '婚礼';
+    maskedRem.eventDate = DateUtil.addDays(DateUtil.todayStr(), 4);
+    maskedRem.plannedAmount = 1688;
+    maskedRem.advanceDays = 1;
+    const savedMaskedRem = await app.saveReminder(maskedRem, ctx);
+    const publishedReq = mockHarness.publishedReminders.get(savedMaskedRem.systemReminderId);
+    assert.ok(publishedReq, '脱敏模式下应成功发布提醒');
+    assert.ok(!String(publishedReq.content).includes('1688'), '脱敏模式下提醒通知不得泄露真实金额');
+    assert.ok(String(publishedReq.content).includes('****'), '脱敏模式下提醒通知应展示脱敏金额');
+    await app.setAmountMasked(false);
+
+    // 3. replaceExisting = true 遇到空/无关 JSON 对象时必须拒绝并保留既有数据
+    const book = new GiftBook();
+    book.title = '防空覆盖保护簿';
+    book.category = '婚礼';
+    book.eventDate = DateUtil.todayStr();
+    await app.saveBook(book);
+    const beforeBooks = app.getBooks().length;
+    const beforeRems = app.getReminders().length;
+    let emptyRejected = false;
+    try {
+      await app.importJsonBackup('{"foo":"bar"}', true);
+    } catch (_err) {
+      emptyRejected = true;
+    }
+    assert.equal(emptyRejected, true, '空或无关 JSON 不得允许覆盖现有账本');
+    assert.equal(app.getBooks().length, beforeBooks, '拒绝空 JSON 覆盖后礼簿必须完整保留');
+    assert.equal(app.getReminders().length, beforeRems, '拒绝空 JSON 覆盖后提醒必须完整保留');
+
+    // 4. RdbHelper 必须拦截非法 SQL 表名/列名标识符
+    let badTableRejected = false;
+    try {
+      await rdbHelper.hasColumn('gift_records); DROP TABLE gift_records; --', 'id');
+    } catch (_err) {
+      badTableRejected = true;
+    }
+    assert.equal(badTableRejected, true, '非法表名标识符必须被拦截');
+    let badColRejected = false;
+    try {
+      await rdbHelper.addColumnIfMissing(AppConstants.TABLE_RECORDS, 'bad-col;x', "TEXT DEFAULT ''");
+    } catch (_err) {
+      badColRejected = true;
+    }
+    assert.equal(badColRejected, true, '非法列名标识符必须被拦截');
+
+    await app.clearAllData();
   });
 
   fs.rmSync(ioDir, { recursive: true, force: true });

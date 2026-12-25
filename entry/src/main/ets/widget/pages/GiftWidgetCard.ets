@@ -78,10 +78,12 @@ struct GiftWidgetCard {
                 .borderRadius(5)
 
               Text(this.yearLabel)
+                .layoutWeight(1)
                 .fontSize(12)
                 .fontWeight(FontWeight.Bold)
                 .fontColor('#FFF7E6')
                 .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
             }
 
             Column({ space: 2 }) {
@@ -241,8 +243,8 @@ struct GiftWidgetCard {
           .height('100%')
           .padding(10)
           .backgroundColor('#FFFFFF')
-          .borderRadius(14)
           .border({ width: 1, color: '#EAE1D3' })
+          .borderRadius(14)
           .alignItems(HorizontalAlign.Start)
         }
         .width('100%')

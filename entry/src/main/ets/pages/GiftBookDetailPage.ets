@@ -310,8 +310,8 @@ struct GiftBookDetailPage {
               .height(40)
               .fontSize(14)
               .backgroundColor(ThemeColors.PAPER_CARD)
-              .borderRadius(12)
               .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+              .borderRadius(12)
               .padding({ left: 12, right: 12 })
               .onChange((val: string) => {
                 this.searchKeyword = val;

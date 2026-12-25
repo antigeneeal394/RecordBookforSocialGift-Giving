@@ -185,8 +185,8 @@ export struct AnalyticsView {
             .layoutWeight(1)
             .padding(12)
             .backgroundColor(ThemeColors.PAPER_CARD)
-            .borderRadius(14)
             .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+            .borderRadius(14)
             .alignItems(HorizontalAlign.Start)
 
             Column({ space: 6 }) {
@@ -208,8 +208,8 @@ export struct AnalyticsView {
             .layoutWeight(1)
             .padding(12)
             .backgroundColor(ThemeColors.PAPER_CARD)
-            .borderRadius(14)
             .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+            .borderRadius(14)
             .alignItems(HorizontalAlign.Start)
 
             Column({ space: 6 }) {
@@ -231,8 +231,8 @@ export struct AnalyticsView {
             .layoutWeight(1)
             .padding(12)
             .backgroundColor(ThemeColors.PAPER_CARD)
-            .borderRadius(14)
             .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+            .borderRadius(14)
             .alignItems(HorizontalAlign.Start)
           }
           .width('100%')
@@ -342,8 +342,8 @@ export struct AnalyticsView {
           .width('100%')
           .padding(16)
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(16)
 
           // 月度收支柱状图卡片
           Column({ space: 10 }) {
@@ -370,8 +370,8 @@ export struct AnalyticsView {
           .width('100%')
           .padding(16)
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(16)
 
           // 亲友礼金往来排行 Top 8
           Column({ space: 12 }) {
@@ -467,8 +467,8 @@ export struct AnalyticsView {
           .width('100%')
           .padding(16)
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(16)
           .margin({ bottom: this.bottomSafePadding })
         }
         .width('100%')

@@ -141,8 +141,8 @@ struct BackupPrivacyPage {
           .width('100%')
           .padding(14)
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(14)
           .border({ width: 1, color: this.latestBackup.hasBackup ? ThemeColors.JADE_BORDER : ThemeColors.PAPER_BORDER })
+          .borderRadius(14)
           .alignItems(VerticalAlign.Center)
 
           // 鸿蒙原生系统备份与手机克隆状态卡
@@ -259,8 +259,8 @@ struct BackupPrivacyPage {
           .width('100%')
           .padding(16)
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(16)
           .alignItems(HorizontalAlign.Start)
 
           // 系统开启指引与换机说明卡
@@ -316,8 +316,8 @@ struct BackupPrivacyPage {
           .width('100%')
           .padding(16)
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(16)
           .alignItems(HorizontalAlign.Start)
           .margin({ bottom: 28 })
         }

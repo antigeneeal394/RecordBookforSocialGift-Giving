@@ -42,6 +42,7 @@ export class AppStateService {
   private reminders: ReminderEvent[] = [];
   private appFilesDir: string = '';
   private initialized: boolean = false;
+  private initPromise: Promise<void> | null = null;
   private dataVersion: number = 0;
 
   private constructor() {
@@ -58,6 +59,17 @@ export class AppStateService {
     if (this.initialized) {
       return;
     }
+    if (this.initPromise !== null) {
+      return await this.initPromise;
+    }
+    const task: Promise<void> = this.performInit(context).finally((): void => {
+      this.initPromise = null;
+    });
+    this.initPromise = task;
+    return await task;
+  }
+
+  private async performInit(context: common.Context): Promise<void> {
     this.appFilesDir = this.resolveFilesDir(context);
     await RdbHelper.getInstance().init(context);
     await PrivacyService.getInstance().init(context);
@@ -456,6 +468,11 @@ export class AppStateService {
 
   async importJsonBackup(rawJson: string, replaceExisting: boolean): Promise<BackupImportSummary> {
     const payload: BackupPayload = BackupCodec.decodeBackupJson(rawJson);
+    const totalEntities: number =
+      payload.books.length + payload.contacts.length + payload.records.length + payload.reminders.length;
+    if (replaceExisting && totalEntities === 0) {
+      throw new Error('备份文件中没有可恢复的有效账本数据，已取消覆盖以保护现有记录');
+    }
     const summary: BackupImportSummary = new BackupImportSummary();
     const oldReminderIds: number[] = [];
     if (replaceExisting) {

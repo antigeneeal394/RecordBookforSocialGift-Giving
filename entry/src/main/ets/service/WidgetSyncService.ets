@@ -45,7 +45,7 @@ export class WidgetSyncService {
       } catch (e) {
         const err: BusinessError = e as BusinessError;
         Logger.warn('WidgetSyncService', `updateForm(${formId}) failed: code=${err.code}, msg=${err.message}`);
-        if (err.code === 16501001 || err.code === 16501002) {
+        if (err.code === 16501001) {
           await PrivacyService.getInstance().removeFormId(formId);
         }
       }

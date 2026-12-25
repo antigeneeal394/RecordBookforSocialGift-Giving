@@ -221,8 +221,8 @@ export struct GiftBookManagerView {
               .height(42)
               .fontSize(14)
               .backgroundColor(ThemeColors.PAPER_CARD)
-              .borderRadius(10)
               .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+              .borderRadius(10)
               .padding({ left: 12, right: 12 })
               .onChange((v: string) => {
                 this.formTitle = v;
@@ -247,12 +247,12 @@ export struct GiftBookManagerView {
                   Column()
                     .width(30)
                     .height(30)
-                    .borderRadius(15)
                     .backgroundColor(cov.primaryColor)
                     .border({
                       width: this.formCoverColor === cov.primaryColor ? 2.5 : 1,
                       color: this.formCoverColor === cov.primaryColor ? ThemeColors.GOLD : ThemeColors.PAPER_BORDER
                     })
+                    .borderRadius(15)
                   if (this.formCoverColor === cov.primaryColor) {
                     Text('✓')
                       .fontSize(12)
@@ -298,8 +298,8 @@ export struct GiftBookManagerView {
               .height(40)
               .fontSize(13)
               .backgroundColor(ThemeColors.PAPER_CARD)
-              .borderRadius(10)
               .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+              .borderRadius(10)
               .padding({ left: 12, right: 12 })
               .onChange((v: string) => {
                 this.formNote = v;
@@ -333,8 +333,8 @@ export struct GiftBookManagerView {
           .width('100%')
           .padding(16)
           .backgroundColor(ThemeColors.EDITOR_PANEL_BG)
-          .borderRadius(16)
           .border({ width: 1.5, color: ThemeColors.GOLD })
+          .borderRadius(16)
           .alignItems(HorizontalAlign.Start)
         }
 

@@ -301,11 +301,21 @@ export class RdbHelper {
     await this.createSchema(rdb);
   }
 
+  private static readonly SQL_IDENTIFIER_RE: RegExp = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
+
+  private assertSafeIdentifier(identifier: string, label: string): void {
+    if (!RdbHelper.SQL_IDENTIFIER_RE.test(identifier)) {
+      throw new Error(`非法数据库${label}标识符: ${identifier}`);
+    }
+  }
+
   private async hasColumnOnStore(
     rdb: relationalStore.RdbStore,
     tableName: string,
     columnName: string
   ): Promise<boolean> {
+    this.assertSafeIdentifier(tableName, '表名');
+    this.assertSafeIdentifier(columnName, '列名');
     let rs: relationalStore.ResultSet | null = null;
     try {
       rs = await rdb.querySql(`PRAGMA table_info(${tableName})`);
@@ -340,6 +350,8 @@ export class RdbHelper {
     columnName: string,
     columnDefinition: string
   ): Promise<void> {
+    this.assertSafeIdentifier(tableName, '表名');
+    this.assertSafeIdentifier(columnName, '列名');
     const exists: boolean = await this.hasColumnOnStore(rdb, tableName, columnName);
     if (exists) {
       return;

@@ -27,8 +27,8 @@ export struct CategoryGridSelector {
                 .fontWeight(FontWeight.Bold)
                 .fontColor(this.selectedCategory === cat.label ? ThemeColors.WHITE : cat.color)
                 .backgroundColor(this.selectedCategory === cat.label ? cat.color : ThemeColors.PAPER_BG)
-                .borderRadius(4)
                 .border({ width: 1, color: cat.color })
+                .borderRadius(4)
 
               Text(cat.label)
                 .fontSize(12)
@@ -42,11 +42,11 @@ export struct CategoryGridSelector {
             .justifyContent(FlexAlign.Center)
             .alignItems(VerticalAlign.Center)
             .backgroundColor(this.selectedCategory === cat.label ? cat.softBg : ThemeColors.PAPER_BG)
-            .borderRadius(10)
             .border({
               width: 1,
               color: this.selectedCategory === cat.label ? cat.color : ThemeColors.PAPER_BORDER
             })
+            .borderRadius(10)
             .onClick(() => {
               this.onSelect(cat.label);
             })

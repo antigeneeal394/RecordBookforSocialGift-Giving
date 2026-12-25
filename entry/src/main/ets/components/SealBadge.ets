@@ -15,21 +15,21 @@ export struct SealBadge {
       Column()
         .width(this.badgeSize)
         .height(this.badgeSize)
-        .borderRadius(10)
         .backgroundColor(this.filled ? this.accentColor : ThemeColors.PAPER_BG)
         .border({
           width: 1.5,
           color: this.accentColor
         })
+        .borderRadius(10)
 
       Column()
         .width(this.badgeSize - 6)
         .height(this.badgeSize - 6)
-        .borderRadius(7)
         .border({
           width: 0.75,
           color: this.filled ? ThemeColors.WHITE_ALPHA_65 : this.accentColor
         })
+        .borderRadius(7)
         .opacity(this.filled ? 0.5 : 0.35)
 
       Text(this.sealText)

@@ -401,8 +401,8 @@ struct RecordEditorPage {
           .width('100%')
           .padding(16)
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(16)
 
           // 亲友姓名与关系
           Column({ space: 10 }) {
@@ -463,8 +463,8 @@ struct RecordEditorPage {
           .width('100%')
           .padding(16)
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(16)
           .alignItems(HorizontalAlign.Start)
 
           // 事由选择（自适应手机屏宽 4 列印章网格）
@@ -484,8 +484,8 @@ struct RecordEditorPage {
           .width('100%')
           .padding(16)
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(16)
           .alignItems(HorizontalAlign.Start)
 
           // 归属收礼礼簿（仅收礼模式下展示）
@@ -532,8 +532,8 @@ struct RecordEditorPage {
             .width('100%')
             .padding(16)
             .backgroundColor(ThemeColors.PAPER_CARD)
-            .borderRadius(16)
             .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+            .borderRadius(16)
             .alignItems(HorizontalAlign.Start)
           }
 
@@ -613,8 +613,8 @@ struct RecordEditorPage {
           .width('100%')
           .padding(16)
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(16)
 
           Button(this.saving ? '正在保存...' : (this.editingId.length > 0 ? '保存修改' : '确认记入礼簿'))
             .width('100%')

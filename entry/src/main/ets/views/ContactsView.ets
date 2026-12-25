@@ -140,8 +140,8 @@ export struct ContactsView {
           .fontColor(ThemeColors.INK_PRIMARY)
           .placeholderColor(ThemeColors.INK_MUTED)
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(12)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(12)
           .padding({ left: 14, right: 14 })
           .onChange((val: string) => {
             this.searchKeyword = val;
@@ -322,8 +322,8 @@ export struct ContactsView {
               .width('100%')
               .padding(14)
               .backgroundColor(ThemeColors.PAPER_CARD)
-              .borderRadius(14)
               .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+              .borderRadius(14)
               .onClick(() => {
                 this.openContactDetail(item.contact.id);
               })

@@ -121,12 +121,12 @@ export struct PrivacyLockOverlay {
                 Column()
                   .width(14)
                   .height(14)
-                  .borderRadius(7)
                   .backgroundColor(dotIndex < this.pinInput.length ? this.palette().primary : Color.Transparent)
                   .border({
                     width: 1.5,
                     color: dotIndex < this.pinInput.length ? this.palette().primary : ThemeColors.GOLD
                   })
+                  .borderRadius(7)
               }, (dotIndex: number): string => `dot_${dotIndex}_${dotIndex < this.pinInput.length ? 1 : 0}_${this.themeId}`)
             }
             .margin({ top: 18 })
@@ -150,7 +150,6 @@ export struct PrivacyLockOverlay {
                     .height(56)
                     .padding({ left: 4, right: 4 })
                     .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
-                    .borderRadius(28)
                     .fontSize(key.length > 1 ? 14 : 23)
                     .fontWeight(key.length > 1 ? FontWeight.Medium : FontWeight.Bold)
                     .fontColor(
@@ -164,6 +163,7 @@ export struct PrivacyLockOverlay {
                         : (key.length > 1 ? this.palette().primarySoft : ThemeColors.PAPER_CARD)
                     )
                     .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+                    .borderRadius(28)
                     .onClick(() => {
                       this.handleKeyPress(key);
                     })

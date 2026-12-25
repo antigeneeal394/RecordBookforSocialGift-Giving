@@ -177,8 +177,8 @@ export struct PendingRepayListView {
         .width('100%')
         .padding({ left: 14, right: 14, top: 12, bottom: 12 })
         .backgroundColor(ThemeColors.AMBER_SOFT)
-        .borderRadius(14)
         .border({ width: 1, color: '#EEDAB5' })
+        .borderRadius(14)
         .alignItems(VerticalAlign.Center)
 
         // 搜索框
@@ -212,8 +212,8 @@ export struct PendingRepayListView {
         .width('100%')
         .padding({ left: 10, right: 10 })
         .backgroundColor(ThemeColors.PAPER_CARD)
-        .borderRadius(12)
         .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+        .borderRadius(12)
         .alignItems(VerticalAlign.Center)
 
         // 按事由动态筛选（仅显示存在待还记录的事由与笔数）
@@ -229,11 +229,11 @@ export struct PendingRepayListView {
                   .fontWeight(this.selectedCategory === chip.key ? FontWeight.Medium : FontWeight.Regular)
                   .fontColor(this.selectedCategory === chip.key ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
                   .backgroundColor(this.selectedCategory === chip.key ? ThemeColors.AMBER : ThemeColors.PAPER_CARD)
-                  .borderRadius(15)
                   .border({
                     width: this.selectedCategory === chip.key ? 0 : 1,
                     color: ThemeColors.PAPER_BORDER
                   })
+                  .borderRadius(15)
                   .onClick(() => {
                     this.selectedCategory = chip.key;
                     this.refreshData();
@@ -402,8 +402,8 @@ export struct PendingRepayListView {
               .width('100%')
               .padding({ left: 12, right: 12, top: 10, bottom: 10 })
               .backgroundColor(ThemeColors.PAPER_CARD)
-              .borderRadius(12)
               .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+              .borderRadius(12)
               .alignItems(VerticalAlign.Center)
             }
           }, (rec: GiftRecord): string => `pend_list_${rec.id}_${rec.updatedAt}_${this.amountMasked ? 1 : 0}`)

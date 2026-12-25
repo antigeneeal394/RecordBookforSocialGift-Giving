@@ -209,10 +209,14 @@ export class DateUtil {
     return `${datePart} ${DateUtil.pad2(d.getHours())}:${DateUtil.pad2(d.getMinutes())}`;
   }
 
+  private static idSeq: number = 0;
+
   static generateId(prefix: string): string {
     const ts: string = Date.now().toString(36);
+    DateUtil.idSeq = (DateUtil.idSeq + 1) % 1679616;
+    const seq: string = DateUtil.idSeq.toString(36).padStart(4, '0');
     const rand: string = Math.floor(Math.random() * 1679616).toString(36).padStart(4, '0');
-    return `${prefix}_${ts}_${rand}`;
+    return `${prefix}_${ts}_${seq}_${rand}`;
   }
 
   private static lunarYearDays(year: number): number {

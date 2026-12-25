@@ -312,8 +312,8 @@ struct ReminderEditorPage {
           .width('100%')
           .padding(16)
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(16)
           .alignItems(HorizontalAlign.Start)
 
           // 事由分类（4 列自适应印章网格，涵盖红事、白事及日常探望）
@@ -333,8 +333,8 @@ struct ReminderEditorPage {
           .width('100%')
           .padding(16)
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(16)
           .alignItems(HorizontalAlign.Start)
 
           // 日期（公历+农历）与提前提醒天数
@@ -414,8 +414,8 @@ struct ReminderEditorPage {
           .width('100%')
           .padding(16)
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(16)
 
           // 礼金预算与备注
           Column({ space: 10 }) {
@@ -473,8 +473,8 @@ struct ReminderEditorPage {
           .width('100%')
           .padding(16)
           .backgroundColor(ThemeColors.PAPER_CARD)
-          .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+          .borderRadius(16)
           .alignItems(HorizontalAlign.Start)
 
           Button(this.saving ? '正在保存...' : '保存人情提醒')
