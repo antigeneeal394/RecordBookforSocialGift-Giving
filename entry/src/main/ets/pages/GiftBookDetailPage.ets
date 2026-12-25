@@ -130,8 +130,10 @@ struct GiftBookDetailPage {
       });
   }
 
+  private deleting: boolean = false;
+
   private confirmDeleteBook(): void {
-    if (this.book.id.length === 0) {
+    if (this.book.id.length === 0 || this.deleting) {
       return;
     }
     UiHelper.showConfirmDialog(
@@ -141,10 +143,15 @@ struct GiftBookDetailPage {
       '删除礼簿',
       ThemeColors.VERMILION,
       () => {
+        if (this.deleting) {
+          return;
+        }
+        this.deleting = true;
         AppStateService.getInstance().deleteBook(this.book.id).then(() => {
           UiHelper.showToast(this.getUIContext(), '礼簿已删除');
           UiHelper.back(this.getUIContext());
         }).catch(() => {
+          this.deleting = false;
           UiHelper.showToast(this.getUIContext(), '删除礼簿失败，请重试');
         });
       }
@@ -254,12 +261,12 @@ struct GiftBookDetailPage {
 
             Row() {
               Column({ space: 2 }) {
-                Text('宾客人次').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65).maxLines(1)
+                Text('宾客人次').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
                 Text(`${this.totalRecordCount} 人`).fontSize(15).fontWeight(FontWeight.Bold).fontColor(ThemeColors.WHITE).maxLines(1)
               }.layoutWeight(1).padding({ right: 6 }).alignItems(HorizontalAlign.Start)
 
               Column({ space: 2 }) {
-                Text('最高单笔').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65).maxLines(1)
+                Text('最高单笔').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
                 PrivacyMaskText({
                   amount: this.maxAmount,
                   mode: 'plain',
@@ -270,7 +277,7 @@ struct GiftBookDetailPage {
               }.layoutWeight(1).padding({ right: 6 }).alignItems(HorizontalAlign.Start)
 
               Column({ space: 2 }) {
-                Text('人均礼金').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65).maxLines(1)
+                Text('人均礼金').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
                 PrivacyMaskText({
                   amount: this.avgAmount,
                   mode: 'plain',

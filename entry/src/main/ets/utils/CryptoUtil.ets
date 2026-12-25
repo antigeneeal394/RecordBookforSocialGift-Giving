@@ -22,18 +22,24 @@ export class CryptoUtil {
       } else if (code < 0x800) {
         bytes.push(0xc0 | (code >> 6));
         bytes.push(0x80 | (code & 0x3f));
-      } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < input.length) {
-        const next: number = input.charCodeAt(i + 1);
-        if (next >= 0xdc00 && next <= 0xdfff) {
-          const point: number = 0x10000 + (((code - 0xd800) << 10) | (next - 0xdc00));
-          bytes.push(0xf0 | (point >> 18));
-          bytes.push(0x80 | ((point >> 12) & 0x3f));
-          bytes.push(0x80 | ((point >> 6) & 0x3f));
-          bytes.push(0x80 | (point & 0x3f));
-          i++;
+      } else if (code >= 0xd800 && code <= 0xdbff) {
+        if (i + 1 < input.length) {
+          const next: number = input.charCodeAt(i + 1);
+          if (next >= 0xdc00 && next <= 0xdfff) {
+            const point: number = 0x10000 + (((code - 0xd800) << 10) | (next - 0xdc00));
+            bytes.push(0xf0 | (point >> 18));
+            bytes.push(0x80 | ((point >> 12) & 0x3f));
+            bytes.push(0x80 | ((point >> 6) & 0x3f));
+            bytes.push(0x80 | (point & 0x3f));
+            i++;
+          } else {
+            bytes.push(0xef, 0xbf, 0xbd);
+          }
         } else {
           bytes.push(0xef, 0xbf, 0xbd);
         }
+      } else if (code >= 0xdc00 && code <= 0xdfff) {
+        bytes.push(0xef, 0xbf, 0xbd);
       } else {
         bytes.push(0xe0 | (code >> 12));
         bytes.push(0x80 | ((code >> 6) & 0x3f));

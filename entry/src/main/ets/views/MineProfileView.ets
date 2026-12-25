@@ -400,6 +400,7 @@ export struct MineProfileView {
                       .fontWeight(this.themeId === item.id ? FontWeight.Bold : FontWeight.Medium)
                       .fontColor(this.themeId === item.id ? item.primary : ThemeColors.INK_SECONDARY)
                       .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
                   }
                   .layoutWeight(1)
                   .padding({ top: 10, bottom: 10, left: 4, right: 4 })

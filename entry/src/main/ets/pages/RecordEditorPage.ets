@@ -155,8 +155,10 @@ struct RecordEditorPage {
     }
   }
 
+  private deleting: boolean = false;
+
   private handleSave(): void {
-    if (this.saving) {
+    if (this.saving || this.deleting) {
       return;
     }
     const cleanName: string = this.contactName.trim();
@@ -196,7 +198,7 @@ struct RecordEditorPage {
   }
 
   private handleDelete(): void {
-    if (this.editingId.length === 0) {
+    if (this.editingId.length === 0 || this.deleting || this.saving) {
       return;
     }
     UiHelper.showConfirmDialog(
@@ -206,10 +208,15 @@ struct RecordEditorPage {
       '确认删除',
       ThemeColors.VERMILION,
       () => {
+        if (this.deleting) {
+          return;
+        }
+        this.deleting = true;
         AppStateService.getInstance().deleteRecord(this.editingId).then(() => {
           UiHelper.showToast(this.getUIContext(), '已删除该记录');
           UiHelper.back(this.getUIContext());
         }).catch(() => {
+          this.deleting = false;
           UiHelper.showToast(this.getUIContext(), '删除记录失败，请重试');
         });
       }

@@ -134,6 +134,8 @@ export struct PrivacyLockOverlay {
             Text(this.errorMessage.length > 0 ? this.errorMessage : '请输入 4 位隐私密码')
               .fontSize(13)
               .fontColor(this.errorMessage.length > 0 ? ThemeColors.VERMILION : ThemeColors.INK_MUTED)
+              .textAlign(TextAlign.Center)
+              .padding({ left: 24, right: 24 })
               .margin({ top: 8 })
           }
           .margin({ top: 48 })
@@ -146,6 +148,8 @@ export struct PrivacyLockOverlay {
                   Button(key)
                     .width(74)
                     .height(56)
+                    .padding({ left: 4, right: 4 })
+                    .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
                     .borderRadius(28)
                     .fontSize(key.length > 1 ? 14 : 23)
                     .fontWeight(key.length > 1 ? FontWeight.Medium : FontWeight.Bold)

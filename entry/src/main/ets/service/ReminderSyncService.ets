@@ -43,7 +43,8 @@ export class ReminderSyncService {
 
   static async scheduleSystemReminder(
     event: ReminderEvent,
-    context?: common.UIAbilityContext
+    context?: common.UIAbilityContext,
+    privacyMasked: boolean = false
   ): Promise<number> {
     if (event.systemReminderId >= 0) {
       await ReminderSyncService.cancelSystemReminder(event.systemReminderId);
@@ -85,7 +86,7 @@ export class ReminderSyncService {
     }
 
     const budgetText: string = event.plannedAmount > 0
-      ? `，预计随礼 ${FormatUtil.formatAmount(event.plannedAmount, false)}`
+      ? `，预计随礼 ${FormatUtil.formatAmount(event.plannedAmount, privacyMasked)}`
       : '';
     const detailContent: string =
       `${DateUtil.toShortDisplayDate(event.eventDate)}（${event.lunarDate}）${event.contactName}${event.category}${budgetText}`;

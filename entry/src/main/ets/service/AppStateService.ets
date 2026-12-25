@@ -251,7 +251,7 @@ export class AppStateService {
     return created;
   }
 
-  async saveRecord(record: GiftRecord): Promise<GiftRecord> {
+  private async prepareAndUpsertRecordInTx(record: GiftRecord): Promise<GiftRecord> {
     const now: number = Date.now();
     const entity: GiftRecord = record.clone();
     entity.contactName = entity.contactName.trim();
@@ -268,21 +268,27 @@ export class AppStateService {
     entity.lunarDate = DateUtil.toLunarText(entity.eventDate);
     entity.amount = Math.round(entity.amount * 100) / 100;
 
+    // 自动匹配或创建亲友档案（编辑记录更改亲友姓名时同步重绑正确亲友，防张冠李戴与悬空 contactId）
+    const existingContact: Contact | null = entity.contactId.length > 0 ? this.getContactById(entity.contactId) : null;
+    const contactMatches: boolean = existingContact !== null && existingContact.name === entity.contactName;
+    if (!contactMatches && entity.contactName.length > 0) {
+      const linked: Contact = await this.ensureContact(entity.contactName, entity.relationGroup);
+      entity.contactId = linked.id;
+    }
+    await this.recordDao.upsert(entity);
+    return entity;
+  }
+
+  async saveRecord(record: GiftRecord): Promise<GiftRecord> {
+    let saved: GiftRecord = record;
     await RdbHelper.getInstance().runInTransaction(async (): Promise<void> => {
-      // 自动匹配或创建亲友档案（编辑记录更改亲友姓名时同步重绑正确亲友，防张冠李戴与悬空 contactId）
-      const existingContact: Contact | null = entity.contactId.length > 0 ? this.getContactById(entity.contactId) : null;
-      const contactMatches: boolean = existingContact !== null && existingContact.name === entity.contactName;
-      if (!contactMatches && entity.contactName.length > 0) {
-        const linked: Contact = await this.ensureContact(entity.contactName, entity.relationGroup);
-        entity.contactId = linked.id;
-      }
-      await this.recordDao.upsert(entity);
+      saved = await this.prepareAndUpsertRecordInTx(record);
     });
     await this.markUserHasData();
     await this.reloadAllFromDb();
     this.bumpVersion();
     await this.syncWidgetsSilently();
-    return entity;
+    return saved;
   }
 
   async toggleRepayStatus(recordId: string): Promise<RepayStatus> {
@@ -332,7 +338,8 @@ export class AppStateService {
     }
     entity.lunarDate = DateUtil.toLunarText(entity.eventDate);
 
-    const sysId: number = await ReminderSyncService.scheduleSystemReminder(entity, abilityContext);
+    const masked: boolean = PrivacyService.getInstance().getSettings().amountMasked;
+    const sysId: number = await ReminderSyncService.scheduleSystemReminder(entity, abilityContext, masked);
     entity.systemReminderId = sysId;
 
     try {
@@ -381,8 +388,23 @@ export class AppStateService {
     rec.eventDate = item.eventDate;
     rec.repayStatus = RepayStatus.NONE;
     rec.note = item.note.length > 0 ? `${item.title} · ${item.note}` : item.title;
-    const saved: GiftRecord = await this.saveRecord(rec);
-    await this.markReminderDone(reminderId);
+
+    let saved: GiftRecord = rec;
+    const oldSysReminderId: number = item.systemReminderId;
+    await RdbHelper.getInstance().runInTransaction(async (): Promise<void> => {
+      saved = await this.prepareAndUpsertRecordInTx(rec);
+      if (oldSysReminderId >= 0) {
+        await this.reminderDao.updateSystemReminderId(reminderId, -1);
+      }
+      await this.reminderDao.updateStatus(reminderId, ReminderStatus.DONE);
+    });
+    if (oldSysReminderId >= 0) {
+      await ReminderSyncService.cancelSystemReminder(oldSysReminderId);
+    }
+    await this.markUserHasData();
+    await this.reloadAllFromDb();
+    this.bumpVersion();
+    await this.syncWidgetsSilently();
     return saved;
   }
 

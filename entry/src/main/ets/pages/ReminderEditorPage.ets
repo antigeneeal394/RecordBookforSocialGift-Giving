@@ -111,8 +111,10 @@ struct ReminderEditorPage {
     }
   }
 
+  private deleting: boolean = false;
+
   private handleSave(): void {
-    if (this.saving) {
+    if (this.saving || this.deleting) {
       return;
     }
     const cleanTitle: string = this.title.trim();
@@ -126,7 +128,7 @@ struct ReminderEditorPage {
       const numericRegex: RegExp = /^\d+(?:\.\d+)?$/;
       const amt: number = numericRegex.test(rawBudget) ? Number.parseFloat(rawBudget) : NaN;
       const rounded: number = Number.isFinite(amt) ? Math.round(amt * 100) / 100 : -1;
-      if (rounded < 0 || rounded >= 1000000000000) {
+      if (rounded < 0 || (amt > 0 && rounded < 0.01) || rounded >= 1000000000000) {
         UiHelper.showToast(this.getUIContext(), '请输入有效的预计礼金金额');
         return;
       }
@@ -164,7 +166,7 @@ struct ReminderEditorPage {
   }
 
   private handleDelete(): void {
-    if (this.editingId.length === 0) {
+    if (this.editingId.length === 0 || this.deleting || this.saving) {
       return;
     }
     UiHelper.showConfirmDialog(
@@ -174,10 +176,15 @@ struct ReminderEditorPage {
       '删除',
       ThemeColors.VERMILION,
       () => {
+        if (this.deleting) {
+          return;
+        }
+        this.deleting = true;
         AppStateService.getInstance().deleteReminder(this.editingId).then(() => {
           UiHelper.showToast(this.getUIContext(), '提醒已删除');
           UiHelper.back(this.getUIContext());
         }).catch(() => {
+          this.deleting = false;
           UiHelper.showToast(this.getUIContext(), '删除提醒失败，请重试');
         });
       }

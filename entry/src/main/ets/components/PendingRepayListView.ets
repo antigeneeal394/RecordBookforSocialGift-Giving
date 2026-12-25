@@ -376,10 +376,13 @@ export struct PendingRepayListView {
                 Button('已还')
                   .height(30)
                   .padding({ left: 10, right: 10 })
+                  .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
                   .fontSize(12)
                   .fontColor(ThemeColors.JADE)
                   .backgroundColor(ThemeColors.JADE_SOFT)
                   .borderRadius(15)
+                  .enabled(!this.togglingIds.has(rec.id))
+                  .opacity(this.togglingIds.has(rec.id) ? 0.55 : 1)
                   .onClick(() => {
                     this.handleMarkRepaid(rec);
                   })
@@ -387,6 +390,7 @@ export struct PendingRepayListView {
                 Button('去回礼')
                   .height(30)
                   .padding({ left: 10, right: 10 })
+                  .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
                   .fontSize(12)
                   .fontColor(ThemeColors.WHITE)
                   .backgroundColor(ThemeColors.AMBER)

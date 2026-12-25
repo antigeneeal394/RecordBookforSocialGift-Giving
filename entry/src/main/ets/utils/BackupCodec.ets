@@ -151,11 +151,12 @@ export class BackupCodec {
         continue;
       }
 
-      const validDate: string = DateUtil.isValidDateString(dateStr) ? dateStr.trim() : DateUtil.todayStr();
+      const hasValidDate: boolean = DateUtil.isValidDateString(dateStr);
+      const validDate: string = hasValidDate ? dateStr.trim() : DateUtil.todayStr();
       const rec: GiftRecord = new GiftRecord();
       rec.id = DateUtil.generateId('rec');
       rec.eventDate = validDate;
-      rec.lunarDate = lunarStr.length > 0 ? lunarStr : DateUtil.toLunarText(validDate);
+      rec.lunarDate = (hasValidDate && lunarStr.length > 0) ? lunarStr : DateUtil.toLunarText(validDate);
       rec.direction = (typeStr === '收礼' || typeStr === 'RECEIVE' || typeStr === '收入')
         ? GiftDirection.RECEIVE
         : GiftDirection.GIVE;
@@ -312,11 +313,14 @@ export class BackupCodec {
     book.id = rawId.length > 0 ? rawId : DateUtil.generateId('book');
     book.title = title;
     book.category = BackupCodec.readString(obj['category'], '婚礼');
-    const eventDate: string = BackupCodec.readString(obj['eventDate'], DateUtil.todayStr());
+    const eventDate: string = BackupCodec.readString(obj['eventDate'], DateUtil.todayStr()).trim();
     book.eventDate = DateUtil.isValidDateString(eventDate) ? eventDate : DateUtil.todayStr();
     const lunar: string = BackupCodec.readString(obj['lunarDate'], '');
-    book.lunarDate = lunar.length > 0 ? lunar : DateUtil.toLunarText(book.eventDate);
-    book.coverColor = BackupCodec.readString(obj['coverColor'], '#B82925');
+    book.lunarDate = (DateUtil.isValidDateString(eventDate) && lunar.length > 0)
+      ? lunar
+      : DateUtil.toLunarText(book.eventDate);
+    const rawColor: string = BackupCodec.readString(obj['coverColor'], '#B82925').trim();
+    book.coverColor = rawColor.length > 0 ? rawColor : '#B82925';
     book.note = BackupCodec.readString(obj['note'], '');
     book.isArchived = BackupCodec.readBoolean(obj['isArchived'], false);
     const now: number = Date.now();
@@ -372,7 +376,9 @@ export class BackupCodec {
     const eventDate: string = BackupCodec.readString(obj['eventDate'], DateUtil.todayStr()).trim();
     record.eventDate = DateUtil.isValidDateString(eventDate) ? eventDate : DateUtil.todayStr();
     const lunar: string = BackupCodec.readString(obj['lunarDate'], '');
-    record.lunarDate = lunar.length > 0 ? lunar : DateUtil.toLunarText(record.eventDate);
+    record.lunarDate = (DateUtil.isValidDateString(eventDate) && lunar.length > 0)
+      ? lunar
+      : DateUtil.toLunarText(record.eventDate);
     const repayRaw: string = BackupCodec.readString(obj['repayStatus'], 'NONE');
     record.repayStatus = BackupCodec.labelToRepayStatus(repayRaw);
     record.note = BackupCodec.readString(obj['note'], '');
@@ -395,15 +401,19 @@ export class BackupCodec {
     const rawId: string = BackupCodec.readString(obj['id'], '').trim();
     item.id = rawId.length > 0 ? rawId : DateUtil.generateId('rem');
     item.title = title;
-    item.contactName = BackupCodec.readString(obj['contactName'], '');
+    item.contactName = BackupCodec.readString(obj['contactName'], '').trim();
     item.relationGroup = BackupCodec.readString(obj['relationGroup'], '朋友');
     item.category = BackupCodec.readString(obj['category'], '婚礼');
-    const eventDate: string = BackupCodec.readString(obj['eventDate'], DateUtil.todayStr());
+    const eventDate: string = BackupCodec.readString(obj['eventDate'], DateUtil.todayStr()).trim();
     item.eventDate = DateUtil.isValidDateString(eventDate) ? eventDate : DateUtil.todayStr();
     const lunar: string = BackupCodec.readString(obj['lunarDate'], '');
-    item.lunarDate = lunar.length > 0 ? lunar : DateUtil.toLunarText(item.eventDate);
-    item.plannedAmount = Math.max(0, BackupCodec.readNumber(obj['plannedAmount'], 0));
-    item.advanceDays = Math.max(0, Math.floor(BackupCodec.readNumber(obj['advanceDays'], 3)));
+    item.lunarDate = (DateUtil.isValidDateString(eventDate) && lunar.length > 0)
+      ? lunar
+      : DateUtil.toLunarText(item.eventDate);
+    const rawPlanned: number = BackupCodec.readNumber(obj['plannedAmount'], 0);
+    const roundedPlanned: number = Number.isFinite(rawPlanned) ? Math.round(rawPlanned * 100) / 100 : 0;
+    item.plannedAmount = (roundedPlanned >= 0.01 && roundedPlanned < 1000000000000) ? roundedPlanned : 0;
+    item.advanceDays = Math.min(365, Math.max(0, Math.floor(BackupCodec.readNumber(obj['advanceDays'], 3))));
     item.systemReminderId = -1;
     const statusRaw: string = BackupCodec.readString(obj['status'], 'UPCOMING');
     if (statusRaw === 'DONE') {

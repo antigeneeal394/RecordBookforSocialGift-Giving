@@ -189,7 +189,8 @@ export struct PrivacyConsentOverlay {
           .alignItems(HorizontalAlign.Start)
         }
         .width('100%')
-        .constraintSize({ maxHeight: 300 })
+        .flexShrink(1)
+        .constraintSize({ maxHeight: 320 })
         .scrollBar(BarState.Auto)
 
         Divider().color(ThemeColors.DIVIDER)
@@ -199,7 +200,9 @@ export struct PrivacyConsentOverlay {
           Button('不同意并退出')
             .layoutWeight(1)
             .height(44)
-            .fontSize(14)
+            .padding({ left: 6, right: 6 })
+            .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+            .fontSize(13)
             .fontWeight(FontWeight.Medium)
             .fontColor(ThemeColors.INK_SECONDARY)
             .backgroundColor(ThemeColors.PAPER_SURFACE)
@@ -211,10 +214,14 @@ export struct PrivacyConsentOverlay {
           Button('同意并继续')
             .layoutWeight(1.2)
             .height(44)
-            .fontSize(14)
+            .padding({ left: 6, right: 6 })
+            .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+            .fontSize(13)
             .fontWeight(FontWeight.Bold)
             .fontColor(ThemeColors.WHITE)
             .backgroundColor(this.palette().primary)
+            .enabled(!this.isSubmitting)
+            .opacity(this.isSubmitting ? 0.65 : 1)
             .borderRadius(12)
             .onClick(() => {
               this.handleAccept();
@@ -224,7 +231,7 @@ export struct PrivacyConsentOverlay {
         .padding({ left: 18, right: 18, top: 14, bottom: 16 })
       }
       .width('90%')
-      .constraintSize({ maxWidth: 380 })
+      .constraintSize({ maxWidth: 380, maxHeight: '92%' })
       .backgroundColor(ThemeColors.PAPER_CARD)
       .borderRadius(20)
       .border({ width: 1, color: ThemeColors.PAPER_BORDER })

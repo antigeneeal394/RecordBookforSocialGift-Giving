@@ -166,6 +166,7 @@ struct AppInfoPage {
         color: ThemeColors.PAPER_BORDER
       })
       .maxLines(1)
+      .textOverflow({ overflow: TextOverflow.Ellipsis })
       .onClick(() => {
         this.activeSection = key;
         if (key === 'help') {
@@ -291,8 +292,8 @@ struct AppInfoPage {
                   .fontWeight(FontWeight.Medium)
                   .fontColor(ThemeColors.VERMILION)
                   .backgroundColor(ThemeColors.VERMILION_SOFT)
-                  .borderRadius(10)
                   .border({ width: 1, color: '#F0D0CD' })
+                  .borderRadius(10)
                   .onClick(() => {
                     this.confirmRevokeConsent();
                   })

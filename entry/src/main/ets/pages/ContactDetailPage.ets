@@ -105,8 +105,10 @@ struct ContactDetailPage {
     }
   }
 
+  private deleting: boolean = false;
+
   private saveProfile(): void {
-    if (this.saving) {
+    if (this.saving || this.deleting) {
       return;
     }
     const nameClean: string = this.editName.trim();
@@ -120,8 +122,10 @@ struct ContactDetailPage {
     updated.relationGroup = this.editRelation;
     updated.phone = this.editPhone.trim();
     updated.note = this.editNote.trim();
-    AppStateService.getInstance().saveContact(updated).then(() => {
+    AppStateService.getInstance().saveContact(updated).then((saved: Contact) => {
       this.saving = false;
+      this.contactId = saved.id;
+      this.contact = saved;
       this.editingProfile = false;
       UiHelper.showToast(this.getUIContext(), '亲友档案已更新');
     }).catch(() => {
@@ -131,7 +135,7 @@ struct ContactDetailPage {
   }
 
   private confirmDeleteContact(): void {
-    if (this.contact.id.length === 0) {
+    if (this.contact.id.length === 0 || this.deleting || this.saving) {
       return;
     }
     UiHelper.showConfirmDialog(
@@ -141,10 +145,15 @@ struct ContactDetailPage {
       '确认删除',
       ThemeColors.VERMILION,
       () => {
+        if (this.deleting) {
+          return;
+        }
+        this.deleting = true;
         AppStateService.getInstance().deleteContact(this.contact.id).then(() => {
           UiHelper.showToast(this.getUIContext(), '已删除该亲友档案');
           UiHelper.back(this.getUIContext());
         }).catch(() => {
+          this.deleting = false;
           UiHelper.showToast(this.getUIContext(), '删除档案失败，请重试');
         });
       }
@@ -268,7 +277,7 @@ struct ContactDetailPage {
             // 三栏双向统计
             Row() {
               Column({ space: 4 }) {
-                Text('收到TA的礼金').fontSize(11).fontColor(ThemeColors.INK_MUTED).maxLines(1)
+                Text('收到TA的礼金').fontSize(11).fontColor(ThemeColors.INK_MUTED).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
                 PrivacyMaskText({
                   amount: this.totalReceived,
                   mode: 'plain',
@@ -284,7 +293,7 @@ struct ContactDetailPage {
               Column().width(1).height(30).backgroundColor(ThemeColors.DIVIDER)
 
               Column({ space: 4 }) {
-                Text('送给TA的礼金').fontSize(11).fontColor(ThemeColors.INK_MUTED).maxLines(1)
+                Text('送给TA的礼金').fontSize(11).fontColor(ThemeColors.INK_MUTED).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
                 PrivacyMaskText({
                   amount: this.totalGiven,
                   mode: 'plain',
@@ -300,7 +309,7 @@ struct ContactDetailPage {
               Column().width(1).height(30).backgroundColor(ThemeColors.DIVIDER)
 
               Column({ space: 4 }) {
-                Text('人情净差额').fontSize(11).fontColor(ThemeColors.INK_MUTED).maxLines(1)
+                Text('人情净差额').fontSize(11).fontColor(ThemeColors.INK_MUTED).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
                 PrivacyMaskText({
                   amount: this.netBalance,
                   mode: 'net',

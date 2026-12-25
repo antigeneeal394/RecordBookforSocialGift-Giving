@@ -849,15 +849,31 @@ check('重构组件功能接线、交互控件层级、@Builder 响应性与防�
   assert.equal((calSrc.match(/this\.LegendDot\(/g) || []).length, 3, 'CalendarProfileView 应复用 3 处 LegendDot 图例');
   assert.ok(calSrc.includes('PanGesture({ direction: PanDirection.Horizontal, distance: 12 })'), 'CalendarProfileView PanGesture 应保持 distance: 12 防止吞掉单格点击');
 
-  // 7. Wave 1-4 全量走查修复回归守卫（防连点、ForEach 键值完整性、窄屏自适应、Canvas/顶栏/工具边界）
+  // 7. Wave 1-5 全量走查修复回归守卫（防连点、防误弹双页、隐私脱敏提醒、原子转记账、ForEach 键值完整性、窄屏/横屏自适应、Button API 规范）
   const remEdSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/ReminderEditorPage.ets'), 'utf8');
-  assert.ok(remEdSrc.includes('@State saving: boolean = false') && remEdSrc.includes('if (this.saving)'), 'ReminderEditorPage 必须防重复保存');
+  assert.ok(remEdSrc.includes('@State saving: boolean = false') && remEdSrc.includes('if (this.saving || this.deleting)'), 'ReminderEditorPage 必须防重复保存与并发删除');
+  assert.ok(remEdSrc.includes('this.deleting = true') && remEdSrc.includes('amt > 0 && rounded < 0.01'), 'ReminderEditorPage 必须防删除连点并拦截极小值预算');
+  const wave5RecEdSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/RecordEditorPage.ets'), 'utf8');
+  assert.ok(wave5RecEdSrc.includes('if (this.saving || this.deleting)') && wave5RecEdSrc.includes('this.deleting = true'), 'RecordEditorPage 必须防重复保存与删除连点');
   const ctDetSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/ContactDetailPage.ets'), 'utf8');
-  assert.ok(ctDetSrc.includes('@State saving: boolean = false') && ctDetSrc.includes('if (this.saving)'), 'ContactDetailPage 必须防重复保存档案');
+  assert.ok(ctDetSrc.includes('@State saving: boolean = false') && ctDetSrc.includes('if (this.saving || this.deleting)') && ctDetSrc.includes('this.contactId = saved.id'), 'ContactDetailPage 必须防重复保存/删除并同步新档案 ID');
   const bmSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/GiftBookManagerView.ets'), 'utf8');
   assert.ok(bmSrc.includes('@State saving: boolean = false') && bmSrc.includes('if (this.saving)'), 'GiftBookManagerView 必须防重复创建礼簿');
   const bkDetSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/GiftBookDetailPage.ets'), 'utf8');
-  assert.ok(bkDetSrc.includes('this.filePickerBusy') && bkDetSrc.includes('if (this.book.id.length === 0)'), 'GiftBookDetailPage 必须防并发导出与空 ID 删除');
+  assert.ok(bkDetSrc.includes('this.filePickerBusy') && bkDetSrc.includes('if (this.book.id.length === 0 || this.deleting)') && bkDetSrc.includes('this.deleting = true'), 'GiftBookDetailPage 必须防并发导出、空 ID 与删除连点');
+  const wave5RemSyncSrc = fs.readFileSync(path.join(ETS_ROOT, 'service/ReminderSyncService.ets'), 'utf8');
+  assert.ok(wave5RemSyncSrc.includes('privacyMasked: boolean = false') && wave5RemSyncSrc.includes('FormatUtil.formatAmount(event.plannedAmount, privacyMasked)'), 'ReminderSyncService 必须支持金额隐私脱敏');
+  const wave5AppStateSrc = fs.readFileSync(path.join(ETS_ROOT, 'service/AppStateService.ets'), 'utf8');
+  assert.ok(wave5AppStateSrc.includes('scheduleSystemReminder(entity, abilityContext, masked)'), 'AppStateService.saveReminder 必须传递 amountMasked');
+  assert.ok(wave5AppStateSrc.includes('prepareAndUpsertRecordInTx(rec)'), 'AppStateService.convertReminderToRecord 必须在单事务内原子完成');
+  assert.ok(calSrc.includes('this.convertingIds.has(item.id) || this.markingDoneIds.has(item.id)') && calSrc.includes('this.markingDoneIds.has(item.id) || this.convertingIds.has(item.id)'), 'CalendarProfileView 标记已办与转记账必须互斥防竞态');
+  assert.ok(calSrc.includes(".accessibilityText('上一月')") && calSrc.includes(".accessibilityText('下一月')"), 'CalendarProfileView 翻页箭头必须具备无障碍朗读标签');
+  const wave5ConsentSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PrivacyConsentOverlay.ets'), 'utf8');
+  assert.ok(wave5ConsentSrc.includes("maxHeight: '92%'") && wave5ConsentSrc.includes('.enabled(!this.isSubmitting)'), 'PrivacyConsentOverlay 必须横屏防裁切并禁用提交中按钮');
+  const wave5DpSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/LunarDatePickerDialog.ets'), 'utf8');
+  assert.ok(wave5DpSrc.includes("maxHeight: '92%'") && wave5DpSrc.includes(".accessibilityText('上一月')"), 'LunarDatePickerDialog 必须横屏防裁切并具备箭头无障碍标签');
+  const wave5AppInfoSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/AppInfoPage.ets'), 'utf8');
+  assert.ok(wave5AppInfoSrc.includes(".border({ width: 1, color: '#F0D0CD' })\n                  .borderRadius(10)"), 'AppInfoPage 撤回同意 Button 的 borderRadius 必须位于 border 之后');
   const pendListSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PendingRepayListView.ets'), 'utf8');
   assert.ok(pendListSrc.includes('this.togglingIds.has(rec.id)') && /if \(this\.filteredRecords\.length === 0\)\s*\{\s*Scroll\(\)/.test(pendListSrc), 'PendingRepayListView 必须防连点切换且空状态可滚动');
   const contactsSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/ContactsView.ets'), 'utf8');
@@ -1864,11 +1880,53 @@ run('深度审计回归：严格 ISO 日期、CSV 千分位/极小值/脏数据�
   assert.equal(jsonSubCent.records.length, 1);
   assert.equal(jsonSubCent.records[0].id, 'r_ok');
 
-  // 孤立高位代理项不应抛出或产生 NaN 哈希
+  // 孤立高位代理项（含末尾）与孤立低位代理项均应安全替换而不抛出
   const loneHash = CryptoUtil.sha256Hex('测试\\uD800文本');
+  const trailingHighHash = CryptoUtil.sha256Hex('末尾\\uD800');
+  const loneLowHash = CryptoUtil.sha256Hex('低位\\uDC00文本');
   assert.equal(loneHash.length, 64);
+  assert.equal(trailingHighHash.length, 64);
+  assert.equal(loneLowHash.length, 64);
+  assert.equal(loneHash, CryptoUtil.sha256Hex('测试\\uFFFD文本'));
+  assert.equal(trailingHighHash, CryptoUtil.sha256Hex('末尾\\uFFFD'));
+  assert.equal(loneLowHash, CryptoUtil.sha256Hex('低位\\uFFFD文本'));
   assert.equal(CryptoUtil.verifyPin('2580', 'salt_a', CryptoUtil.hashPin('2580', 'salt_a')), true);
   assert.equal(CryptoUtil.verifyPin('2581', 'salt_a', CryptoUtil.hashPin('2580', 'salt_a')), false);
+
+  // 生僻字/Emoji 代理对首字头像不得截断为半个代理项
+  assert.equal(FormatUtil.getAvatarChar('𠮷先生'), '𠮷');
+  assert.equal(FormatUtil.getAvatarChar('🌸小李'), '🌸');
+  assert.equal(FormatUtil.getAvatarChar('   '), '友');
+
+  // CSV 无效日期回退到今天时应重算农历而非沿用过期农历文本
+  const staleLunarCsv = [
+    '日期,农历,类型,姓名,关系,事由,金额,礼簿名称,还礼状态,备注',
+    'invalid-date,陈年农历,随礼,陈某,朋友,婚礼,500,,无,回退测试'
+  ].join('\\n');
+  const staleParsed = BackupCodec.parseRecordsFromCsv(staleLunarCsv);
+  assert.equal(staleParsed.records.length, 1);
+  assert.equal(staleParsed.records[0].eventDate, DateUtil.todayStr());
+  assert.equal(staleParsed.records[0].lunarDate, DateUtil.toLunarText(DateUtil.todayStr()));
+
+  // JSON 备份中 book/reminder 日期去空白、封面色回退、预算舍入与提前天数封顶
+  const remBounds = BackupCodec.decodeBackupJson(JSON.stringify({
+    books: [{ id: 'b_trim', title: '测试簿', eventDate: ' 2026-06-18 ', lunarDate: '陈旧农历', coverColor: '   ' }],
+    reminders: [
+      { id: 'rm_cap', title: '封顶测试', contactName: ' 张三 ', eventDate: ' 2026-07-01 ', plannedAmount: 1e20, advanceDays: 9999 },
+      { id: 'rm_tiny', title: '极小预算', eventDate: 'bad-date', lunarDate: '旧农历', plannedAmount: 0.001, advanceDays: -5 },
+      { id: 'rm_ok', title: '正常预算', eventDate: '2026-08-08', plannedAmount: 888.886, advanceDays: 7 }
+    ]
+  }));
+  assert.equal(remBounds.books[0].eventDate, '2026-06-18');
+  assert.equal(remBounds.books[0].coverColor, '#B82925');
+  assert.equal(remBounds.reminders[0].contactName, '张三');
+  assert.equal(remBounds.reminders[0].eventDate, '2026-07-01');
+  assert.equal(remBounds.reminders[0].plannedAmount, 0);
+  assert.equal(remBounds.reminders[0].advanceDays, 365);
+  assert.equal(remBounds.reminders[1].plannedAmount, 0);
+  assert.equal(remBounds.reminders[1].advanceDays, 0);
+  assert.equal(remBounds.reminders[1].lunarDate, DateUtil.toLunarText(DateUtil.todayStr()));
+  assert.equal(remBounds.reminders[2].plannedAmount, 888.89);
 });
 `;
 

@@ -38,7 +38,12 @@ export class BackupService {
   }
 
   static sanitizeFileNamePart(raw: string, fallback: string): string {
-    const cleaned: string = raw.trim().replace(/[\\/:*?"<>|\r\n]/g, '_');
+    let cleaned: string = raw.trim().replace(/[\\/:*?"<>|\r\n]/g, '_').replace(/^\.+|\.+$/g, '').trim();
+    if (cleaned.length > 48) {
+      const code: number = cleaned.charCodeAt(47);
+      const cutLen: number = (code >= 0xd800 && code <= 0xdbff) ? 47 : 48;
+      cleaned = cleaned.slice(0, cutLen).replace(/\.+$/g, '').trim();
+    }
     return cleaned.length > 0 ? cleaned : fallback;
   }
 

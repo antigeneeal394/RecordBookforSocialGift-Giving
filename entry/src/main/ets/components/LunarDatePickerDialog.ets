@@ -195,147 +195,160 @@ export struct LunarDatePickerDialog {
       })
       .alignItems(VerticalAlign.Center)
 
-      // 年月翻页栏（黛青浅底，与底层宣纸/朱砂日历明显区隔）
-      Row({ space: 4 }) {
-        Text('«')
-          .width(32)
-          .height(34)
-          .textAlign(TextAlign.Center)
-          .fontSize(16)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeColors.JADE)
-          .backgroundColor(ThemeColors.JADE_SOFT)
-          .borderRadius(8)
-          .onClick(() => {
-            this.shiftMonth(-12);
-          })
-
-        Text('‹')
-          .width(32)
-          .height(34)
-          .textAlign(TextAlign.Center)
-          .fontSize(18)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeColors.JADE_DARK)
-          .backgroundColor(ThemeColors.JADE_SOFT)
-          .borderRadius(8)
-          .onClick(() => {
-            this.shiftMonth(-1);
-          })
-
-        Text(`${this.displayYear}年${this.displayMonth}月`)
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
-          .fontSize(15)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeColors.JADE_DARK)
-          .maxLines(1)
-
-        Text('›')
-          .width(32)
-          .height(34)
-          .textAlign(TextAlign.Center)
-          .fontSize(18)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeColors.JADE_DARK)
-          .backgroundColor(ThemeColors.JADE_SOFT)
-          .borderRadius(8)
-          .onClick(() => {
-            this.shiftMonth(1);
-          })
-
-        Text('»')
-          .width(32)
-          .height(34)
-          .textAlign(TextAlign.Center)
-          .fontSize(16)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeColors.JADE)
-          .backgroundColor(ThemeColors.JADE_SOFT)
-          .borderRadius(8)
-          .onClick(() => {
-            this.shiftMonth(12);
-          })
-      }
-      .width('100%')
-      .padding({ left: 12, right: 12, top: 12, bottom: 8 })
-      .alignItems(VerticalAlign.Center)
-
-      // 星期栏
-      Row({ space: 2 }) {
-        ForEach(this.weekdayHeaders, (dayLabel: string, wIdx: number) => {
-          Text(dayLabel)
-            .layoutWeight(1)
-            .textAlign(TextAlign.Center)
-            .fontSize(11)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(wIdx === 0 || wIdx === 6 ? ThemeColors.JADE : ThemeColors.INK_MUTED)
-        }, (dayLabel: string): string => `dp_wk_${dayLabel}`)
-      }
-      .width('100%')
-      .padding({ left: 10, right: 10, bottom: 4 })
-
-      // 卡片式日期网格（支持左右滑翻月）
-      Column({ space: 3 }) {
-        ForEach(this.calendarWeeks, (week: CalendarDayCell[]) => {
-          Row({ space: 2 }) {
-            ForEach(week, (cell: CalendarDayCell) => {
-              Column({ space: 1 }) {
-                Text(`${cell.day}`)
-                  .fontSize(14)
-                  .fontWeight(this.selectedDate === cell.dateStr || cell.isToday ? FontWeight.Bold : FontWeight.Medium)
-                  .fontColor(this.selectedDate === cell.dateStr
-                    ? ThemeColors.WHITE
-                    : (cell.isToday
-                      ? ThemeColors.JADE
-                      : (cell.inCurrentMonth ? ThemeColors.INK_PRIMARY : ThemeColors.INK_MUTED)))
-                  .maxLines(1)
-
-                Text(cell.lunarLabel)
-                  .fontSize(9)
-                  .fontColor(this.selectedDate === cell.dateStr
-                    ? '#D6EFE6'
-                    : (cell.isFestival && cell.inCurrentMonth ? ThemeColors.GOLD_DARK : ThemeColors.INK_MUTED))
-                  .maxLines(1)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-              }
-              .layoutWeight(1)
-              .height(42)
-              .justifyContent(FlexAlign.Center)
-              .alignItems(HorizontalAlign.Center)
-              .backgroundColor(this.getCellBg(cell))
-              .borderRadius(10)
-              .border({
-                width: this.selectedDate !== cell.dateStr && cell.isToday ? 1 : 0,
-                color: ThemeColors.JADE
-              })
-              .opacity(cell.inCurrentMonth ? 1.0 : 0.38)
+      // 年月翻页栏与日期网格（可滚动兜底，防止横屏/分屏裁切底部操作按钮）
+      Scroll() {
+        Column() {
+          // 年月翻页栏（黛青浅底，与底层宣纸/朱砂日历明显区隔）
+          Row({ space: 4 }) {
+            Text('«')
+              .width(32)
+              .height(34)
+              .textAlign(TextAlign.Center)
+              .fontSize(16)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(ThemeColors.JADE)
+              .backgroundColor(ThemeColors.JADE_SOFT)
+              .borderRadius(8)
+              .accessibilityText('上一年')
               .onClick(() => {
-                this.selectDayCell(cell);
+                this.shiftMonth(-12);
               })
-            }, (cell: CalendarDayCell): string =>
-              `dp_d_${cell.dateStr}_${cell.inCurrentMonth ? 1 : 0}_${this.selectedDate === cell.dateStr ? 1 : 0}`
+
+            Text('‹')
+              .width(32)
+              .height(34)
+              .textAlign(TextAlign.Center)
+              .fontSize(18)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(ThemeColors.JADE_DARK)
+              .backgroundColor(ThemeColors.JADE_SOFT)
+              .borderRadius(8)
+              .accessibilityText('上一月')
+              .onClick(() => {
+                this.shiftMonth(-1);
+              })
+
+            Text(`${this.displayYear}年${this.displayMonth}月`)
+              .layoutWeight(1)
+              .textAlign(TextAlign.Center)
+              .fontSize(15)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(ThemeColors.JADE_DARK)
+              .maxLines(1)
+
+            Text('›')
+              .width(32)
+              .height(34)
+              .textAlign(TextAlign.Center)
+              .fontSize(18)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(ThemeColors.JADE_DARK)
+              .backgroundColor(ThemeColors.JADE_SOFT)
+              .borderRadius(8)
+              .accessibilityText('下一月')
+              .onClick(() => {
+                this.shiftMonth(1);
+              })
+
+            Text('»')
+              .width(32)
+              .height(34)
+              .textAlign(TextAlign.Center)
+              .fontSize(16)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(ThemeColors.JADE)
+              .backgroundColor(ThemeColors.JADE_SOFT)
+              .borderRadius(8)
+              .accessibilityText('下一年')
+              .onClick(() => {
+                this.shiftMonth(12);
+              })
+          }
+          .width('100%')
+          .padding({ left: 12, right: 12, top: 12, bottom: 8 })
+          .alignItems(VerticalAlign.Center)
+
+          // 星期栏
+          Row({ space: 2 }) {
+            ForEach(this.weekdayHeaders, (dayLabel: string, wIdx: number) => {
+              Text(dayLabel)
+                .layoutWeight(1)
+                .textAlign(TextAlign.Center)
+                .fontSize(11)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(wIdx === 0 || wIdx === 6 ? ThemeColors.JADE : ThemeColors.INK_MUTED)
+            }, (dayLabel: string): string => `dp_wk_${dayLabel}`)
+          }
+          .width('100%')
+          .padding({ left: 10, right: 10, bottom: 4 })
+
+          // 卡片式日期网格（支持左右滑翻月）
+          Column({ space: 3 }) {
+            ForEach(this.calendarWeeks, (week: CalendarDayCell[]) => {
+              Row({ space: 2 }) {
+                ForEach(week, (cell: CalendarDayCell) => {
+                  Column({ space: 1 }) {
+                    Text(`${cell.day}`)
+                      .fontSize(14)
+                      .fontWeight(this.selectedDate === cell.dateStr || cell.isToday ? FontWeight.Bold : FontWeight.Medium)
+                      .fontColor(this.selectedDate === cell.dateStr
+                        ? ThemeColors.WHITE
+                        : (cell.isToday
+                          ? ThemeColors.JADE
+                          : (cell.inCurrentMonth ? ThemeColors.INK_PRIMARY : ThemeColors.INK_MUTED)))
+                      .maxLines(1)
+
+                    Text(cell.lunarLabel)
+                      .fontSize(9)
+                      .fontColor(this.selectedDate === cell.dateStr
+                        ? '#D6EFE6'
+                        : (cell.isFestival && cell.inCurrentMonth ? ThemeColors.GOLD_DARK : ThemeColors.INK_MUTED))
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  }
+                  .layoutWeight(1)
+                  .height(42)
+                  .justifyContent(FlexAlign.Center)
+                  .alignItems(HorizontalAlign.Center)
+                  .backgroundColor(this.getCellBg(cell))
+                  .borderRadius(10)
+                  .border({
+                    width: this.selectedDate !== cell.dateStr && cell.isToday ? 1 : 0,
+                    color: ThemeColors.JADE
+                  })
+                  .opacity(cell.inCurrentMonth ? 1.0 : 0.38)
+                  .onClick(() => {
+                    this.selectDayCell(cell);
+                  })
+                }, (cell: CalendarDayCell): string =>
+                  `dp_d_${cell.dateStr}_${cell.inCurrentMonth ? 1 : 0}_${this.selectedDate === cell.dateStr ? 1 : 0}`
+                )
+              }
+              .width('100%')
+            }, (_week: CalendarDayCell[], weekIdx: number): string =>
+              `dp_row_${this.displayYear}_${this.displayMonth}_${weekIdx}_${this.selectedDate}`
             )
           }
           .width('100%')
-        }, (_week: CalendarDayCell[], weekIdx: number): string =>
-          `dp_row_${this.displayYear}_${this.displayMonth}_${weekIdx}_${this.selectedDate}`
-        )
+          .padding({ left: 10, right: 10, bottom: 10 })
+          .gesture(
+            PanGesture({ direction: PanDirection.Horizontal, distance: 12 })
+              .onActionEnd((event: GestureEvent) => {
+                if (Math.abs(event.offsetX) > 40 && Math.abs(event.offsetX) > Math.abs(event.offsetY)) {
+                  if (event.offsetX > 0) {
+                    this.shiftMonth(-1);
+                  } else {
+                    this.shiftMonth(1);
+                  }
+                }
+              })
+          )
+        }
+        .width('100%')
       }
       .width('100%')
-      .padding({ left: 10, right: 10, bottom: 10 })
-      .gesture(
-        PanGesture({ direction: PanDirection.Horizontal, distance: 12 })
-          .onActionEnd((event: GestureEvent) => {
-            if (Math.abs(event.offsetX) > 40 && Math.abs(event.offsetX) > Math.abs(event.offsetY)) {
-              if (event.offsetX > 0) {
-                this.shiftMonth(-1);
-              } else {
-                this.shiftMonth(1);
-              }
-            }
-          })
-      )
+      .flexShrink(1)
+      .scrollBar(BarState.Off)
 
       // 底部操作按钮
       Row({ space: 10 }) {
@@ -373,7 +386,7 @@ export struct LunarDatePickerDialog {
       .border({ width: { top: 1 }, color: ThemeColors.DIVIDER })
     }
     .width('92%')
-    .constraintSize({ maxWidth: 360 })
+    .constraintSize({ maxWidth: 360, maxHeight: '92%' })
     .backgroundColor(ThemeColors.PAPER_CARD)
     .borderRadius(20)
     .border({ width: 1.5, color: ThemeColors.JADE_BORDER })

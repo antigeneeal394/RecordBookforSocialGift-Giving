@@ -144,6 +144,13 @@ export class FormatUtil {
     if (trimmed.length === 0) {
       return '友';
     }
+    const first: number = trimmed.charCodeAt(0);
+    if (first >= 0xd800 && first <= 0xdbff && trimmed.length >= 2) {
+      const second: number = trimmed.charCodeAt(1);
+      if (second >= 0xdc00 && second <= 0xdfff) {
+        return trimmed.slice(0, 2);
+      }
+    }
     return trimmed.charAt(0);
   }
 }

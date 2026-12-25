@@ -383,7 +383,7 @@ export struct CalendarProfileView {
   }
 
   private handleConvertToRecord(item: ReminderEvent): void {
-    if (this.convertingIds.has(item.id)) {
+    if (this.convertingIds.has(item.id) || this.markingDoneIds.has(item.id)) {
       return;
     }
     this.convertingIds.add(item.id);
@@ -400,7 +400,7 @@ export struct CalendarProfileView {
   }
 
   private handleMarkDone(item: ReminderEvent): void {
-    if (this.markingDoneIds.has(item.id)) {
+    if (this.markingDoneIds.has(item.id) || this.convertingIds.has(item.id)) {
       return;
     }
     this.markingDoneIds.add(item.id);
@@ -629,6 +629,7 @@ export struct CalendarProfileView {
                       .backgroundColor(ThemeColors.PAPER_SURFACE)
                       .borderRadius(10)
                       .opacity(this.pickerYear <= CALENDAR_MIN_YEAR ? 0.35 : 1.0)
+                      .accessibilityText('前移5年')
                       .onClick(() => {
                         this.shiftPickerYear(-5);
                       })
@@ -643,6 +644,7 @@ export struct CalendarProfileView {
                       .backgroundColor(ThemeColors.PAPER_SURFACE)
                       .borderRadius(10)
                       .opacity(this.pickerYear <= CALENDAR_MIN_YEAR ? 0.35 : 1.0)
+                      .accessibilityText('上一年')
                       .onClick(() => {
                         this.shiftPickerYear(-1);
                       })
@@ -678,6 +680,7 @@ export struct CalendarProfileView {
                       .backgroundColor(ThemeColors.PAPER_SURFACE)
                       .borderRadius(10)
                       .opacity(this.pickerYear >= CALENDAR_MAX_YEAR ? 0.35 : 1.0)
+                      .accessibilityText('下一年')
                       .onClick(() => {
                         this.shiftPickerYear(1);
                       })
@@ -692,6 +695,7 @@ export struct CalendarProfileView {
                       .backgroundColor(ThemeColors.PAPER_SURFACE)
                       .borderRadius(10)
                       .opacity(this.pickerYear >= CALENDAR_MAX_YEAR ? 0.35 : 1.0)
+                      .accessibilityText('后移5年')
                       .onClick(() => {
                         this.shiftPickerYear(5);
                       })
@@ -829,6 +833,7 @@ export struct CalendarProfileView {
                       .backgroundColor(ThemeColors.PAPER_SURFACE)
                       .borderRadius(10)
                       .opacity(this.displayYear <= CALENDAR_MIN_YEAR ? 0.35 : 1.0)
+                      .accessibilityText('上一年')
                       .onClick(() => {
                         this.shiftCalendarMonth(-12);
                       })
@@ -843,6 +848,7 @@ export struct CalendarProfileView {
                       .backgroundColor(ThemeColors.PAPER_SURFACE)
                       .borderRadius(10)
                       .opacity(this.isAtMinMonth() ? 0.35 : 1.0)
+                      .accessibilityText('上一月')
                       .onClick(() => {
                         this.shiftCalendarMonth(-1);
                       })
@@ -878,6 +884,7 @@ export struct CalendarProfileView {
                       .backgroundColor(ThemeColors.PAPER_SURFACE)
                       .borderRadius(10)
                       .opacity(this.isAtMaxMonth() ? 0.35 : 1.0)
+                      .accessibilityText('下一月')
                       .onClick(() => {
                         this.shiftCalendarMonth(1);
                       })
@@ -892,6 +899,7 @@ export struct CalendarProfileView {
                       .backgroundColor(ThemeColors.PAPER_SURFACE)
                       .borderRadius(10)
                       .opacity(this.displayYear >= CALENDAR_MAX_YEAR ? 0.35 : 1.0)
+                      .accessibilityText('下一年')
                       .onClick(() => {
                         this.shiftCalendarMonth(12);
                       })
@@ -1043,6 +1051,7 @@ export struct CalendarProfileView {
                     Button('+ 添提醒')
                       .height(30)
                       .padding({ left: 10, right: 10 })
+                      .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
                       .fontSize(11)
                       .fontWeight(FontWeight.Medium)
                       .fontColor(ThemeColors.VERMILION)
@@ -1055,6 +1064,7 @@ export struct CalendarProfileView {
                     Button('+ 记一笔')
                       .height(30)
                       .padding({ left: 10, right: 10 })
+                      .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
                       .fontSize(11)
                       .fontWeight(FontWeight.Medium)
                       .fontColor(ThemeColors.GOLD_DARK)
