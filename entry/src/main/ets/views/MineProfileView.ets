@@ -108,6 +108,8 @@ export struct MineProfileView {
       this.confirmPin = '';
       this.refreshAll();
       UiHelper.showToast(this.getUIContext(), '4 位隐私密码设置成功，应用锁已开启');
+    }).catch((err: Error) => {
+      UiHelper.showToast(this.getUIContext(), err.message.length > 0 ? err.message : '保存隐私密码失败，请重试');
     });
   }
 

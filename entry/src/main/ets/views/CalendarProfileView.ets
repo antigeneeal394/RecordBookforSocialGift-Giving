@@ -59,6 +59,8 @@ export struct CalendarProfileView {
 
   private readonly weekdayHeaders: string[] = ['日', '一', '二', '三', '四', '五', '六'];
   private readonly monthRows: number[][] = AppConstants.chunkNumbers([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 4);
+  private convertingIds: Set<string> = new Set<string>();
+  private markingDoneIds: Set<string> = new Set<string>();
 
   aboutToAppear(): void {
     const today: string = DateUtil.todayStr();
@@ -381,17 +383,33 @@ export struct CalendarProfileView {
   }
 
   private handleConvertToRecord(item: ReminderEvent): void {
+    if (this.convertingIds.has(item.id)) {
+      return;
+    }
+    this.convertingIds.add(item.id);
     AppStateService.getInstance().convertReminderToRecord(item.id).then((saved: GiftRecord | null) => {
+      this.convertingIds.delete(item.id);
       if (saved !== null) {
         const amtText: string = FormatUtil.formatAmount(saved.amount, this.amountMasked);
         UiHelper.showToast(this.getUIContext(), `已转为随礼记录（${amtText}）并标记完成`);
       }
+    }).catch(() => {
+      this.convertingIds.delete(item.id);
+      UiHelper.showToast(this.getUIContext(), '转记账失败，请重试');
     });
   }
 
   private handleMarkDone(item: ReminderEvent): void {
+    if (this.markingDoneIds.has(item.id)) {
+      return;
+    }
+    this.markingDoneIds.add(item.id);
     AppStateService.getInstance().markReminderDone(item.id).then(() => {
+      this.markingDoneIds.delete(item.id);
       UiHelper.showToast(this.getUIContext(), '已标记为完成');
+    }).catch(() => {
+      this.markingDoneIds.delete(item.id);
+      UiHelper.showToast(this.getUIContext(), '更新提醒状态失败，请重试');
     });
   }
 

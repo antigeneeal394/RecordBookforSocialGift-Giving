@@ -335,7 +335,17 @@ export class AppStateService {
     const sysId: number = await ReminderSyncService.scheduleSystemReminder(entity, abilityContext);
     entity.systemReminderId = sysId;
 
-    await this.reminderDao.upsert(entity);
+    try {
+      await this.reminderDao.upsert(entity);
+    } catch (e) {
+      if (sysId >= 0) {
+        await ReminderSyncService.cancelSystemReminder(sysId);
+      }
+      if (e instanceof Error) {
+        throw e;
+      }
+      throw new Error('保存日程提醒失败');
+    }
     await this.markUserHasData();
     await this.reloadAllFromDb();
     this.bumpVersion();

@@ -880,6 +880,16 @@ check('重构组件功能接线、交互控件层级、@Builder 响应性与防�
   assert.ok(rdbSrc.includes('if (nameIdx < 0)'), 'RdbHelper hasColumnOnStore 必须校验列索引非负');
   const remSyncSrc = fs.readFileSync(path.join(ETS_ROOT, 'service/ReminderSyncService.ets'), 'utf8');
   assert.ok(!remSyncSrc.includes('targetMinute = 59;'), 'ReminderSyncService 不得在午夜临界回退到过去时间 23:59:00');
+  const appStateSrc = fs.readFileSync(path.join(ETS_ROOT, 'service/AppStateService.ets'), 'utf8');
+  assert.ok(appStateSrc.includes('cancelSystemReminder(sysId)'), 'AppStateService saveReminder 写库失败时必须回滚取消已发布的系统提醒');
+  const privSvcSrc = fs.readFileSync(path.join(ETS_ROOT, 'service/PrivacyService.ets'), 'utf8');
+  assert.ok(privSvcSrc.indexOf('await this.prefs.flush();', privSvcSrc.indexOf('async setPinCode')) < privSvcSrc.indexOf('this.cachedSettings.pinHash = hash;'), 'PrivacyService setPinCode 必须在 flush 成功后才更新内存缓存');
+  const formAbSrc = fs.readFileSync(path.join(ETS_ROOT, 'entryformability/GiftWidgetFormAbility.ets'), 'utf8');
+  assert.ok(formAbSrc.includes('err.code === 16501001 || err.code === 16501002'), 'GiftWidgetFormAbility 应清理失效卡片 formId');
+  const lockOvSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PrivacyLockOverlay.ets'), 'utf8');
+  assert.ok(lockOvSrc.includes('this.biometricBusy'), 'PrivacyLockOverlay 必须防止并发生物识别拉起');
+  assert.ok(calSrc.includes('this.convertingIds.has(item.id)') && calSrc.includes('this.markingDoneIds.has(item.id)'), 'CalendarProfileView 一键转记账与标记已办必须防连点');
+  assert.ok(recEdSrc.includes("this.saving ? '正在保存...'"), 'RecordEditorPage 底部保存按钮应联动 saving 禁用态');
 });
 
 check('表单排版、卡片日期选择、四栏导航（礼簿/日程/统计/我的）、去重与最新备份展示校验', () => {

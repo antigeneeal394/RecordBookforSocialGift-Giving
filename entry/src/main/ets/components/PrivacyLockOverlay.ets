@@ -14,6 +14,7 @@ export struct PrivacyLockOverlay {
   @State biometricEnabled: boolean = false;
   onUnlocked: () => void = (): void => {};
 
+  private biometricBusy: boolean = false;
   private readonly pinSlots: number[] = [0, 1, 2, 3];
   private readonly keypadRows: string[][] = [
     ['1', '2', '3'],
@@ -34,14 +35,22 @@ export struct PrivacyLockOverlay {
   }
 
   private triggerBiometric(): void {
+    if (this.biometricBusy) {
+      return;
+    }
+    this.biometricBusy = true;
     PrivacyService.getInstance().authenticateWithSystemBiometric('验证身份以打开礼记·人情簿')
       .then((outcome: BiometricAuthOutcome) => {
+        this.biometricBusy = false;
         if (outcome.success) {
           this.errorMessage = '';
           this.onUnlocked();
         } else {
           this.errorMessage = outcome.message;
         }
+      }).catch(() => {
+        this.biometricBusy = false;
+        this.errorMessage = '生物识别验证异常，请使用 4 位隐私密码';
       });
   }
 

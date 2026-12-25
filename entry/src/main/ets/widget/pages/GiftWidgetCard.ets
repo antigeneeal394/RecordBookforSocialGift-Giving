@@ -109,6 +109,7 @@ struct GiftWidgetCard {
                   .fontWeight(FontWeight.Bold)
                   .fontColor('#FFFFFF')
                   .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
               }
               .layoutWeight(1)
               .alignItems(HorizontalAlign.Start)
@@ -122,6 +123,7 @@ struct GiftWidgetCard {
                   .fontWeight(FontWeight.Bold)
                   .fontColor('#FFFFFF')
                   .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
               }
               .layoutWeight(1)
               .alignItems(HorizontalAlign.Start)

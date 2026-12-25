@@ -106,6 +106,9 @@ export default class GiftWidgetFormAbility extends FormExtensionAbility {
     } catch (e) {
       const err: BusinessError = e as BusinessError;
       Logger.warn('GiftWidgetFormAbility', `updateForm failed: code=${err.code}, msg=${err.message}`);
+      if (err.code === 16501001 || err.code === 16501002) {
+        await PrivacyService.getInstance().removeFormId(formId);
+      }
     }
   }
 }

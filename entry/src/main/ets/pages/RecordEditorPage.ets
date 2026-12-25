@@ -200,6 +200,8 @@ struct RecordEditorPage {
         AppStateService.getInstance().deleteRecord(this.editingId).then(() => {
           UiHelper.showToast(this.getUIContext(), '已删除该记录');
           UiHelper.back(this.getUIContext());
+        }).catch(() => {
+          UiHelper.showToast(this.getUIContext(), '删除记录失败，请重试');
         });
       }
     );
@@ -261,13 +263,14 @@ struct RecordEditorPage {
               this.handleDelete();
             })
         } else {
-          Text('保存')
+          Text(this.saving ? '保存中' : '保存')
             .width(68)
             .height(44)
             .textAlign(TextAlign.End)
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
             .fontColor(this.palette().primary)
+            .opacity(this.saving ? 0.6 : 1)
             .onClick(() => {
               this.handleSave();
             })
@@ -597,13 +600,15 @@ struct RecordEditorPage {
           .borderRadius(16)
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
 
-          Button(this.editingId.length > 0 ? '保存修改' : '确认记入礼簿')
+          Button(this.saving ? '正在保存...' : (this.editingId.length > 0 ? '保存修改' : '确认记入礼簿'))
             .width('100%')
             .height(48)
             .fontSize(16)
             .fontWeight(FontWeight.Bold)
             .fontColor(ThemeColors.WHITE)
             .backgroundColor(this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
+            .enabled(!this.saving)
+            .opacity(this.saving ? 0.65 : 1)
             .borderRadius(14)
             .margin({ top: 4, bottom: 28 })
             .onClick(() => {

@@ -180,9 +180,6 @@ export class PrivacyService {
   async setPinCode(pin: string): Promise<void> {
     const salt: string = this.generateSecureSalt();
     const hash: string = CryptoUtil.hashPin(pin, salt);
-    this.cachedSettings.pinSalt = salt;
-    this.cachedSettings.pinHash = hash;
-    this.cachedSettings.appLockEnabled = true;
     if (this.prefs !== null) {
       try {
         await this.prefs.put(AppConstants.PREF_KEY_PIN_SALT, salt);
@@ -195,6 +192,9 @@ export class PrivacyService {
         throw new Error(`保存隐私密码失败: ${err.message}`);
       }
     }
+    this.cachedSettings.pinSalt = salt;
+    this.cachedSettings.pinHash = hash;
+    this.cachedSettings.appLockEnabled = true;
   }
 
   private generateSecureRandomBytes(length: number): Uint8Array {

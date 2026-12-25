@@ -172,7 +172,7 @@ struct BackupPrivacyPage {
               .lineHeight(18)
 
             Column({ space: 6 }) {
-              Row() {
+              Row({ space: 8 }) {
                 Text('当前账本规模')
                   .fontSize(12)
                   .fontColor(ThemeColors.INK_SECONDARY)
@@ -181,10 +181,13 @@ struct BackupPrivacyPage {
                   .fontSize(12)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(ThemeColors.INK_PRIMARY)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .flexShrink(1)
               }
               .width('100%')
 
-              Row() {
+              Row({ space: 8 }) {
                 Text('本地升级保护')
                   .fontSize(12)
                   .fontColor(ThemeColors.INK_SECONDARY)
@@ -193,6 +196,9 @@ struct BackupPrivacyPage {
                   .fontSize(12)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(ThemeColors.JADE_DARK)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .flexShrink(1)
               }
               .width('100%')
 
