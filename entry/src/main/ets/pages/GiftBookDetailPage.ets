@@ -110,6 +110,7 @@ struct GiftBookDetailPage {
     AppStorage.setOrCreate('suppress_next_relock', true);
     BackupService.exportCsvRecords(context, this.allBookRecordsCache, [this.book], this.book.title)
       .then((uri: string) => {
+        AppStorage.setOrCreate('suppress_next_relock', false);
         if (uri.length > 0) {
           PrivacyService.getInstance().recordManualBackup('CSV');
           UiHelper.showToast(this.getUIContext(), `已导出「${this.book.title}」完整 CSV 礼单`);

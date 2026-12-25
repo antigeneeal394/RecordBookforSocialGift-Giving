@@ -670,7 +670,7 @@ check('主框架悬浮按钮、隐私锁与首次启动隐私政策弹窗层级�
   assert.equal(formCfg.forms[0].colorMode, 'light', 'form_config.json 应显式声明 colorMode=light 防止深色模式反色');
 });
 
-check('自定义组件入参属性校验（全量自定义组件零非法属性）', () => {
+check('自定义组件入参属性校验（全量 17 个自定义组件零非法属性）', () => {
   const allowedProps = {
     PrivacyMaskText: new Set(['amount', 'mode', 'textFontSize', 'textColor', 'textFontWeight']),
     SealBadge: new Set(['sealText', 'accentColor', 'badgeSize', 'filled']),
@@ -679,9 +679,15 @@ check('自定义组件入参属性校验（全量自定义组件零非法属性�
     CategoryGridSelector: new Set(['selectedCategory', 'onSelect']),
     LunarDatePickerDialog: new Set(['dialogTitle', 'minYear', 'maxYear', 'seedDate', 'openTick', 'onConfirm']),
     GiftBookManagerView: new Set(['toggleFormTick', 'autoCreateOnAppear', 'bottomSafePadding', 'onFormVisibleChange']),
+    GiftRecordRow: new Set(['record', 'bookTitle', 'onRowClick', 'onToggleRepay']),
+    RingChartView: new Set(['items', 'centerTitle', 'centerTotal']),
+    BarTrendChart: new Set(['months']),
     ContactsView: new Set(['showTitleHeader', 'bottomSafePadding']),
     AnalyticsView: new Set(['showTitleHeader', 'bottomSafePadding']),
     MineProfileView: new Set(['refreshTick']),
+    SettingsToggleRow: new Set(['iconRes', 'iconBg', 'iconColor', 'rowTitle', 'rowSubtitle', 'isOn', 'accentColor', 'topPad', 'bottomPad', 'onToggle']),
+    SettingsActionRow: new Set(['iconRes', 'iconBg', 'iconColor', 'rowTitle', 'rowSubtitle', 'trailingText', 'trailingColor', 'trailingSize', 'trailingMedium', 'topPad', 'bottomPad', 'onTap']),
+    PrivacyLockOverlay: new Set(['onUnlocked']),
     PrivacyConsentOverlay: new Set(['onAccepted'])
   };
   const badProps = [];
@@ -703,6 +709,142 @@ check('自定义组件入参属性校验（全量自定义组件零非法属性�
     }
   }
   assert.equal(badProps.length, 0, `自定义组件入参属性不合法:\n${badProps.join('\n')}`);
+});
+
+check('重构组件功能接线、交互控件层级、@Builder 响应性与防误锁标志闭环校验', () => {
+  // 1. 禁止 Button/Toggle/TextInput 等交互控件被包裹在外层 .onClick 容器内
+  const stripCS = (src) => {
+    let out = '';
+    let i = 0;
+    while (i < src.length) {
+      const c = src[i];
+      const n = src[i + 1];
+      if (c === '/' && n === '/') {
+        while (i < src.length && src[i] !== '\n') { out += ' '; i++; }
+      } else if (c === '/' && n === '*') {
+        out += '  '; i += 2;
+        while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) {
+          out += src[i] === '\n' ? '\n' : ' ';
+          i++;
+        }
+        if (i < src.length) { out += '  '; i += 2; }
+      } else if (c === "'" || c === '"' || c === '`') {
+        const q = c; out += ' '; i++;
+        while (i < src.length && src[i] !== q) {
+          if (src[i] === '\\' && i + 1 < src.length) { out += '  '; i += 2; }
+          else { out += src[i] === '\n' ? '\n' : ' '; i++; }
+        }
+        if (i < src.length) { out += ' '; i++; }
+      } else {
+        out += c; i++;
+      }
+    }
+    return out;
+  };
+  const scanOnClick = (code, startIdx) => {
+    let i = startIdx;
+    while (i < code.length) {
+      while (i < code.length && /\s/.test(code[i])) i++;
+      if (code[i] !== '.') break;
+      i++;
+      while (i < code.length && /\s/.test(code[i])) i++;
+      const s = i;
+      while (i < code.length && /[A-Za-z0-9_$]/.test(code[i])) i++;
+      const id = code.slice(s, i);
+      while (i < code.length && /\s/.test(code[i])) i++;
+      if (id === 'onClick' && code[i] === '(') return s;
+      if (code[i] !== '(') break;
+      let d = 0;
+      while (i < code.length) {
+        if (code[i] === '(') d++;
+        else if (code[i] === ')') { d--; if (d === 0) { i++; break; } }
+        i++;
+      }
+    }
+    return -1;
+  };
+  const ctrlViolations = [];
+  for (const file of allUiEtsFiles) {
+    const clean = stripCS(fs.readFileSync(file, 'utf8'));
+    const lineOf = (o) => clean.slice(0, o).split('\n').length;
+    const stack = [];
+    for (let i = 0; i < clean.length; i++) {
+      if (clean[i] === '{') stack.push({ hasCtrl: false, ctrls: [] });
+      else if (clean[i] === '}') {
+        const fr = stack.pop();
+        const oc = scanOnClick(clean, i + 1);
+        if (fr && oc >= 0 && fr.hasCtrl) {
+          ctrlViolations.push(`${path.relative(ROOT, file)}:${lineOf(oc)} 外层 .onClick 包裹了 [${fr.ctrls.join(',')}]`);
+        }
+        if (fr && fr.hasCtrl && stack.length > 0) {
+          stack[stack.length - 1].hasCtrl = true;
+          stack[stack.length - 1].ctrls.push(...fr.ctrls);
+        }
+      } else if (stack.length > 0 && /[BTCS]/.test(clean[i])) {
+        const m = /^(Button|Toggle|TextInput|TextArea|Search|Checkbox|Radio|Slider)\s*\(/.exec(clean.slice(i, i + 15));
+        if (m && !/[A-Za-z0-9_$.]/.test(clean[i - 1] || '')) {
+          stack[stack.length - 1].hasCtrl = true;
+          stack[stack.length - 1].ctrls.push(`${m[1]}@${lineOf(i)}`);
+        }
+      }
+    }
+  }
+  assert.equal(ctrlViolations.length, 0, `发现交互控件嵌套于 .onClick 容器:\n${ctrlViolations.join('\n')}`);
+
+  // 2. 全部设置 suppress_next_relock=true 的页面/视图必须在成功(.then)与失败(.catch)双分支重置为 false
+  for (const rel of ['views/MineProfileView.ets', 'pages/GiftBookDetailPage.ets', 'pages/ReminderEditorPage.ets']) {
+    const src = fs.readFileSync(path.join(ETS_ROOT, rel), 'utf8');
+    const setTrueCount = (src.match(/setOrCreate\('suppress_next_relock',\s*true\)/g) || []).length;
+    const setFalseCount = (src.match(/setOrCreate\('suppress_next_relock',\s*false\)/g) || []).length;
+    assert.ok(setTrueCount > 0 && setFalseCount >= setTrueCount * 2, `${rel} 的 suppress_next_relock 必须在每个 .then 与 .catch 中配对重置为 false（true=${setTrueCount}, false=${setFalseCount}）`);
+  }
+
+  // 3. MineProfileView 13 行组件接线与 @Prop 响应式校验
+  const mineSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/MineProfileView.ets'), 'utf8');
+  assert.equal((mineSrc.match(/SettingsToggleRow\(\{/g) || []).length, 3, 'MineProfileView 应挂载 3 个响应式 SettingsToggleRow');
+  assert.equal((mineSrc.match(/SettingsActionRow\(\{/g) || []).length, 11, 'MineProfileView 应挂载 11 个响应式 SettingsActionRow（卡片1共1个、卡片2共6个、卡片3共4个）');
+  const expectedMineHandlers = [
+    'this.handleToggleAppLock(isOn)',
+    'this.handleToggleBiometric(isOn)',
+    'setAmountMasked(isOn)',
+    'this.showPinSetup = !this.showPinSetup',
+    "UiHelper.pushUrl(this.getUIContext(), 'pages/BackupPrivacyPage')",
+    'this.handleExportJson()',
+    'this.showJsonRestoreOptions = !this.showJsonRestoreOptions',
+    'this.handleImportCsv()',
+    'this.handleExportCsv()',
+    'this.confirmClearAll()',
+    "this.openAppInfo('changelog')",
+    "this.openAppInfo('help')",
+    "this.openAppInfo('privacy')",
+    "this.openAppInfo('permissions')"
+  ];
+  for (const h of expectedMineHandlers) {
+    assert.ok(mineSrc.includes(h), `MineProfileView 缺少行回调接线: ${h}`);
+  }
+  assert.ok(mineSrc.includes('struct SettingsToggleRow') && mineSrc.includes('@Prop isOn: boolean'), 'SettingsToggleRow 必须使用 @Prop 保障开关响应式刷新');
+  assert.ok(mineSrc.includes('struct SettingsActionRow') && mineSrc.includes('@Prop trailingText: string'), 'SettingsActionRow 必须使用 @Prop 保障文本与主题色响应式刷新');
+
+  // 4. LedgerHomeView SegmentTab 必须通过 this.getSegmentCount 读取角标，禁止动态值参数冻结
+  const homeSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/LedgerHomeView.ets'), 'utf8');
+  assert.ok(
+    /SegmentTab\(index:\s*number,\s*label:\s*string\)/.test(homeSrc) &&
+    homeSrc.includes('this.getSegmentCount(index)'),
+    'LedgerHomeView SegmentTab 必须直接通过 this.getSegmentCount(index) 读取角标以确保真机刷新'
+  );
+
+  // 5. PrivacyConsentOverlay 内嵌 Span 可点击且含无障碍文本
+  const consentSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PrivacyConsentOverlay.ets'), 'utf8');
+  assert.ok(
+    consentSrc.includes(".accessibilityText('打开隐私政策与用户协议')") &&
+    consentSrc.includes("Span('《隐私政策与用户协议》')"),
+    'PrivacyConsentOverlay 内嵌协议 Span 必须配置 accessibilityText'
+  );
+
+  // 6. CalendarProfileView 图例复用与滑动翻月手势阈值检查
+  const calSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/CalendarProfileView.ets'), 'utf8');
+  assert.equal((calSrc.match(/this\.LegendDot\(/g) || []).length, 3, 'CalendarProfileView 应复用 3 处 LegendDot 图例');
+  assert.ok(calSrc.includes('PanGesture({ direction: PanDirection.Horizontal, distance: 12 })'), 'CalendarProfileView PanGesture 应保持 distance: 12 防止吞掉单格点击');
 });
 
 check('表单排版、卡片日期选择、四栏导航（礼簿/日程/统计/我的）、去重与最新备份展示校验', () => {
@@ -1196,6 +1338,23 @@ run('JSON 全量备份与带 UTF-8 BOM 的 RFC 4180 CSV 编解码往返一致', 
   assert.equal(parsedCsv.records[0].direction, GiftDirection.RECEIVE);
   assert.equal(parsedCsv.records[0].repayStatus, RepayStatus.PENDING);
   assert.equal(parsedCsv.records[0].note, rec.note);
+
+  // 合并 CR / LF 分支后的换行兼容性回归：CRLF、LF、纯 CR 与空行
+  const crlfCsv = csv.replace(/\\r?\\n/g, '\\r\\n') + '\\r\\n\\r\\n';
+  const lfCsv = csv.replace(/\\r\\n/g, '\\n') + '\\n\\n';
+  const crOnlyCsv = [
+    '公历日期,农历日期,类型,亲友姓名,关系,事由,金额,所属礼簿,还礼状态,备注',
+    '2026-06-01,四月十六,随礼,陈嘉宁,朋友,婚礼,800,,无,"含,逗号""与引号"',
+    '',
+    '2026-06-02,四月十七,收礼,周子轩,同学,乔迁,600,乔迁礼簿,待还礼,CR结尾'
+  ].join('\\r');
+  assert.equal(BackupCodec.parseRecordsFromCsv(crlfCsv).records.length, 1);
+  assert.equal(BackupCodec.parseRecordsFromCsv(lfCsv).records.length, 1);
+  const parsedCr = BackupCodec.parseRecordsFromCsv(crOnlyCsv);
+  assert.equal(parsedCr.records.length, 2, '纯 CR 换行 CSV 应完整解析全部记录并跳过空行');
+  assert.equal(parsedCr.records[0].note, '含,逗号"与引号');
+  assert.equal(parsedCr.records[1].repayStatus, RepayStatus.PENDING);
+  assert.equal(parsedCr.bookTitles.get(parsedCr.records[1].id), '乔迁礼簿');
 
   assert.throws(() => BackupCodec.decodeBackupJson('   '), /为空/);
   assert.throws(() => BackupCodec.decodeBackupJson('[]'), /有效的 JSON 对象/);

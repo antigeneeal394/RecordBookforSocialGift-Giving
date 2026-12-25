@@ -87,6 +87,8 @@ export const mockHarness = {
   notificationEnabled: true,
   biometricAvailable: true,
   biometricResultCode: 12500000, // SUCCESS
+  failCsprng: false,
+  lastAuthChallenge: null as Uint8Array | null,
   widgetUpdates: [] as Array<{ formId: string; data: any }>,
   invalidWidgetIds: new Set<string>(),
   pickerSaveTarget: '',
@@ -356,7 +358,8 @@ export const userAuth = {
       throw err;
     }
   },
-  getUserAuthInstance(_authParam: any, _widgetParam: any): any {
+  getUserAuthInstance(authParam: any, _widgetParam: any): any {
+    mockHarness.lastAuthChallenge = authParam?.challenge instanceof Uint8Array ? authParam.challenge : null;
     let cb: any = null;
     return {
       on(_evt: string, handler: any): void {
@@ -527,6 +530,10 @@ export namespace cryptoFramework {
 }
 export const cryptoFramework = {
   createRandom(): { generateRandomSync(len: number): { data: Uint8Array } } {
+    if (mockHarness.failCsprng) {
+      const err: BusinessError = { code: 17620002, message: 'CSPRNG unavailable' };
+      throw err;
+    }
     return {
       generateRandomSync(len: number): { data: Uint8Array } {
         return { data: new Uint8Array(randomBytes(len)) };
@@ -544,6 +551,7 @@ import path from 'node:path';
 import { mockHarness } from './kit_mocks.ts';
 import { AppConstants, GiftDirection, ReminderStatus, RepayStatus } from './constants/AppConstants.ts';
 import { RdbHelper } from './database/RdbHelper.ts';
+import { RdbReadUtil } from './database/RdbReadUtil.ts';
 import { Contact } from './model/Contact.ts';
 import { GiftBook } from './model/GiftBook.ts';
 import { GiftRecord } from './model/GiftRecord.ts';
@@ -869,21 +877,54 @@ async function main(): Promise<void> {
   });
 
   await test('模块5 - 隐私锁 PIN、生物识别认证、脱敏模式与 JSON/CSV 端到端导出恢复', async () => {
-    // 设置 4 位 PIN 并校验
+    // 设置 4 位 PIN 并校验（验证 CryptoArchitectureKit CSPRNG 生成 32 位十六进制盐且每次随机不同）
     await privacy.setPinCode('1357');
+    const firstSalt = privacy.getSettings().pinSalt;
+    const firstHash = privacy.getSettings().pinHash;
+    assert.match(firstSalt, /^[0-9a-f]{32}$/, 'CSPRNG 生成的 PIN 盐应为 32 位十六进制字符串');
+    await privacy.setPinCode('1357');
+    const secondSalt = privacy.getSettings().pinSalt;
+    const secondHash = privacy.getSettings().pinHash;
+    assert.notEqual(secondSalt, firstSalt, '两次设置相同 PIN 应生成不同的随机盐');
+    assert.notEqual(secondHash, firstHash, '随机盐不同时哈希值应不同');
     assert.equal(privacy.hasPinConfigured(), true);
     assert.equal(privacy.verifyPinCode('1357'), true);
     assert.equal(privacy.verifyPinCode('2468'), false);
     assert.equal(privacy.getSettings().appLockEnabled, true);
 
-    // 系统生物识别成功与取消分支
+    // 系统生物识别成功与取消分支，并校验传入 16 字节随机 challenge
+    mockHarness.lastAuthChallenge = null;
     mockHarness.biometricResultCode = 12500000;
     const bioOk = await privacy.authenticateWithSystemBiometric();
     assert.equal(bioOk.success, true);
+    assert.ok(mockHarness.lastAuthChallenge && mockHarness.lastAuthChallenge.length === 16, 'userAuth challenge 应为 16 字节 Uint8Array');
 
     mockHarness.biometricResultCode = 12500003;
     const bioCancel = await privacy.authenticateWithSystemBiometric();
     assert.equal(bioCancel.success, false);
+
+    // CSPRNG 不可用异常回退验证：不应崩溃，仍能正常设置/校验 PIN 并拉起生物识别
+    mockHarness.failCsprng = true;
+    try {
+      await privacy.setPinCode('9753');
+      assert.equal(privacy.verifyPinCode('9753'), true, 'CSPRNG 回退路径应正常完成 PIN 哈希校验');
+      assert.equal(privacy.verifyPinCode('1357'), false);
+      mockHarness.lastAuthChallenge = null;
+      mockHarness.biometricResultCode = 12500000;
+      const fallbackBio = await privacy.authenticateWithSystemBiometric();
+      assert.equal(fallbackBio.success, true);
+      assert.ok(mockHarness.lastAuthChallenge && mockHarness.lastAuthChallenge.length === 16, '回退路径 challenge 仍应为 16 字节');
+    } finally {
+      mockHarness.failCsprng = false;
+    }
+    await privacy.setPinCode('1357');
+
+    // RdbReadUtil.closeResultSet 公共工具安全校验（null / 正常关闭 / close 抛错吞异常）
+    RdbReadUtil.closeResultSet(null, 'TestDao');
+    let closedFlag = false;
+    RdbReadUtil.closeResultSet({ close: () => { closedFlag = true; } } as any, 'TestDao');
+    assert.equal(closedFlag, true, 'closeResultSet 应调用句柄 close()');
+    RdbReadUtil.closeResultSet({ close: () => { throw new Error('already closed'); } } as any, 'TestDao');
 
     // 导出 JSON 全量备份 -> 清空数据 -> 覆盖恢复 -> 数量完全还原
     const beforeBooks = app.getBooks().length;
@@ -953,6 +994,8 @@ async function main(): Promise<void> {
       }
     });
     assert.equal(initSmall.data.isWide, false, '2×2 卡片初始化 isWide 必须为 false');
+    assert.equal(initSmall.data.nextEventDate, '点击快速记一笔', 'WidgetSnapshot 初始副文案应与原卡片一致');
+    assert.equal(initSmall.data.nextEventDaysText, '礼记', 'WidgetSnapshot 初始角标文案应与原卡片一致');
 
     const initWide = formAbility.onAddForm({
       parameters: {
@@ -1041,6 +1084,13 @@ async function main(): Promise<void> {
     ability.onBackground();
     assert.equal(AppStorage.get<boolean>(APP_STORAGE_APP_LOCKED), false);
     assert.equal(AppStorage.get<boolean>('suppress_next_relock'), false);
+
+    // 模拟未触发退后台即取消选择器（.then 分支主动归零 suppress_next_relock），随后退后台必须正常落锁
+    AppStorage.setOrCreate(APP_STORAGE_APP_LOCKED, false);
+    AppStorage.setOrCreate('suppress_next_relock', true);
+    AppStorage.setOrCreate('suppress_next_relock', false);
+    ability.onBackground();
+    assert.equal(AppStorage.get<boolean>(APP_STORAGE_APP_LOCKED), true, '选择器返回重置防误锁标志后，下次退后台必须正常落锁');
 
     // 撤回隐私政策同意后：退后台不得触发隐私锁，且已保存账本数据完整留存；重新同意后恢复正常
     const recCountBeforeRevoke = app.getRecords().length;

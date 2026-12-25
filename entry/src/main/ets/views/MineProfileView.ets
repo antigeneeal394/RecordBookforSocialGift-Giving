@@ -151,6 +151,7 @@ export struct MineProfileView {
     const payload: BackupPayload = AppStateService.getInstance().buildBackupPayload();
     AppStorage.setOrCreate('suppress_next_relock', true);
     BackupService.exportJsonBackup(context, payload).then((uri: string) => {
+      AppStorage.setOrCreate('suppress_next_relock', false);
       if (uri.length > 0) {
         PrivacyService.getInstance().recordManualBackup('JSON').then(() => {
           this.refreshAll();
@@ -173,6 +174,7 @@ export struct MineProfileView {
     this.showJsonRestoreOptions = false;
     AppStorage.setOrCreate('suppress_next_relock', true);
     BackupService.pickTextFile(context, ['.json']).then((rawText: string | null) => {
+      AppStorage.setOrCreate('suppress_next_relock', false);
       if (rawText === null) {
         return;
       }
@@ -201,6 +203,7 @@ export struct MineProfileView {
     const totalRecords: number = app.getRecords().length;
     AppStorage.setOrCreate('suppress_next_relock', true);
     BackupService.exportCsvRecords(context, app.getRecords(), app.getBooks()).then((uri: string) => {
+      AppStorage.setOrCreate('suppress_next_relock', false);
       if (uri.length > 0) {
         PrivacyService.getInstance().recordManualBackup('CSV').then(() => {
           this.refreshAll();
@@ -222,6 +225,7 @@ export struct MineProfileView {
     }
     AppStorage.setOrCreate('suppress_next_relock', true);
     BackupService.pickTextFile(context, ['.csv']).then((rawText: string | null) => {
+      AppStorage.setOrCreate('suppress_next_relock', false);
       if (rawText === null) {
         return;
       }
