@@ -1,9 +1,11 @@
 import { common } from '@kit.AbilityKit';
-import { preferences } from '@kit.ArkData';
+import { preferences, relationalStore } from '@kit.ArkData';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { userAuth } from '@kit.UserAuthenticationKit';
 import { AppConstants } from '../constants/AppConstants';
+import { RdbHelper } from '../database/RdbHelper';
+import { RdbReadUtil } from '../database/RdbReadUtil';
 import { PrivacySettings } from '../model/SettingsModel';
 import { CryptoUtil } from '../utils/CryptoUtil';
 import { Logger } from '../utils/Logger';
@@ -82,6 +84,10 @@ export class PrivacyService {
       settings.lastManualBackupAt = await this.prefs.get(AppConstants.PREF_KEY_LAST_MANUAL_BACKUP_AT, 0) as number;
       settings.lastManualBackupType = await this.prefs.get(AppConstants.PREF_KEY_LAST_MANUAL_BACKUP_TYPE, '') as string;
       settings.themeId = await this.prefs.get(AppConstants.PREF_KEY_THEME_ID, 'vermilion') as string;
+      const sharedMasked: boolean | null = await this.readSharedAmountMaskedRow();
+      if (sharedMasked !== null) {
+        settings.amountMasked = sharedMasked;
+      }
       this.cachedSettings = settings;
       return settings;
     } catch (e) {
@@ -125,6 +131,7 @@ export class PrivacyService {
 
   async setAmountMasked(masked: boolean): Promise<void> {
     this.cachedSettings.amountMasked = masked;
+    await this.writeSharedAmountMaskedRow(masked);
     if (this.prefs !== null) {
       try {
         await this.prefs.put(AppConstants.PREF_KEY_AMOUNT_MASKED, masked);
@@ -134,6 +141,18 @@ export class PrivacyService {
         Logger.warn('PrivacyService', `setAmountMasked flush failed: code=${err.code}`);
       }
     }
+  }
+
+  /**
+   * 跨进程安全读取金额脱敏开关（桌面服务卡片进程优先读取 SQLite shared_settings，避免多进程 Preferences 缓存过期）
+   */
+  async getSharedAmountMasked(): Promise<boolean> {
+    const sharedMasked: boolean | null = await this.readSharedAmountMaskedRow();
+    if (sharedMasked !== null) {
+      this.cachedSettings.amountMasked = sharedMasked;
+      return sharedMasked;
+    }
+    return this.cachedSettings.amountMasked;
   }
 
   async setPrivacyConsentAccepted(accepted: boolean): Promise<void> {
@@ -343,6 +362,10 @@ export class PrivacyService {
 
   async getFormIds(): Promise<string[]> {
     await this.formWriteChain;
+    if (RdbHelper.getInstance().isInitialized()) {
+      await this.migrateLegacyFormMetadataIfNeeded();
+      return await this.readFormIdsFromRdb();
+    }
     return await this.readFormIdsFromPrefs();
   }
 
@@ -351,6 +374,14 @@ export class PrivacyService {
       return;
     }
     await this.enqueueFormOp(async (): Promise<void> => {
+      if (RdbHelper.getInstance().isInitialized()) {
+        await this.migrateLegacyFormMetadataIfNeeded();
+        const resolvedWide: boolean = isWide !== undefined
+          ? isWide
+          : await this.readFormDimensionFromRdb(formId);
+        await this.upsertFormRowInRdb(formId, resolvedWide);
+        return;
+      }
       const ids: string[] = await this.readFormIdsFromPrefs();
       const dims: Map<string, boolean> = await this.readFormDimensionsFromPrefs();
       if (!ids.includes(formId)) {
@@ -368,6 +399,10 @@ export class PrivacyService {
       return true;
     }
     await this.formWriteChain;
+    if (RdbHelper.getInstance().isInitialized()) {
+      await this.migrateLegacyFormMetadataIfNeeded();
+      return await this.readFormDimensionFromRdb(formId);
+    }
     const dims: Map<string, boolean> = await this.readFormDimensionsFromPrefs();
     const val: boolean | undefined = dims.get(formId);
     return val !== undefined ? val : true;
@@ -378,6 +413,11 @@ export class PrivacyService {
       return;
     }
     await this.enqueueFormOp(async (): Promise<void> => {
+      if (RdbHelper.getInstance().isInitialized()) {
+        await this.migrateLegacyFormMetadataIfNeeded();
+        await this.deleteFormRowFromRdb(formId);
+        return;
+      }
       const ids: string[] = await this.readFormIdsFromPrefs();
       const dims: Map<string, boolean> = await this.readFormDimensionsFromPrefs();
       const filtered: string[] = [];
@@ -391,10 +431,176 @@ export class PrivacyService {
     });
   }
 
+  async clearAllFormIds(): Promise<void> {
+    await this.enqueueFormOp(async (): Promise<void> => {
+      if (RdbHelper.getInstance().isInitialized()) {
+        try {
+          const rdb: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+          await rdb.executeSql(`DELETE FROM ${AppConstants.TABLE_WIDGET_FORMS}`);
+        } catch (e) {
+          const err: BusinessError = e as BusinessError;
+          Logger.warn('PrivacyService', `clearAllFormIds RDB failed: code=${err.code}`);
+        }
+      }
+      await this.flushFormMetadata([], new Map<string, boolean>());
+    });
+  }
+
   private enqueueFormOp(op: () => Promise<void>): Promise<void> {
     const next: Promise<void> = this.formWriteChain.then(op, op);
     this.formWriteChain = next;
     return next;
+  }
+
+  private async readSharedAmountMaskedRow(): Promise<boolean | null> {
+    if (!RdbHelper.getInstance().isInitialized()) {
+      return null;
+    }
+    let rs: relationalStore.ResultSet | null = null;
+    try {
+      const rdb: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      const predicates: relationalStore.RdbPredicates =
+        new relationalStore.RdbPredicates(AppConstants.TABLE_SHARED_SETTINGS);
+      predicates.equalTo('key', AppConstants.PREF_KEY_AMOUNT_MASKED);
+      rs = await rdb.query(predicates);
+      if (rs.goToNextRow()) {
+        const val: string = RdbReadUtil.getString(rs, 'value', '');
+        if (val === '1') {
+          return true;
+        }
+        if (val === '0') {
+          return false;
+        }
+      }
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.warn('PrivacyService', `readSharedAmountMaskedRow failed: code=${err.code}`);
+    } finally {
+      RdbReadUtil.closeResultSet(rs, 'PrivacyService');
+    }
+    return null;
+  }
+
+  private async writeSharedAmountMaskedRow(masked: boolean): Promise<void> {
+    if (!RdbHelper.getInstance().isInitialized()) {
+      return;
+    }
+    try {
+      const rdb: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      const valueBucket: relationalStore.ValuesBucket = {
+        key: AppConstants.PREF_KEY_AMOUNT_MASKED,
+        value: masked ? '1' : '0',
+        updated_at: Date.now()
+      };
+      const predicates: relationalStore.RdbPredicates =
+        new relationalStore.RdbPredicates(AppConstants.TABLE_SHARED_SETTINGS);
+      predicates.equalTo('key', AppConstants.PREF_KEY_AMOUNT_MASKED);
+      const updated: number = await rdb.update(valueBucket, predicates);
+      if (updated === 0) {
+        await rdb.insert(AppConstants.TABLE_SHARED_SETTINGS, valueBucket);
+      }
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.warn('PrivacyService', `writeSharedAmountMaskedRow failed: code=${err.code}`);
+    }
+  }
+
+  private async migrateLegacyFormMetadataIfNeeded(): Promise<void> {
+    if (!RdbHelper.getInstance().isInitialized() || this.prefs === null) {
+      return;
+    }
+    const legacyIds: string[] = await this.readFormIdsFromPrefs();
+    if (legacyIds.length === 0) {
+      return;
+    }
+    const existingIds: string[] = await this.readFormIdsFromRdb();
+    const legacyDims: Map<string, boolean> = await this.readFormDimensionsFromPrefs();
+    for (let i: number = 0; i < legacyIds.length; i++) {
+      const id: string = legacyIds[i];
+      if (!existingIds.includes(id)) {
+        const wide: boolean | undefined = legacyDims.get(id);
+        await this.upsertFormRowInRdb(id, wide !== undefined ? wide : true);
+      }
+    }
+    await this.flushFormMetadata([], new Map<string, boolean>());
+  }
+
+  private async readFormIdsFromRdb(): Promise<string[]> {
+    const ids: string[] = [];
+    let rs: relationalStore.ResultSet | null = null;
+    try {
+      const rdb: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      const predicates: relationalStore.RdbPredicates =
+        new relationalStore.RdbPredicates(AppConstants.TABLE_WIDGET_FORMS);
+      predicates.orderByAsc('updated_at');
+      rs = await rdb.query(predicates);
+      while (rs.goToNextRow()) {
+        const id: string = RdbReadUtil.getString(rs, 'form_id', '');
+        if (id.length > 0) {
+          ids.push(id);
+        }
+      }
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.warn('PrivacyService', `readFormIdsFromRdb failed: code=${err.code}`);
+    } finally {
+      RdbReadUtil.closeResultSet(rs, 'PrivacyService');
+    }
+    return ids;
+  }
+
+  private async readFormDimensionFromRdb(formId: string): Promise<boolean> {
+    let rs: relationalStore.ResultSet | null = null;
+    try {
+      const rdb: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      const predicates: relationalStore.RdbPredicates =
+        new relationalStore.RdbPredicates(AppConstants.TABLE_WIDGET_FORMS);
+      predicates.equalTo('form_id', formId);
+      rs = await rdb.query(predicates);
+      if (rs.goToNextRow()) {
+        return RdbReadUtil.getLong(rs, 'is_wide', 1) !== 0;
+      }
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.warn('PrivacyService', `readFormDimensionFromRdb failed: code=${err.code}`);
+    } finally {
+      RdbReadUtil.closeResultSet(rs, 'PrivacyService');
+    }
+    return true;
+  }
+
+  private async upsertFormRowInRdb(formId: string, isWide: boolean): Promise<void> {
+    try {
+      const rdb: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      const valueBucket: relationalStore.ValuesBucket = {
+        form_id: formId,
+        is_wide: isWide ? 1 : 0,
+        updated_at: Date.now()
+      };
+      const predicates: relationalStore.RdbPredicates =
+        new relationalStore.RdbPredicates(AppConstants.TABLE_WIDGET_FORMS);
+      predicates.equalTo('form_id', formId);
+      const updated: number = await rdb.update(valueBucket, predicates);
+      if (updated === 0) {
+        await rdb.insert(AppConstants.TABLE_WIDGET_FORMS, valueBucket);
+      }
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.warn('PrivacyService', `upsertFormRowInRdb failed: code=${err.code}`);
+    }
+  }
+
+  private async deleteFormRowFromRdb(formId: string): Promise<void> {
+    try {
+      const rdb: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      const predicates: relationalStore.RdbPredicates =
+        new relationalStore.RdbPredicates(AppConstants.TABLE_WIDGET_FORMS);
+      predicates.equalTo('form_id', formId);
+      await rdb.delete(predicates);
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.warn('PrivacyService', `deleteFormRowFromRdb failed: code=${err.code}`);
+    }
   }
 
   private async readFormIdsFromPrefs(): Promise<string[]> {

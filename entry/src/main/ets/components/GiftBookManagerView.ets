@@ -219,6 +219,7 @@ export struct GiftBookManagerView {
 
             TextInput({ placeholder: '礼簿标题，如：结婚喜宴礼簿、乔迁宴或奠仪簿', text: this.formTitle })
               .height(42)
+              .maxLength(50)
               .fontSize(14)
               .backgroundColor(ThemeColors.PAPER_CARD)
               .border({ width: 1, color: ThemeColors.PAPER_BORDER })
@@ -262,6 +263,7 @@ export struct GiftBookManagerView {
                 }
                 .width(32)
                 .height(32)
+                .accessibilityText(`封面色 ${cov.label}${this.formCoverColor === cov.primaryColor ? '，已选中' : ''}`)
                 .onClick(() => {
                   this.formCoverColor = cov.primaryColor;
                 })
@@ -296,6 +298,7 @@ export struct GiftBookManagerView {
 
             TextInput({ placeholder: '地点或备注（选填）', text: this.formNote })
               .height(40)
+              .maxLength(300)
               .fontSize(13)
               .backgroundColor(ThemeColors.PAPER_CARD)
               .border({ width: 1, color: ThemeColors.PAPER_BORDER })

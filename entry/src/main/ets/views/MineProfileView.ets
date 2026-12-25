@@ -45,6 +45,8 @@ export struct MineProfileView {
     this.refreshAll();
     PrivacyService.getInstance().reloadSettings().then(() => {
       this.refreshAll();
+    }).catch(() => {
+      // 保留当前缓存设置
     });
   }
 
@@ -69,6 +71,8 @@ export struct MineProfileView {
     }
     AppStateService.getInstance().setThemeId(target.id).then(() => {
       UiHelper.showToast(this.getUIContext(), `已切换为「${target.name}」主题`);
+    }).catch(() => {
+      UiHelper.showToast(this.getUIContext(), '切换主题失败，请重试');
     });
   }
 
@@ -90,6 +94,9 @@ export struct MineProfileView {
     PrivacyService.getInstance().setAppLockEnabled(nextOn).then(() => {
       this.refreshAll();
       UiHelper.showToast(this.getUIContext(), nextOn ? '已开启隐私应用锁' : '已关闭隐私应用锁');
+    }).catch(() => {
+      this.refreshAll();
+      UiHelper.showToast(this.getUIContext(), '更新隐私应用锁失败，请重试');
     });
   }
 
@@ -145,6 +152,9 @@ export struct MineProfileView {
             PrivacyService.getInstance().setBiometricEnabled(true).then(() => {
               this.refreshAll();
               UiHelper.showToast(this.getUIContext(), '已启用系统生物识别解锁');
+            }).catch(() => {
+              this.refreshAll();
+              UiHelper.showToast(this.getUIContext(), '保存生物识别开关失败，请重试');
             });
           } else {
             this.biometricEnabled = false;
@@ -159,6 +169,9 @@ export struct MineProfileView {
       PrivacyService.getInstance().setBiometricEnabled(false).then(() => {
         this.refreshAll();
         UiHelper.showToast(this.getUIContext(), '已关闭生物识别解锁');
+      }).catch(() => {
+        this.refreshAll();
+        UiHelper.showToast(this.getUIContext(), '关闭生物识别解锁失败，请重试');
       });
     }
   }
@@ -181,6 +194,8 @@ export struct MineProfileView {
       if (uri.length > 0) {
         PrivacyService.getInstance().recordManualBackup('JSON').then(() => {
           this.refreshAll();
+        }).catch(() => {
+          // 备份文件已导出成功，忽略时间记录刷盘异常
         });
         this.statusBanner = `JSON 全量备份已导出（${payload.books.length} 本礼簿，${payload.records.length} 笔往来）`;
         UiHelper.showToast(this.getUIContext(), 'JSON 全量备份导出成功');
@@ -245,6 +260,8 @@ export struct MineProfileView {
       if (uri.length > 0) {
         PrivacyService.getInstance().recordManualBackup('CSV').then(() => {
           this.refreshAll();
+        }).catch(() => {
+          // 备份文件已导出成功，忽略时间记录刷盘异常
         });
         this.statusBanner = `CSV 礼金表格已导出（共 ${totalRecords} 笔，支持 Excel/WPS 直接打开）`;
         UiHelper.showToast(this.getUIContext(), 'CSV 表格导出成功');
@@ -438,6 +455,7 @@ export struct MineProfileView {
                 .textAlign(TextAlign.Center)
                 .fontSize(16)
                 .fontColor(ThemeColors.JADE)
+                .accessibilityText('关闭提示')
                 .onClick(() => {
                   this.statusBanner = '';
                 })
@@ -588,6 +606,8 @@ export struct MineProfileView {
                 if (isOn !== this.amountMasked) {
                   AppStateService.getInstance().setAmountMasked(isOn).then(() => {
                     UiHelper.showToast(this.getUIContext(), isOn ? '已开启金额隐私隐藏模式' : '已恢复显示具体金额');
+                  }).catch(() => {
+                    UiHelper.showToast(this.getUIContext(), '切换脱敏状态失败，请重试');
                   });
                 }
               }

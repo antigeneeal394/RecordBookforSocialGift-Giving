@@ -1440,6 +1440,65 @@ async function main(): Promise<void> {
     await app.clearAllData();
   });
 
+  await test('Wave 7 - 跨进程 SQLite 卡片状态一致性、遗留偏好迁移与恢复清理', async () => {
+    const rdbHelper = RdbHelper.getInstance();
+    const formAbility = new GiftWidgetFormAbility();
+
+    // 1. 写入脱敏开启与两张卡片元数据至 SQLite
+    await app.setAmountMasked(true);
+    await privacy.addFormId('form_cross_1', false);
+    await privacy.addFormId('form_cross_2', true);
+
+    // 2. 模拟 Preferences 跨进程缓存过期（内存中 cachedSettings 与 prefs 均为 false）
+    const prefBag = mockHarness.prefsStore.get(AppConstants.PREFS_NAME);
+    assert.ok(prefBag);
+    prefBag.set(AppConstants.PREF_KEY_AMOUNT_MASKED, false);
+    (privacy as any).cachedSettings.amountMasked = false;
+
+    mockHarness.widgetUpdates.length = 0;
+    formAbility.onUpdateForm('form_cross_1');
+    await new Promise((r) => setTimeout(r, 80));
+    const crossUpdate = mockHarness.widgetUpdates.find((u) => u.formId === 'form_cross_1');
+    assert.ok(crossUpdate, 'form_cross_1 应收到更新推送');
+    assert.equal(crossUpdate.data.netText, '¥ ****', '卡片进程应从 SQLite shared_settings 读取最新脱敏态，而非过期 Preferences');
+    assert.equal(crossUpdate.data.isWide, false, 'form_cross_1 尺寸应保持 2×2 (isWide=false)');
+
+    // 3. 模拟独立卡片进程尚未初始化 RDB 时触发 onRemoveForm
+    (rdbHelper as any).store = null;
+    formAbility.onRemoveForm('form_cross_2');
+    await new Promise((r) => setTimeout(r, 80));
+    assert.equal(rdbHelper.isInitialized(), true, 'onRemoveForm 应先初始化 RdbHelper');
+    assert.equal((await privacy.getFormIds()).includes('form_cross_2'), false, 'form_cross_2 应已从 SQLite widget_forms 移除');
+    assert.equal((await privacy.getFormIds()).includes('form_cross_1'), true);
+
+    // 4. 模拟旧版 Preferences 卡片元数据一次性无缝迁移至 SQLite 且删除后不复活
+    await privacy.clearAllFormIds();
+    prefBag.set(AppConstants.PREF_KEY_FORM_IDS, JSON.stringify(['legacy_w1']));
+    prefBag.set(AppConstants.PREF_KEY_FORM_DIMS, JSON.stringify([{ id: 'legacy_w1', isWide: false }]));
+    const migratedIds = await privacy.getFormIds();
+    assert.deepEqual(migratedIds, ['legacy_w1'], '遗留 Preferences 卡片 ID 应自动迁移至 SQLite');
+    assert.equal(await privacy.getFormDimension('legacy_w1'), false, '遗留卡片尺寸应同步迁移');
+    assert.equal(prefBag.get(AppConstants.PREF_KEY_FORM_IDS), '[]', '迁移后应清空遗留 Preferences 键防止删除后复活');
+    await privacy.removeFormId('legacy_w1');
+    assert.deepEqual(await privacy.getFormIds(), [], '删除已迁移卡片后不得复活');
+
+    // 5. 系统恢复 onRestoreEx 应清空 SQLite widget_forms 且保留 shared_settings 脱敏偏好
+    await privacy.addFormId('old_sqlite_form', true);
+    assert.equal((await privacy.getFormIds()).includes('old_sqlite_form'), true);
+    const backupFilesDir = fs.mkdtempSync(path.join(os.tmpdir(), 'liji-w7-restore-'));
+    const backupAbility = new GiftBackupExtensionAbility();
+    backupAbility.context = { filesDir: backupFilesDir };
+    try {
+      const resRaw = await backupAbility.onRestoreEx({ code: 1000000, name: '1.0.0' }, '{"scene":"phone_clone"}');
+      assert.equal(JSON.parse(resRaw).errorCode, 0);
+      assert.deepEqual(await privacy.getFormIds(), [], 'onRestoreEx 必须清空 SQLite widget_forms');
+      assert.equal(await privacy.getSharedAmountMasked(), true, 'onRestoreEx 必须保留 shared_settings 脱敏开关');
+    } finally {
+      fs.rmSync(backupFilesDir, { recursive: true, force: true });
+    }
+    await app.setAmountMasked(false);
+  });
+
   fs.rmSync(ioDir, { recursive: true, force: true });
   if (fs.existsSync(mockHarness.dbPath)) {
     fs.rmSync(mockHarness.dbPath, { force: true });

@@ -102,6 +102,8 @@ export struct LedgerHomeView {
     const nextMasked: boolean = !this.amountMasked;
     AppStateService.getInstance().setAmountMasked(nextMasked).then(() => {
       UiHelper.showToast(this.getUIContext(), nextMasked ? '已开启金额隐私脱敏' : '已恢复显示具体金额');
+    }).catch(() => {
+      UiHelper.showToast(this.getUIContext(), '切换脱敏状态失败，请重试');
     });
   }
 
@@ -454,6 +456,7 @@ export struct LedgerHomeView {
               // 搜索框
               TextInput({ placeholder: '搜索亲友姓名、事由或备注...', text: this.searchKeyword })
                 .height(40)
+                .maxLength(60)
                 .fontSize(14)
                 .fontColor(ThemeColors.INK_PRIMARY)
                 .placeholderColor(ThemeColors.INK_MUTED)

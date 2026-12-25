@@ -104,7 +104,7 @@ struct GiftBookDetailPage {
   }
 
   private exportBookCsv(): void {
-    if (this.filePickerBusy || this.book.id.length === 0) {
+    if (this.filePickerBusy || this.deleting || this.book.id.length === 0) {
       return;
     }
     const context: common.UIAbilityContext | null = UiHelper.getAbilityContext(this.getUIContext());
@@ -119,7 +119,9 @@ struct GiftBookDetailPage {
         this.filePickerBusy = false;
         AppStorage.setOrCreate('suppress_next_relock', false);
         if (uri.length > 0) {
-          PrivacyService.getInstance().recordManualBackup('CSV');
+          PrivacyService.getInstance().recordManualBackup('CSV').catch(() => {
+            // 导出已成功，忽略时间记录刷盘异常
+          });
           UiHelper.showToast(this.getUIContext(), `已导出「${this.book.title}」完整 CSV 礼单`);
         }
       })
@@ -133,7 +135,7 @@ struct GiftBookDetailPage {
   private deleting: boolean = false;
 
   private confirmDeleteBook(): void {
-    if (this.book.id.length === 0 || this.deleting) {
+    if (this.book.id.length === 0 || this.deleting || this.filePickerBusy) {
       return;
     }
     UiHelper.showConfirmDialog(
@@ -308,6 +310,7 @@ struct GiftBookDetailPage {
             TextInput({ placeholder: '按宾客姓名检索礼单...', text: this.searchKeyword })
               .layoutWeight(1)
               .height(40)
+              .maxLength(60)
               .fontSize(14)
               .backgroundColor(ThemeColors.PAPER_CARD)
               .border({ width: 1, color: ThemeColors.PAPER_BORDER })

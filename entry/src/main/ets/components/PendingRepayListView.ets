@@ -186,6 +186,7 @@ export struct PendingRepayListView {
           TextInput({ placeholder: '搜索亲友姓名、事由、关系或备注', text: this.searchKeyword })
             .layoutWeight(1)
             .height(38)
+            .maxLength(60)
             .fontSize(13)
             .fontColor(ThemeColors.INK_PRIMARY)
             .placeholderColor(ThemeColors.INK_MUTED)

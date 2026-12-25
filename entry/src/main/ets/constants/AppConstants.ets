@@ -89,6 +89,8 @@ export class AppConstants {
   static readonly TABLE_CONTACTS: string = 'contacts';
   static readonly TABLE_RECORDS: string = 'gift_records';
   static readonly TABLE_REMINDERS: string = 'reminder_events';
+  static readonly TABLE_WIDGET_FORMS: string = 'widget_forms';
+  static readonly TABLE_SHARED_SETTINGS: string = 'shared_settings';
 
   static readonly RELATION_GROUPS: string[] = [
     '亲戚',

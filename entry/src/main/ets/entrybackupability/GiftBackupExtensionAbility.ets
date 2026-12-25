@@ -1,4 +1,4 @@
-import { preferences } from '@kit.ArkData';
+import { preferences, relationalStore } from '@kit.ArkData';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { BackupExtensionAbility, BundleVersion } from '@kit.CoreFileKit';
 import { AppConstants } from '../constants/AppConstants';
@@ -108,7 +108,8 @@ export default class GiftBackupExtensionAbility extends BackupExtensionAbility {
         }
       }
 
-      // 清理旧设备的桌面卡片绑定与生物识别授权状态，保留 PIN 密码、主题与脱敏偏好
+      // 清理旧设备的桌面卡片绑定（SQLite + 遗留 Preferences）与生物识别授权状态，保留 PIN 密码、主题与脱敏偏好
+      await this.clearWidgetFormsTable();
       await this.sanitizePrefsOnRestore(totalCount > 0);
 
       Logger.info('GiftBackupExtensionAbility', `onRestoreEx completed: restoredEntities=${totalCount}`);
@@ -155,6 +156,16 @@ export default class GiftBackupExtensionAbility extends BackupExtensionAbility {
       }
     });
     return payload.books.length + payload.contacts.length + payload.records.length + payload.reminders.length;
+  }
+
+  private async clearWidgetFormsTable(): Promise<void> {
+    try {
+      const rdb: relationalStore.RdbStore = RdbHelper.getInstance().getStore();
+      await rdb.executeSql(`DELETE FROM ${AppConstants.TABLE_WIDGET_FORMS}`);
+    } catch (e) {
+      const err: BusinessError = e as BusinessError;
+      Logger.warn('GiftBackupExtensionAbility', `clearWidgetFormsTable ignored: code=${err.code}`);
+    }
   }
 
   private async updatePrefsOnBackup(): Promise<void> {

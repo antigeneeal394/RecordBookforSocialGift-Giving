@@ -860,7 +860,7 @@ check('重构组件功能接线、交互控件层级、@Builder 响应性与防�
   const bmSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/GiftBookManagerView.ets'), 'utf8');
   assert.ok(bmSrc.includes('@State saving: boolean = false') && bmSrc.includes('if (this.saving)'), 'GiftBookManagerView 必须防重复创建礼簿');
   const bkDetSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/GiftBookDetailPage.ets'), 'utf8');
-  assert.ok(bkDetSrc.includes('this.filePickerBusy') && bkDetSrc.includes('if (this.book.id.length === 0 || this.deleting)') && bkDetSrc.includes('this.deleting = true'), 'GiftBookDetailPage 必须防并发导出、空 ID 与删除连点');
+  assert.ok(bkDetSrc.includes('this.filePickerBusy || this.deleting || this.book.id.length === 0') && bkDetSrc.includes('if (this.book.id.length === 0 || this.deleting || this.filePickerBusy)') && bkDetSrc.includes('this.deleting = true'), 'GiftBookDetailPage 必须防并发导出、空 ID 与删除互斥连点');
   const wave5RemSyncSrc = fs.readFileSync(path.join(ETS_ROOT, 'service/ReminderSyncService.ets'), 'utf8');
   assert.ok(wave5RemSyncSrc.includes('privacyMasked: boolean = false') && wave5RemSyncSrc.includes('FormatUtil.formatAmount(event.plannedAmount, privacyMasked)'), 'ReminderSyncService 必须支持金额隐私脱敏');
   const wave5AppStateSrc = fs.readFileSync(path.join(ETS_ROOT, 'service/AppStateService.ets'), 'utf8');
@@ -886,7 +886,35 @@ check('重构组件功能接线、交互控件层级、@Builder 响应性与防�
   assert.ok(wave6WidgetCardSrc.includes('Text(this.yearLabel)\n                .layoutWeight(1)'), 'GiftWidgetCard yearLabel 必须支持弹性收缩防大字体截断');
   const wave6RdbSrc = fs.readFileSync(path.join(ETS_ROOT, 'database/RdbHelper.ets'), 'utf8');
   assert.ok(wave6RdbSrc.includes('SQL_IDENTIFIER_RE') && wave6RdbSrc.includes('assertSafeIdentifier'), 'RdbHelper 必须校验 PRAGMA/ALTER TABLE 标识符安全');
+  assert.ok(wave6RdbSrc.includes('SQL_CREATE_WIDGET_FORMS') && wave6RdbSrc.includes('SQL_CREATE_SHARED_SETTINGS') && wave6RdbSrc.includes('isInitialized()'), 'RdbHelper 必须建表 widget_forms/shared_settings 并暴露 isInitialized()');
+  const wave7PrivSrc = fs.readFileSync(path.join(ETS_ROOT, 'service/PrivacyService.ets'), 'utf8');
+  assert.ok(wave7PrivSrc.includes('TABLE_WIDGET_FORMS') && wave7PrivSrc.includes('TABLE_SHARED_SETTINGS') && wave7PrivSrc.includes('getSharedAmountMasked()'), 'PrivacyService 必须通过 SQLite 同步跨进程卡片状态与脱敏开关');
+  assert.ok(wave6FormAbilitySrc.includes('RdbHelper.getInstance().init(this.context)') && wave6FormAbilitySrc.includes('getSharedAmountMasked()'), 'GiftWidgetFormAbility 必须在 onRemoveForm 初始化 RDB 并读取跨进程脱敏开关');
+  const wave7BackupExtSrc = fs.readFileSync(path.join(ETS_ROOT, 'entrybackupability/GiftBackupExtensionAbility.ets'), 'utf8');
+  assert.ok(wave7BackupExtSrc.includes('clearWidgetFormsTable()') && wave7BackupExtSrc.includes('TABLE_WIDGET_FORMS'), 'GiftBackupExtensionAbility 恢复时必须清理 SQLite widget_forms');
+  for (const rel of ['pages/ContactDetailPage.ets', 'pages/RecordEditorPage.ets', 'pages/ReminderEditorPage.ets']) {
+    const src = fs.readFileSync(path.join(ETS_ROOT, rel), 'utf8');
+    assert.ok(src.includes('@State deleting: boolean = false;') && src.includes('!this.saving && !this.deleting'), `${rel} 必须将 deleting 声明为 @State 并联动保存/删除禁用态`);
+  }
+  const wave7MineSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/MineProfileView.ets'), 'utf8');
+  const wave7BmSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/GiftBookManagerView.ets'), 'utf8');
+  assert.ok(wave7MineSrc.includes(".accessibilityText('关闭提示')"), 'MineProfileView 关闭符号按钮必须有 accessibilityText');
+  assert.ok(wave7BmSrc.includes('封面色 ${cov.label}'), 'GiftBookManagerView 封面色块必须有 accessibilityText');
+  assert.ok(wave6CalSrc.includes('点击收起年月选择') && wave6CalSrc.includes('点击展开年月选择'), 'CalendarProfileView 年月选择器开关必须有 accessibilityText');
   assert.ok(wave5AppStateSrc.includes('private initPromise') && wave5AppStateSrc.includes('totalEntities === 0'), 'AppStateService 必须对并发 init 去重并拒绝空 JSON 覆盖恢复');
+  // 校验全仓 TextInput/TextArea 均配置 .maxLength(...)
+  const uncappedInputs = [];
+  for (const file of allEtsFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    const matches = [...content.matchAll(/\b(TextInput|TextArea)\(/g)];
+    for (const m of matches) {
+      const slice = content.slice(m.index, m.index + 500);
+      if (!slice.includes('.maxLength(')) {
+        uncappedInputs.push(`${path.relative(ROOT, file)}:${m[1]}`);
+      }
+    }
+  }
+  assert.equal(uncappedInputs.length, 0, `存在未设置 .maxLength() 的输入框: ${uncappedInputs.join(', ')}`);
   const pendListSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PendingRepayListView.ets'), 'utf8');
   assert.ok(pendListSrc.includes('this.togglingIds.has(rec.id)') && /if \(this\.filteredRecords\.length === 0\)\s*\{\s*Scroll\(\)/.test(pendListSrc), 'PendingRepayListView 必须防连点切换且空状态可滚动');
   const contactsSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/ContactsView.ets'), 'utf8');
@@ -1250,7 +1278,7 @@ check('正式上架发布就绪门禁（零演示数据/调试日志、最小权
   const analyticsSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/AnalyticsView.ets'), 'utf8');
   assert.ok(analyticsSrc.includes('!this.availableYears.includes(this.selectedYear)'), 'AnalyticsView 删除旧年份最后一条记录后应重置 selectedYear');
   const bookDetailSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/GiftBookDetailPage.ets'), 'utf8');
-  assert.ok(bookDetailSrc.includes('this.filePickerBusy || this.book.id.length === 0'), 'GiftBookDetailPage 导出 CSV 应拦截空 book.id');
+  assert.ok(bookDetailSrc.includes('this.filePickerBusy || this.deleting || this.book.id.length === 0'), 'GiftBookDetailPage 导出 CSV 应拦截空 book.id 与删除中状态');
   assert.ok(bookDetailSrc.includes('this.togglingIds.has(item.id)'), 'GiftBookDetailPage 还礼切换应具备防连点保护');
   assert.ok(contactDetailSrc.includes('this.togglingIds.has(item.id)'), 'ContactDetailPage 还礼切换应具备防连点保护');
   const calendarSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/CalendarProfileView.ets'), 'utf8');
@@ -1341,10 +1369,30 @@ run('农历转换：2024/2025/2026 春节、中秋、闰月与干支生肖准确
   assert.equal(cny2025.ganZhiYear, '乙巳年');
   assert.equal(cny2025.zodiac, '蛇');
 
-  // 2025 闰六月初一为 2025-07-25
+  // 2025 闰六月初一为 2025-07-25，以及闰月后月份不得重复进入闰月（Wave 7 回归）
+  assert.equal(DateUtil.solarToLunar('2025-07-24').shortText, '六月三十');
   const leap2025 = DateUtil.solarToLunar('2025-07-25');
   assert.equal(leap2025.isLeap, true);
   assert.equal(leap2025.shortText, '闰六月初一');
+  assert.equal(DateUtil.solarToLunar('2025-08-22').shortText, '闰六月廿九');
+  const afterLeap2025 = DateUtil.solarToLunar('2025-08-23');
+  assert.equal(afterLeap2025.isLeap, false);
+  assert.equal(afterLeap2025.shortText, '七月初一');
+  const midAutumn2025 = DateUtil.solarToLunar('2025-10-06');
+  assert.equal(midAutumn2025.isLeap, false);
+  assert.equal(midAutumn2025.shortText, '八月十五');
+  assert.equal(midAutumn2025.festival, '中秋节');
+  assert.equal(DateUtil.solarToLunar('2025-12-31').shortText, '冬月十二');
+  assert.equal(DateUtil.solarToLunar('2012-06-19').shortText, '五月初一');
+  assert.equal(DateUtil.solarToLunar('2018-02-15').shortText, '腊月三十');
+  assert.equal(DateUtil.solarToLunar('2026-12-25').shortText, '冬月十七');
+  assert.equal(DateUtil.solarToLunar('2027-02-05').shortText, '腊月廿九');
+  assert.equal(DateUtil.solarToLunar('2027-02-06').shortText, '正月初一');
+  assert.equal(DateUtil.solarToLunar('2027-02-06').festival, '春节');
+  assert.equal(DateUtil.solarToLunar('2029-02-12').shortText, '腊月廿九');
+  assert.equal(DateUtil.solarToLunar('2030-02-02').shortText, '腊月三十');
+  assert.equal(DateUtil.solarToLunar('2030-02-03').shortText, '正月初一');
+  assert.equal(DateUtil.solarToLunar('2099-12-31').shortText, '冬月二十');
 
   const cny2026 = DateUtil.solarToLunar('2026-02-17');
   assert.equal(cny2026.shortText, '正月初一');
@@ -1354,6 +1402,33 @@ run('农历转换：2024/2025/2026 春节、中秋、闰月与干支生肖准确
   const midAutumn2026 = DateUtil.solarToLunar('2026-09-25');
   assert.equal(midAutumn2026.shortText, '八月十五');
   assert.equal(midAutumn2026.festival, '中秋节');
+
+  // 1900-01-31 至 2100-12-31 全区间单调性与闰月唯一性校验
+  let prevKey = '';
+  const leapMonthsSeen = new Set<string>();
+  let prevIsLeap = false;
+  let prevYearMonth = '';
+  for (let t = Date.UTC(1900, 0, 31); t <= Date.UTC(2100, 11, 31); t += 86400000) {
+    const dt = new Date(t);
+    const iso = dt.getUTCFullYear() + '-' + String(dt.getUTCMonth() + 1).padStart(2, '0') + '-' + String(dt.getUTCDate()).padStart(2, '0');
+    const info = DateUtil.solarToLunar(iso);
+    assert.ok(info.lunarMonth >= 1 && info.lunarMonth <= 12, iso + ' 月份越界: ' + info.lunarMonth);
+    assert.ok(info.lunarDay >= 1 && info.lunarDay <= 30, iso + ' 日期越界: ' + info.lunarDay);
+    const ymKey = info.lunarYear + '-' + (info.isLeap ? 'L' : 'N') + '-' + info.lunarMonth;
+    if (ymKey !== prevYearMonth) {
+      assert.equal(info.lunarDay, 1, iso + ' 月份切换首日必须为初一，实得 ' + info.shortText);
+      if (info.isLeap) {
+        assert.equal(leapMonthsSeen.has(String(info.lunarYear)), false, iso + ' 同一年份不得重复出现闰月');
+        leapMonthsSeen.add(String(info.lunarYear));
+      }
+      prevYearMonth = ymKey;
+    }
+    const curKey = ymKey + '-' + String(info.lunarDay).padStart(2, '0');
+    assert.notEqual(curKey, prevKey, iso + ' 农历日期重复');
+    prevKey = curKey;
+    prevIsLeap = info.isLeap;
+  }
+  assert.equal(prevIsLeap, false);
 
   assert.equal(DateUtil.daysBetween('2026-12-19', '2026-12-28'), 9);
   assert.equal(DateUtil.addDays('2026-12-19', 12), '2026-12-31');

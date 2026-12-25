@@ -65,7 +65,9 @@ export default class GiftWidgetFormAbility extends FormExtensionAbility {
 
   onRemoveForm(formId: string): void {
     Logger.info('GiftWidgetFormAbility', `onRemoveForm formId=${formId}`);
-    PrivacyService.getInstance().init(this.context).then((): Promise<void> => {
+    RdbHelper.getInstance().init(this.context).then((): Promise<void> => {
+      return PrivacyService.getInstance().init(this.context);
+    }).then((): Promise<void> => {
       return PrivacyService.getInstance().removeFormId(formId);
     }).catch((err: Error) => {
       Logger.warn('GiftWidgetFormAbility', `removeFormId failed: ${err.message}`);
@@ -95,7 +97,7 @@ export default class GiftWidgetFormAbility extends FormExtensionAbility {
 
     const records: GiftRecord[] = await this.recordDao.queryAll();
     const reminders: ReminderEvent[] = await this.reminderDao.queryAll();
-    const masked: boolean = PrivacyService.getInstance().getSettings().amountMasked;
+    const masked: boolean = await PrivacyService.getInstance().getSharedAmountMasked();
 
     const snap: WidgetSnapshot = AnalyticsEngine.buildWidgetSnapshot(records, reminders, masked);
     snap.isWide = resolvedWide;

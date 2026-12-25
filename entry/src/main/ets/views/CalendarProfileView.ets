@@ -673,6 +673,7 @@ export struct CalendarProfileView {
                     .backgroundColor(this.palette().primarySoft)
                     .border({ width: 1, color: this.palette().primary })
                     .borderRadius(10)
+                    .accessibilityText(`${this.pickerYear}年，点击收起年月选择`)
                     .onClick(() => {
                       this.toggleYearMonthPicker();
                     })
@@ -877,6 +878,7 @@ export struct CalendarProfileView {
                     .backgroundColor(ThemeColors.PAPER_SURFACE)
                     .border({ width: 1, color: ThemeColors.PAPER_BORDER })
                     .borderRadius(10)
+                    .accessibilityText(`${this.displayYear}年${this.displayMonth}月，点击展开年月选择`)
                     .onClick(() => {
                       this.toggleYearMonthPicker();
                     })

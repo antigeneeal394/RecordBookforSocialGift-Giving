@@ -35,6 +35,8 @@ struct BackupPrivacyPage {
     this.refreshState();
     PrivacyService.getInstance().reloadSettings().then(() => {
       this.refreshState();
+    }).catch(() => {
+      // 保留当前缓存设置
     });
   }
 
@@ -65,6 +67,8 @@ struct BackupPrivacyPage {
     PrivacyService.getInstance().reloadSettings().then(() => {
       this.refreshState();
       UiHelper.showToast(this.getUIContext(), '已刷新系统备份状态');
+    }).catch(() => {
+      UiHelper.showToast(this.getUIContext(), '刷新系统备份状态失败，请重试');
     });
   }
 

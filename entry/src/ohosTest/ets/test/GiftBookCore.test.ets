@@ -26,6 +26,26 @@ export default function giftBookCoreTest(): void {
       const midAutumn2026: LunarInfo = DateUtil.solarToLunar('2026-09-25');
       expect(midAutumn2026.shortText).assertEqual('八月十五');
       expect(midAutumn2026.festival).assertEqual('中秋节');
+
+      const leap2025Start: LunarInfo = DateUtil.solarToLunar('2025-07-25');
+      expect(leap2025Start.shortText).assertEqual('闰六月初一');
+      expect(leap2025Start.isLeap).assertTrue();
+
+      const midAutumn2025: LunarInfo = DateUtil.solarToLunar('2025-10-06');
+      expect(midAutumn2025.shortText).assertEqual('八月十五');
+      expect(midAutumn2025.festival).assertEqual('中秋节');
+      expect(midAutumn2025.isLeap).assertFalse();
+
+      const end2025: LunarInfo = DateUtil.solarToLunar('2025-12-31');
+      expect(end2025.shortText).assertEqual('冬月十二');
+
+      const cny2027: LunarInfo = DateUtil.solarToLunar('2027-02-06');
+      expect(cny2027.shortText).assertEqual('正月初一');
+      expect(cny2027.festival).assertEqual('春节');
+
+      const cny2030: LunarInfo = DateUtil.solarToLunar('2030-02-03');
+      expect(cny2030.shortText).assertEqual('正月初一');
+      expect(cny2030.festival).assertEqual('春节');
     });
 
     it('formats_amounts_and_chinese_capital_numerals', 0, () => {

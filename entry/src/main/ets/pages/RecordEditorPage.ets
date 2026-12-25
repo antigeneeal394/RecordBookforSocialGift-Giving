@@ -155,7 +155,7 @@ struct RecordEditorPage {
     }
   }
 
-  private deleting: boolean = false;
+  @State deleting: boolean = false;
 
   private handleSave(): void {
     if (this.saving || this.deleting) {
@@ -269,12 +269,14 @@ struct RecordEditorPage {
           .fontColor(ThemeColors.INK_PRIMARY)
 
         if (this.editingId.length > 0) {
-          Text('删除')
+          Text(this.deleting ? '删除中' : '删除')
             .width(68)
             .height(44)
             .textAlign(TextAlign.End)
             .fontSize(15)
             .fontColor(ThemeColors.VERMILION)
+            .enabled(!this.saving && !this.deleting)
+            .opacity((this.saving || this.deleting) ? 0.5 : 1)
             .onClick(() => {
               this.handleDelete();
             })
@@ -286,7 +288,8 @@ struct RecordEditorPage {
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
             .fontColor(this.palette().primary)
-            .opacity(this.saving ? 0.6 : 1)
+            .enabled(!this.saving && !this.deleting)
+            .opacity((this.saving || this.deleting) ? 0.5 : 1)
             .onClick(() => {
               this.handleSave();
             })
@@ -340,6 +343,7 @@ struct RecordEditorPage {
               TextInput({ placeholder: '输入礼金金额，如 600', text: this.amountText })
                 .layoutWeight(1)
                 .height(48)
+                .maxLength(16)
                 .type(InputType.NUMBER_DECIMAL)
                 .fontSize(26)
                 .fontWeight(FontWeight.Bold)
@@ -413,6 +417,7 @@ struct RecordEditorPage {
 
             TextInput({ placeholder: '输入亲友姓名（自动关联往来档案）', text: this.contactName })
               .height(42)
+              .maxLength(50)
               .fontSize(15)
               .fontColor(ThemeColors.INK_PRIMARY)
               .backgroundColor(ThemeColors.PAPER_BG)
@@ -598,6 +603,7 @@ struct RecordEditorPage {
 
               TextArea({ placeholder: '例如：地点、同行亲友、伴手礼或回礼备注...', text: this.note })
                 .height(84)
+                .maxLength(300)
                 .fontSize(14)
                 .fontColor(ThemeColors.INK_PRIMARY)
                 .backgroundColor(ThemeColors.PAPER_BG)
@@ -623,8 +629,8 @@ struct RecordEditorPage {
             .fontWeight(FontWeight.Bold)
             .fontColor(ThemeColors.WHITE)
             .backgroundColor(this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
-            .enabled(!this.saving)
-            .opacity(this.saving ? 0.65 : 1)
+            .enabled(!this.saving && !this.deleting)
+            .opacity((this.saving || this.deleting) ? 0.65 : 1)
             .borderRadius(14)
             .margin({ top: 4, bottom: 28 })
             .onClick(() => {

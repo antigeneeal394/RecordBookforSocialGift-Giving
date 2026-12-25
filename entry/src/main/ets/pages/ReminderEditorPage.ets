@@ -111,7 +111,7 @@ struct ReminderEditorPage {
     }
   }
 
-  private deleting: boolean = false;
+  @State deleting: boolean = false;
 
   private handleSave(): void {
     if (this.saving || this.deleting) {
@@ -215,12 +215,14 @@ struct ReminderEditorPage {
           .fontColor(ThemeColors.INK_PRIMARY)
 
         if (this.editingId.length > 0) {
-          Text('删除')
+          Text(this.deleting ? '删除中' : '删除')
             .width(68)
             .height(44)
             .textAlign(TextAlign.End)
             .fontSize(15)
             .fontColor(ThemeColors.VERMILION)
+            .enabled(!this.saving && !this.deleting)
+            .opacity((this.saving || this.deleting) ? 0.5 : 1)
             .onClick(() => {
               this.handleDelete();
             })
@@ -232,7 +234,8 @@ struct ReminderEditorPage {
             .fontSize(15)
             .fontWeight(FontWeight.Bold)
             .fontColor(this.palette().primary)
-            .opacity(this.saving ? 0.6 : 1)
+            .enabled(!this.saving && !this.deleting)
+            .opacity((this.saving || this.deleting) ? 0.5 : 1)
             .onClick(() => {
               this.handleSave();
             })
@@ -256,6 +259,7 @@ struct ReminderEditorPage {
 
             TextInput({ placeholder: '例如：朋友婚礼答谢宴、长辈白事吊唁、乔迁宴', text: this.title })
               .height(42)
+              .maxLength(50)
               .fontSize(15)
               .backgroundColor(ThemeColors.PAPER_BG)
               .borderRadius(10)
@@ -271,6 +275,7 @@ struct ReminderEditorPage {
 
             TextInput({ placeholder: '亲友姓名（转记账时自动关联）', text: this.contactName })
               .height(42)
+              .maxLength(50)
               .fontSize(14)
               .backgroundColor(ThemeColors.PAPER_BG)
               .borderRadius(10)
@@ -426,6 +431,7 @@ struct ReminderEditorPage {
 
             TextInput({ placeholder: '如 800（选填）', text: this.plannedAmountText })
               .height(42)
+              .maxLength(16)
               .type(InputType.NUMBER_DECIMAL)
               .fontSize(16)
               .fontWeight(FontWeight.Bold)
@@ -462,6 +468,7 @@ struct ReminderEditorPage {
 
             TextArea({ placeholder: '备注（如地点、回礼参考金额、吊唁或备礼说明）', text: this.note })
               .height(80)
+              .maxLength(300)
               .fontSize(14)
               .backgroundColor(ThemeColors.PAPER_BG)
               .borderRadius(10)
@@ -484,8 +491,8 @@ struct ReminderEditorPage {
             .fontWeight(FontWeight.Bold)
             .fontColor(ThemeColors.WHITE)
             .backgroundColor(this.palette().primary)
-            .enabled(!this.saving)
-            .opacity(this.saving ? 0.65 : 1)
+            .enabled(!this.saving && !this.deleting)
+            .opacity((this.saving || this.deleting) ? 0.65 : 1)
             .borderRadius(14)
             .margin({ bottom: 28 })
             .onClick(() => {

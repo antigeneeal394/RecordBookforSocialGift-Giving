@@ -67,6 +67,20 @@ CREATE TABLE IF NOT EXISTS ${AppConstants.TABLE_REMINDERS} (
   updated_at INTEGER NOT NULL
 )`;
 
+const SQL_CREATE_WIDGET_FORMS: string = `
+CREATE TABLE IF NOT EXISTS ${AppConstants.TABLE_WIDGET_FORMS} (
+  form_id TEXT PRIMARY KEY,
+  is_wide INTEGER NOT NULL DEFAULT 1,
+  updated_at INTEGER NOT NULL
+)`;
+
+const SQL_CREATE_SHARED_SETTINGS: string = `
+CREATE TABLE IF NOT EXISTS ${AppConstants.TABLE_SHARED_SETTINGS} (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+)`;
+
 const SQL_INDEXES: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_records_event_date ON ${AppConstants.TABLE_RECORDS} (event_date DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_records_book_id ON ${AppConstants.TABLE_RECORDS} (book_id)`,
@@ -118,6 +132,10 @@ export class RdbHelper {
       Logger.error('RdbHelper', `Failed to init RdbStore: code=${err.code}, msg=${err.message}`);
       throw new Error(`数据库初始化失败: ${err.message}`);
     }
+  }
+
+  isInitialized(): boolean {
+    return this.store !== null;
   }
 
   getStore(): relationalStore.RdbStore {
@@ -404,6 +422,8 @@ export class RdbHelper {
       await rdb.executeSql(SQL_CREATE_CONTACTS);
       await rdb.executeSql(SQL_CREATE_RECORDS);
       await rdb.executeSql(SQL_CREATE_REMINDERS);
+      await rdb.executeSql(SQL_CREATE_WIDGET_FORMS);
+      await rdb.executeSql(SQL_CREATE_SHARED_SETTINGS);
       for (let i: number = 0; i < SQL_INDEXES.length; i++) {
         await rdb.executeSql(SQL_INDEXES[i]);
       }

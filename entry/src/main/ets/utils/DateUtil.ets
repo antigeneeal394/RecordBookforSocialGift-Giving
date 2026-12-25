@@ -303,9 +303,10 @@ export class DateUtil {
 
     const leap: number = DateUtil.leapMonth(lunarYear);
     let isLeap: boolean = false;
+    let leapDone: boolean = false;
     let lunarMonth: number = 1;
     for (let m: number = 1; m <= 12; m++) {
-      if (leap > 0 && m === leap + 1 && !isLeap) {
+      if (leap > 0 && m === leap + 1 && !isLeap && !leapDone) {
         m--;
         isLeap = true;
         tempDays = DateUtil.leapDays(lunarYear);
@@ -321,6 +322,7 @@ export class DateUtil {
 
       if (isLeap && m === leap) {
         isLeap = false;
+        leapDone = true;
       }
     }
 

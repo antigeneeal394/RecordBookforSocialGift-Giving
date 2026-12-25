@@ -136,6 +136,7 @@ export struct ContactsView {
       Column({ space: 10 }) {
         TextInput({ placeholder: '搜索亲友姓名、关系或备注...', text: this.searchKeyword })
           .height(40)
+          .maxLength(60)
           .fontSize(14)
           .fontColor(ThemeColors.INK_PRIMARY)
           .placeholderColor(ThemeColors.INK_MUTED)

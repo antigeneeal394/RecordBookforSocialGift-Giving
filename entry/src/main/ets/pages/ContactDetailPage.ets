@@ -105,7 +105,7 @@ struct ContactDetailPage {
     }
   }
 
-  private deleting: boolean = false;
+  @State deleting: boolean = false;
 
   private saveProfile(): void {
     if (this.saving || this.deleting) {
@@ -384,6 +384,7 @@ struct ContactDetailPage {
 
               TextInput({ placeholder: '亲友姓名', text: this.editName })
                 .height(40)
+                .maxLength(50)
                 .backgroundColor(ThemeColors.PAPER_CARD)
                 .border({ width: 1, color: ThemeColors.PAPER_BORDER })
                 .borderRadius(10)
@@ -424,6 +425,7 @@ struct ContactDetailPage {
 
               TextInput({ placeholder: '联系电话（选填）', text: this.editPhone })
                 .height(40)
+                .maxLength(30)
                 .type(InputType.PhoneNumber)
                 .backgroundColor(ThemeColors.PAPER_CARD)
                 .border({ width: 1, color: ThemeColors.PAPER_BORDER })
@@ -435,6 +437,7 @@ struct ContactDetailPage {
 
               TextInput({ placeholder: '亲友备注（如：大学室友、大舅家）', text: this.editNote })
                 .height(40)
+                .maxLength(300)
                 .backgroundColor(ThemeColors.PAPER_CARD)
                 .border({ width: 1, color: ThemeColors.PAPER_BORDER })
                 .borderRadius(10)
@@ -444,13 +447,15 @@ struct ContactDetailPage {
                 })
 
               Row({ space: 10 }) {
-                Button('删除档案')
+                Button(this.deleting ? '正在删除...' : '删除档案')
                   .layoutWeight(1)
                   .height(40)
                   .padding({ left: 8, right: 8 })
                   .fontSize(13)
                   .fontColor(ThemeColors.VERMILION)
                   .backgroundColor(ThemeColors.VERMILION_SOFT)
+                  .enabled(!this.saving && !this.deleting)
+                  .opacity((this.saving || this.deleting) ? 0.65 : 1)
                   .borderRadius(10)
                   .onClick(() => {
                     this.confirmDeleteContact();
@@ -463,8 +468,8 @@ struct ContactDetailPage {
                   .fontSize(14)
                   .fontColor(ThemeColors.WHITE)
                   .backgroundColor(this.palette().primary)
-                  .enabled(!this.saving)
-                  .opacity(this.saving ? 0.65 : 1)
+                  .enabled(!this.saving && !this.deleting)
+                  .opacity((this.saving || this.deleting) ? 0.65 : 1)
                   .borderRadius(10)
                   .onClick(() => {
                     this.saveProfile();
