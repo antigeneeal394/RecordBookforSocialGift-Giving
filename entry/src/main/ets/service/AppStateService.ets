@@ -367,7 +367,7 @@ export class AppStateService {
 
   async convertReminderToRecord(reminderId: string, actualAmount?: number): Promise<GiftRecord | null> {
     const item: ReminderEvent | null = this.getReminderById(reminderId);
-    if (item === null) {
+    if (item === null || item.status === ReminderStatus.DONE) {
       return null;
     }
     const rec: GiftRecord = new GiftRecord();
@@ -533,6 +533,9 @@ export class AppStateService {
       await this.markUserHasData();
     }
     await this.reloadAllFromDb();
+    if (summary.recordsCount > 0 || summary.booksCount > 0) {
+      await this.writeLocalSafetySnapshot();
+    }
     this.bumpVersion();
     await this.syncWidgetsSilently();
     return summary;

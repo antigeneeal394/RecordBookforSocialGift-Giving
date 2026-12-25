@@ -98,6 +98,8 @@ export class BackupService {
     }
   }
 
+  private static readonly MAX_IMPORT_FILE_BYTES: number = 20 * 1024 * 1024;
+
   private static readTextFromUri(uri: string): string {
     let file: fs.File | null = null;
     try {
@@ -107,11 +109,27 @@ export class BackupService {
       if (size <= 0) {
         return '';
       }
+      if (size > BackupService.MAX_IMPORT_FILE_BYTES) {
+        throw new Error('所选备份文件超过 20 MB 上限，请确认文件是否正确');
+      }
       const buffer: ArrayBuffer = new ArrayBuffer(size);
-      const readLen: number = fs.readSync(file.fd, buffer);
+      let totalRead: number = 0;
+      while (totalRead < size) {
+        const readLen: number = fs.readSync(file.fd, buffer, {
+          offset: totalRead,
+          length: size - totalRead
+        });
+        if (readLen <= 0) {
+          break;
+        }
+        totalRead += readLen;
+      }
       const decoder: util.TextDecoder = util.TextDecoder.create('utf-8');
-      return decoder.decodeToString(new Uint8Array(buffer, 0, readLen));
+      return decoder.decodeToString(new Uint8Array(buffer, 0, totalRead));
     } catch (e) {
+      if (e instanceof Error && e.message.includes('20 MB')) {
+        throw e;
+      }
       const err: BusinessError = e as BusinessError;
       Logger.error('BackupService', `readTextFromUri failed: code=${err.code}, msg=${err.message}`);
       throw new Error(`读取文件内容失败: ${err.message}`);

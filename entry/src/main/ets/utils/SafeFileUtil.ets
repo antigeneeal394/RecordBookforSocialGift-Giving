@@ -59,13 +59,26 @@ export class SafeFileUtil {
       file = fs.openSync(filePath, fs.OpenMode.READ_ONLY);
       const stat: fs.Stat = fs.statSync(file.fd);
       const size: number = stat.size;
-      if (size <= 0) {
+      if (size <= 0 || size > 50 * 1024 * 1024) {
+        if (size > 50 * 1024 * 1024) {
+          Logger.warn('SafeFileUtil', `readTextSafe skipped oversized file: size=${size}`);
+        }
         return null;
       }
       const buffer: ArrayBuffer = new ArrayBuffer(size);
-      const readLen: number = fs.readSync(file.fd, buffer);
+      let totalRead: number = 0;
+      while (totalRead < size) {
+        const readLen: number = fs.readSync(file.fd, buffer, {
+          offset: totalRead,
+          length: size - totalRead
+        });
+        if (readLen <= 0) {
+          break;
+        }
+        totalRead += readLen;
+      }
       const decoder: util.TextDecoder = util.TextDecoder.create('utf-8');
-      return decoder.decodeToString(new Uint8Array(buffer, 0, readLen));
+      return decoder.decodeToString(new Uint8Array(buffer, 0, totalRead));
     } catch (e) {
       const err: BusinessError = e as BusinessError;
       Logger.warn('SafeFileUtil', `readTextSafe failed: code=${err.code}, msg=${err.message}`);

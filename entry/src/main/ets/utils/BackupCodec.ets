@@ -141,17 +141,17 @@ export class BackupCodec {
       const contactName: string = cols[3].trim();
       const relation: string = cols[4].trim();
       const category: string = cols[5].trim();
-      const amountVal: number = Number.parseFloat(cols[6].trim());
+      const amountVal: number = BackupCodec.parseAmountStrict(cols[6]);
       const bookTitle: string = cols.length > 7 ? cols[7].trim() : '';
       const repayStr: string = cols.length > 8 ? cols[8].trim() : '';
       const noteStr: string = cols.length > 9 ? cols[9].trim() : '';
 
-      if (contactName.length === 0 || !Number.isFinite(amountVal) || amountVal <= 0) {
+      if (contactName.length === 0 || amountVal <= 0) {
         res.skippedRows++;
         continue;
       }
 
-      const validDate: string = DateUtil.isValidDateString(dateStr) ? dateStr : DateUtil.todayStr();
+      const validDate: string = DateUtil.isValidDateString(dateStr) ? dateStr.trim() : DateUtil.todayStr();
       const rec: GiftRecord = new GiftRecord();
       rec.id = DateUtil.generateId('rec');
       rec.eventDate = validDate;
@@ -162,7 +162,7 @@ export class BackupCodec {
       rec.contactName = contactName;
       rec.relationGroup = relation.length > 0 ? relation : '朋友';
       rec.category = category.length > 0 ? category : '其他';
-      rec.amount = Math.round(amountVal * 100) / 100;
+      rec.amount = amountVal;
       rec.repayStatus = BackupCodec.labelToRepayStatus(repayStr);
       rec.note = noteStr;
       rec.createdAt = now + i;
@@ -173,6 +173,23 @@ export class BackupCodec {
       }
     }
     return res;
+  }
+
+  private static parseAmountStrict(raw: string): number {
+    const cleaned: string = raw.trim().replace(/,/g, '');
+    const numericRegex: RegExp = /^\d+(?:\.\d+)?$/;
+    if (!numericRegex.test(cleaned)) {
+      return 0;
+    }
+    const parsed: number = Number.parseFloat(cleaned);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      return 0;
+    }
+    const rounded: number = Math.round(parsed * 100) / 100;
+    if (rounded < 0.01 || rounded >= 1000000000000) {
+      return 0;
+    }
+    return rounded;
   }
 
   private static csvEscape(field: string): string {
@@ -336,8 +353,9 @@ export class BackupCodec {
     }
     const obj: Record<string, Object | null> = raw as Record<string, Object | null>;
     const contactName: string = BackupCodec.readString(obj['contactName'], '').trim();
-    const amount: number = BackupCodec.readNumber(obj['amount'], 0);
-    if (contactName.length === 0 || amount <= 0) {
+    const rawAmount: number = BackupCodec.readNumber(obj['amount'], 0);
+    const amount: number = Number.isFinite(rawAmount) ? Math.round(rawAmount * 100) / 100 : 0;
+    if (contactName.length === 0 || amount < 0.01 || amount >= 1000000000000) {
       return null;
     }
     const record: GiftRecord = new GiftRecord();
@@ -350,8 +368,8 @@ export class BackupCodec {
     record.contactName = contactName;
     record.relationGroup = BackupCodec.readString(obj['relationGroup'], '朋友');
     record.category = BackupCodec.readString(obj['category'], '其他');
-    record.amount = Math.round(amount * 100) / 100;
-    const eventDate: string = BackupCodec.readString(obj['eventDate'], DateUtil.todayStr());
+    record.amount = amount;
+    const eventDate: string = BackupCodec.readString(obj['eventDate'], DateUtil.todayStr()).trim();
     record.eventDate = DateUtil.isValidDateString(eventDate) ? eventDate : DateUtil.todayStr();
     const lunar: string = BackupCodec.readString(obj['lunarDate'], '');
     record.lunarDate = lunar.length > 0 ? lunar : DateUtil.toLunarText(record.eventDate);

@@ -295,6 +295,8 @@ export class PrivacyService {
         return;
       }
 
+      let authInstance: userAuth.UserAuthInstance | null = null;
+      let subscribed: boolean = false;
       try {
         const authParam: userAuth.AuthParam = {
           challenge: this.generateSecureRandomBytes(16),
@@ -304,11 +306,12 @@ export class PrivacyService {
         const widgetParam: userAuth.WidgetParam = {
           title: promptTitle
         };
-        const authInstance: userAuth.UserAuthInstance = userAuth.getUserAuthInstance(authParam, widgetParam);
-        authInstance.on('result', {
+        authInstance = userAuth.getUserAuthInstance(authParam, widgetParam);
+        const activeInstance: userAuth.UserAuthInstance = authInstance;
+        activeInstance.on('result', {
           onResult: (result: userAuth.UserAuthResult): void => {
             try {
-              authInstance.off('result');
+              activeInstance.off('result');
             } catch (_offErr) {
               Logger.warn('PrivacyService', 'Failed to unsubscribe userAuth listener');
             }
@@ -321,8 +324,16 @@ export class PrivacyService {
             }
           }
         });
-        authInstance.start();
+        subscribed = true;
+        activeInstance.start();
       } catch (e) {
+        if (subscribed && authInstance !== null) {
+          try {
+            authInstance.off('result');
+          } catch (_offErr) {
+            Logger.warn('PrivacyService', 'Failed to cleanup userAuth listener after start error');
+          }
+        }
         const err: BusinessError = e as BusinessError;
         Logger.error('PrivacyService', `UserAuth start failed: code=${err.code}, msg=${err.message}`);
         resolve(new BiometricAuthOutcome(false, '无法拉起生物识别控件，请改用应用密码'));

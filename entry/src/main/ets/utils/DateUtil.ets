@@ -94,16 +94,15 @@ export class DateUtil {
   }
 
   static isValidDateString(dateStr: string): boolean {
-    const parts: string[] = dateStr.trim().split('-');
-    if (parts.length !== 3) {
+    const trimmed: string = dateStr.trim();
+    const isoRegex: RegExp = /^\d{4}-\d{2}-\d{2}$/;
+    if (!isoRegex.test(trimmed)) {
       return false;
     }
+    const parts: string[] = trimmed.split('-');
     const y: number = Number.parseInt(parts[0], 10);
     const m: number = Number.parseInt(parts[1], 10);
     const d: number = Number.parseInt(parts[2], 10);
-    if (Number.isNaN(y) || Number.isNaN(m) || Number.isNaN(d)) {
-      return false;
-    }
     if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) {
       return false;
     }

@@ -134,8 +134,17 @@ struct RecordEditorPage {
   }
 
   private getParsedAmount(): number {
-    const num: number = Number.parseFloat(this.amountText.trim());
-    return Number.isFinite(num) && num > 0 ? num : 0;
+    const cleaned: string = this.amountText.trim().replace(/,/g, '');
+    const numericRegex: RegExp = /^\d+(?:\.\d+)?$/;
+    if (!numericRegex.test(cleaned)) {
+      return 0;
+    }
+    const num: number = Number.parseFloat(cleaned);
+    if (!Number.isFinite(num) || num <= 0) {
+      return 0;
+    }
+    const rounded: number = Math.round(num * 100) / 100;
+    return rounded >= 0.01 && rounded < 1000000000000 ? rounded : 0;
   }
 
   private openDatePicker(): void {
@@ -157,7 +166,7 @@ struct RecordEditorPage {
       return;
     }
     if (amountVal <= 0) {
-      UiHelper.showToast(this.getUIContext(), '请输入有效的礼金金额');
+      UiHelper.showToast(this.getUIContext(), '请输入有效的礼金金额（0.01 元以上）');
       return;
     }
 

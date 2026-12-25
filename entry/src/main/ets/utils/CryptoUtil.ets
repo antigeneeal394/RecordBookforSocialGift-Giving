@@ -24,12 +24,16 @@ export class CryptoUtil {
         bytes.push(0x80 | (code & 0x3f));
       } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < input.length) {
         const next: number = input.charCodeAt(i + 1);
-        const point: number = 0x10000 + (((code - 0xd800) << 10) | (next - 0xdc00));
-        bytes.push(0xf0 | (point >> 18));
-        bytes.push(0x80 | ((point >> 12) & 0x3f));
-        bytes.push(0x80 | ((point >> 6) & 0x3f));
-        bytes.push(0x80 | (point & 0x3f));
-        i++;
+        if (next >= 0xdc00 && next <= 0xdfff) {
+          const point: number = 0x10000 + (((code - 0xd800) << 10) | (next - 0xdc00));
+          bytes.push(0xf0 | (point >> 18));
+          bytes.push(0x80 | ((point >> 12) & 0x3f));
+          bytes.push(0x80 | ((point >> 6) & 0x3f));
+          bytes.push(0x80 | (point & 0x3f));
+          i++;
+        } else {
+          bytes.push(0xef, 0xbf, 0xbd);
+        }
       } else {
         bytes.push(0xe0 | (code >> 12));
         bytes.push(0x80 | ((code >> 6) & 0x3f));
@@ -135,7 +139,15 @@ export class CryptoUtil {
     if (pin.length === 0 || expectedHash.length === 0) {
       return false;
     }
-    return CryptoUtil.hashPin(pin, salt) === expectedHash;
+    const actual: string = CryptoUtil.hashPin(pin, salt);
+    if (actual.length !== expectedHash.length) {
+      return false;
+    }
+    let diff: number = 0;
+    for (let i: number = 0; i < actual.length; i++) {
+      diff |= actual.charCodeAt(i) ^ expectedHash.charCodeAt(i);
+    }
+    return diff === 0;
   }
 
   static generateChallengeBytes(length: number = 16): Uint8Array {

@@ -1819,6 +1819,44 @@ run('Wave 4 边界修复：FormatUtil 负零消去、CSV Infinity 拒绝与尾�
   assert.equal(matched.length, 1);
   assert.equal(matched[0].id, 'r_empty_cat');
 });
+
+run('深度审计回归：严格 ISO 日期、CSV 千分位/极小值/脏数据、JSON 金额边界与孤立代理项哈希', () => {
+  assert.equal(DateUtil.isValidDateString('2026-05-01'), true);
+  assert.equal(DateUtil.isValidDateString('2026-5-1'), false);
+  assert.equal(DateUtil.isValidDateString('2026-05-01abc'), false);
+  assert.equal(DateUtil.isValidDateString('2026-05-01\\n'), true); // trimmed
+  assert.equal(DateUtil.isValidDateString('2024-02-29'), true);
+  assert.equal(DateUtil.isValidDateString('2026-02-29'), false);
+
+  const csvEdge = [
+    '日期,农历,类型,姓名,关系,事由,金额,礼簿名称,还礼状态,备注',
+    '2026-05-01,三月十五,收礼,张三,朋友,婚礼,"1,200.00",,待还礼,Excel千分位',
+    '2026-05-02,三月十六,收礼,李四,朋友,婚礼,0.001,,待还礼,极小值舍零',
+    '2026-05-03,三月十七,收礼,王五,朋友,婚礼,100abc,,待还礼,脏字符',
+    '2026-05-04,三月十八,收礼,赵六,朋友,婚礼,1000000000000,,待还礼,超限金额'
+  ].join('\\n');
+  const parsed = BackupCodec.parseRecordsFromCsv(csvEdge);
+  assert.equal(parsed.records.length, 1);
+  assert.equal(parsed.records[0].contactName, '张三');
+  assert.equal(parsed.records[0].amount, 1200);
+  assert.equal(parsed.skippedRows, 3);
+
+  const jsonSubCent = BackupCodec.decodeBackupJson(JSON.stringify({
+    records: [
+      { id: 'r_tiny', contactName: '甲', amount: 0.001, direction: 'GIVE', eventDate: '2026-05-01' },
+      { id: 'r_huge', contactName: '乙', amount: 1e12, direction: 'GIVE', eventDate: '2026-05-01' },
+      { id: 'r_ok', contactName: '丙', amount: 666.66, direction: 'RECEIVE', eventDate: '2026-05-02' }
+    ]
+  }));
+  assert.equal(jsonSubCent.records.length, 1);
+  assert.equal(jsonSubCent.records[0].id, 'r_ok');
+
+  // 孤立高位代理项不应抛出或产生 NaN 哈希
+  const loneHash = CryptoUtil.sha256Hex('测试\\uD800文本');
+  assert.equal(loneHash.length, 64);
+  assert.equal(CryptoUtil.verifyPin('2580', 'salt_a', CryptoUtil.hashPin('2580', 'salt_a')), true);
+  assert.equal(CryptoUtil.verifyPin('2581', 'salt_a', CryptoUtil.hashPin('2580', 'salt_a')), false);
+});
 `;
 
   const runnerPath = path.join(tmpDir, 'run-tests.ts');
@@ -1831,7 +1869,7 @@ run('Wave 4 边界修复：FormatUtil 负零消去、CSV Infinity 拒绝与尾�
       stdio: ['ignore', 'pipe', 'pipe']
     });
     process.stdout.write(out);
-    passedChecks += 11;
+    passedChecks += 12;
   } catch (err) {
     const stderr = err.stderr ? err.stderr.toString() : '';
     const stdout = err.stdout ? err.stdout.toString() : '';

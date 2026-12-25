@@ -120,8 +120,19 @@ struct ReminderEditorPage {
       UiHelper.showToast(this.getUIContext(), '请输入事项或提醒标题');
       return;
     }
+    let parsedPlannedAmount: number = 0;
+    const rawBudget: string = this.plannedAmountText.trim().replace(/,/g, '');
+    if (rawBudget.length > 0) {
+      const numericRegex: RegExp = /^\d+(?:\.\d+)?$/;
+      const amt: number = numericRegex.test(rawBudget) ? Number.parseFloat(rawBudget) : NaN;
+      const rounded: number = Number.isFinite(amt) ? Math.round(amt * 100) / 100 : -1;
+      if (rounded < 0 || rounded >= 1000000000000) {
+        UiHelper.showToast(this.getUIContext(), '请输入有效的预计礼金金额');
+        return;
+      }
+      parsedPlannedAmount = rounded;
+    }
     this.saving = true;
-    const amt: number = Number.parseFloat(this.plannedAmountText.trim());
     const ev: ReminderEvent = new ReminderEvent();
     ev.id = this.editingId;
     ev.title = cleanTitle;
@@ -129,7 +140,7 @@ struct ReminderEditorPage {
     ev.relationGroup = this.relationGroup;
     ev.category = this.category;
     ev.eventDate = this.eventDate;
-    ev.plannedAmount = Number.isFinite(amt) && amt > 0 ? Math.round(amt * 100) / 100 : 0;
+    ev.plannedAmount = parsedPlannedAmount;
     ev.advanceDays = this.advanceDays;
     ev.systemReminderId = this.existingSystemReminderId;
     ev.status = this.existingStatus;
