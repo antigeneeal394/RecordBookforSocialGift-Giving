@@ -1215,6 +1215,19 @@ check('正式上架发布就绪门禁（零演示数据/调试日志、最小权
     'ContactDetailPage 联系电话输入框应使用 InputType.PhoneNumber'
   );
 
+  // 校验年度筛选防滞留重置、详情页还礼防连点与长文案省略防溢出
+  const ledgerSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/LedgerHomeView.ets'), 'utf8');
+  assert.ok(ledgerSrc.includes('!this.availableYears.includes(this.selectedYear)'), 'LedgerHomeView 删除旧年份最后一条记录后应重置 selectedYear');
+  const analyticsSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/AnalyticsView.ets'), 'utf8');
+  assert.ok(analyticsSrc.includes('!this.availableYears.includes(this.selectedYear)'), 'AnalyticsView 删除旧年份最后一条记录后应重置 selectedYear');
+  const bookDetailSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/GiftBookDetailPage.ets'), 'utf8');
+  assert.ok(bookDetailSrc.includes('this.filePickerBusy || this.book.id.length === 0'), 'GiftBookDetailPage 导出 CSV 应拦截空 book.id');
+  assert.ok(bookDetailSrc.includes('this.togglingIds.has(item.id)'), 'GiftBookDetailPage 还礼切换应具备防连点保护');
+  assert.ok(contactDetailSrc.includes('this.togglingIds.has(item.id)'), 'ContactDetailPage 还礼切换应具备防连点保护');
+  const calendarSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/CalendarProfileView.ets'), 'utf8');
+  assert.ok(calendarSrc.includes("Text('即将到来的人情提醒')") && calendarSrc.includes('.flexShrink(1)'), 'CalendarProfileView 提醒标题栏应具备 flexShrink/Ellipsis 防溢出');
+  assert.ok((mineSrc.match(/\.textOverflow\(\{ overflow: TextOverflow\.Ellipsis \}\)/g) || []).length >= 3, 'MineProfileView 设置行标题与副标题应配置 Ellipsis');
+
   // 校验 AppGallery Connect 1024×1024 无透明通道商店主图标
   const storeIconRel = 'release_assets/app_icon_1024x1024.png';
   const storeIconAbs = path.join(ROOT, storeIconRel);

@@ -42,6 +42,7 @@ struct GiftBookDetailPage {
   @State searchKeyword: string = '';
   private allBookRecordsCache: GiftRecord[] = [];
   private filePickerBusy: boolean = false;
+  private togglingIds: Set<string> = new Set<string>();
 
   aboutToAppear(): void {
     const rawParams: Object | undefined | null = UiHelper.getParams(this.getUIContext());
@@ -103,7 +104,7 @@ struct GiftBookDetailPage {
   }
 
   private exportBookCsv(): void {
-    if (this.filePickerBusy) {
+    if (this.filePickerBusy || this.book.id.length === 0) {
       return;
     }
     const context: common.UIAbilityContext | null = UiHelper.getAbilityContext(this.getUIContext());
@@ -345,7 +346,14 @@ struct GiftBookDetailPage {
                     UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
                   },
                   onToggleRepay: (item: GiftRecord): void => {
-                    AppStateService.getInstance().toggleRepayStatus(item.id).catch(() => {
+                    if (this.togglingIds.has(item.id)) {
+                      return;
+                    }
+                    this.togglingIds.add(item.id);
+                    AppStateService.getInstance().toggleRepayStatus(item.id).then(() => {
+                      this.togglingIds.delete(item.id);
+                    }).catch(() => {
+                      this.togglingIds.delete(item.id);
                       UiHelper.showToast(this.getUIContext(), '更新还礼状态失败，请重试');
                     });
                   }

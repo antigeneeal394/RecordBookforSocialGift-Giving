@@ -41,6 +41,7 @@ struct ContactDetailPage {
   @State saving: boolean = false;
 
   private pageScroller: Scroller = new Scroller();
+  private togglingIds: Set<string> = new Set<string>();
   private readonly relationRows: string[][] = AppConstants.chunkStrings(AppConstants.RELATION_GROUPS, 4);
 
   aboutToAppear(): void {
@@ -502,7 +503,14 @@ struct ContactDetailPage {
                     UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
                   },
                   onToggleRepay: (item: GiftRecord): void => {
-                    AppStateService.getInstance().toggleRepayStatus(item.id).catch(() => {
+                    if (this.togglingIds.has(item.id)) {
+                      return;
+                    }
+                    this.togglingIds.add(item.id);
+                    AppStateService.getInstance().toggleRepayStatus(item.id).then(() => {
+                      this.togglingIds.delete(item.id);
+                    }).catch(() => {
+                      this.togglingIds.delete(item.id);
                       UiHelper.showToast(this.getUIContext(), '更新还礼状态失败，请重试');
                     });
                   }

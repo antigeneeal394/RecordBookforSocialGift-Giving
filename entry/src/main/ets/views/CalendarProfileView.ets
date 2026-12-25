@@ -1233,13 +1233,16 @@ export struct CalendarProfileView {
 
             // 即将到来的人情提醒（默认精选前 3 条，超出支持展开）
             Column({ space: 10 }) {
-              Row() {
+              Row({ space: 8 }) {
                 Row({ space: 6 }) {
                   Column().width(3).height(15).borderRadius(2).backgroundColor(ThemeColors.VERMILION)
                   Text('即将到来的人情提醒')
                     .fontSize(16)
                     .fontWeight(FontWeight.Bold)
                     .fontColor(ThemeColors.INK_PRIMARY)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .flexShrink(1)
                   if (this.upcomingReminders.length > 0) {
                     Text(`${this.upcomingReminders.length}`)
                       .fontSize(11)
@@ -1248,10 +1251,12 @@ export struct CalendarProfileView {
                       .backgroundColor(ThemeColors.VERMILION_SOFT)
                       .padding({ left: 6, right: 6, top: 1, bottom: 1 })
                       .borderRadius(8)
+                      .maxLines(1)
                   }
                 }
+                .layoutWeight(1)
                 .alignItems(VerticalAlign.Center)
-                Blank()
+
                 if (this.completedReminders.length > 0) {
                   Text(this.showCompleted ? '隐藏已完成' : `已完成(${this.completedReminders.length})`)
                     .height(32)
@@ -1259,6 +1264,7 @@ export struct CalendarProfileView {
                     .textAlign(TextAlign.Center)
                     .fontSize(12)
                     .fontColor(ThemeColors.VERMILION)
+                    .maxLines(1)
                     .onClick(() => {
                       this.showCompleted = !this.showCompleted;
                     })

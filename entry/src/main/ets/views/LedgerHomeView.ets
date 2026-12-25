@@ -71,6 +71,9 @@ export struct LedgerHomeView {
     }
 
     this.availableYears = AnalyticsEngine.extractAvailableYears(allRecords);
+    if (this.selectedYear > 0 && !this.availableYears.includes(this.selectedYear)) {
+      this.selectedYear = 0;
+    }
     this.overview = AnalyticsEngine.computeOverview(allRecords, this.selectedYear);
 
     const filter: RecordFilter = new RecordFilter();
@@ -348,6 +351,7 @@ export struct LedgerHomeView {
                     .fontSize(11)
                     .fontColor(ThemeColors.WHITE_ALPHA_65)
                     .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
                   PrivacyMaskText({
                     amount: this.overview.totalReceived,
                     mode: 'plain',
@@ -372,6 +376,7 @@ export struct LedgerHomeView {
                     .fontSize(11)
                     .fontColor(ThemeColors.WHITE_ALPHA_65)
                     .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
                   PrivacyMaskText({
                     amount: this.overview.totalGiven,
                     mode: 'plain',
@@ -396,6 +401,7 @@ export struct LedgerHomeView {
                     .fontSize(11)
                     .fontColor('#FCE9C2')
                     .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
                   PrivacyMaskText({
                     amount: this.overview.pendingRepayAmount,
                     mode: 'plain',

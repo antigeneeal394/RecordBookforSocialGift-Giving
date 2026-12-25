@@ -48,6 +48,9 @@ export struct AnalyticsView {
     const contacts: Contact[] = service.getContacts();
 
     this.availableYears = AnalyticsEngine.extractAvailableYears(records);
+    if (this.selectedYear > 0 && !this.availableYears.includes(this.selectedYear)) {
+      this.selectedYear = new Date().getFullYear();
+    }
     this.overview = AnalyticsEngine.computeOverview(records, this.selectedYear);
     this.categoryStats = AnalyticsEngine.computeCategoryBreakdown(records, this.breakdownMode, this.selectedYear);
 
@@ -285,10 +288,14 @@ export struct AnalyticsView {
                           .fontSize(14)
                           .fontWeight(FontWeight.Medium)
                           .fontColor(ThemeColors.INK_PRIMARY)
+                          .maxLines(1)
+                          .textOverflow({ overflow: TextOverflow.Ellipsis })
+                          .flexShrink(1)
 
                         Text(`${cat.count}笔`)
                           .fontSize(12)
                           .fontColor(ThemeColors.INK_MUTED)
+                          .maxLines(1)
 
                         Blank()
 
@@ -296,6 +303,7 @@ export struct AnalyticsView {
                           .fontSize(12)
                           .fontColor(ThemeColors.INK_SECONDARY)
                           .margin({ right: 6 })
+                          .maxLines(1)
 
                         PrivacyMaskText({
                           amount: cat.amount,
