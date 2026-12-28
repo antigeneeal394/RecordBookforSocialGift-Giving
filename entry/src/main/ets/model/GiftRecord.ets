@@ -47,4 +47,5 @@ export class RecordFilter {
   year: number = 0; // 0 means all years
   keyword: string = '';
   onlyPendingRepay: boolean = false;
+  sortMode: string = 'date_desc'; // 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc'
 }

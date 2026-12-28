@@ -303,6 +303,53 @@ export class AppStateService {
     return saved;
   }
 
+  /**
+   * 单事务原子批量写入礼金记录（供批量粘贴录礼使用，内建同名亲友缓存避免重复建档）
+   */
+  async saveRecordsBatch(records: GiftRecord[]): Promise<number> {
+    if (records.length === 0) {
+      throw new Error('没有可导入的有效礼金记录');
+    }
+    const baseNow: number = Date.now();
+    await RdbHelper.getInstance().runInTransaction(async (): Promise<void> => {
+      const contactCache: Map<string, Contact> = new Map<string, Contact>();
+      for (let i: number = 0; i < this.contacts.length; i++) {
+        contactCache.set(this.contacts[i].name.trim(), this.contacts[i]);
+      }
+
+      for (let i: number = 0; i < records.length; i++) {
+        const entity: GiftRecord = records[i].clone();
+        entity.contactName = entity.contactName.trim();
+        if (entity.contactName.length === 0 || !Number.isFinite(entity.amount) || entity.amount <= 0) {
+          throw new Error(`第 ${i + 1} 条记录姓名或金额无效`);
+        }
+        const stamp: number = baseNow + i;
+        entity.id = DateUtil.generateId('rec');
+        entity.createdAt = stamp;
+        entity.updatedAt = stamp;
+        if (entity.eventDate.length === 0 || !DateUtil.isValidDateString(entity.eventDate)) {
+          entity.eventDate = DateUtil.todayStr();
+        }
+        entity.lunarDate = DateUtil.toLunarText(entity.eventDate);
+        entity.amount = Math.round(entity.amount * 100) / 100;
+
+        let linked: Contact | undefined = contactCache.get(entity.contactName);
+        if (linked === undefined) {
+          const found: Contact = await this.ensureContact(entity.contactName, entity.relationGroup);
+          contactCache.set(entity.contactName, found);
+          linked = found;
+        }
+        entity.contactId = linked.id;
+        await this.recordDao.upsert(entity);
+      }
+    });
+    await this.markUserHasData();
+    await this.reloadAllFromDb();
+    this.bumpVersion();
+    await this.syncWidgetsSilently();
+    return records.length;
+  }
+
   async toggleRepayStatus(recordId: string): Promise<RepayStatus> {
     const current: GiftRecord | null = this.getRecordById(recordId);
     if (current === null) {

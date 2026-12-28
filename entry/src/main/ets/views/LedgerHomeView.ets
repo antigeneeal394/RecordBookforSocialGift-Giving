@@ -36,6 +36,7 @@ export struct LedgerHomeView {
   @State availableYears: number[] = [];
   @State directionFilter: string = 'ALL'; // 'ALL' | 'RECEIVE' | 'GIVE' | 'PENDING'
   @State searchKeyword: string = '';
+  @State sortMode: string = 'date_desc'; // 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc'
   @State visibleRecordLimit: number = HOME_RECORDS_PAGE_SIZE;
 
   @State bookCount: number = 0;
@@ -55,6 +56,33 @@ export struct LedgerHomeView {
 
   private palette(): ThemePalette {
     return ThemePalettes.get(this.themeId);
+  }
+
+  private cycleSortMode(): void {
+    if (this.sortMode === 'date_desc') {
+      this.sortMode = 'amount_desc';
+    } else if (this.sortMode === 'amount_desc') {
+      this.sortMode = 'amount_asc';
+    } else if (this.sortMode === 'amount_asc') {
+      this.sortMode = 'date_asc';
+    } else {
+      this.sortMode = 'date_desc';
+    }
+    this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
+    this.refreshData();
+  }
+
+  private getSortLabel(): string {
+    if (this.sortMode === 'amount_desc') {
+      return '金额高到低';
+    }
+    if (this.sortMode === 'amount_asc') {
+      return '金额低到高';
+    }
+    if (this.sortMode === 'date_asc') {
+      return '最早日期';
+    }
+    return '最新日期';
   }
 
   refreshData(): void {
@@ -79,6 +107,7 @@ export struct LedgerHomeView {
     const filter: RecordFilter = new RecordFilter();
     filter.year = this.selectedYear;
     filter.keyword = this.searchKeyword;
+    filter.sortMode = this.sortMode;
     if (this.directionFilter === 'PENDING') {
       filter.onlyPendingRepay = true;
     } else {
@@ -438,7 +467,7 @@ export struct LedgerHomeView {
 
             // 人情往来明细列表
             Column({ space: 10 }) {
-              Row() {
+              Row({ space: 8 }) {
                 Row({ space: 6 }) {
                   Column().width(3).height(15).borderRadius(2).backgroundColor(ThemeColors.GOLD)
                   Text('人情往来明细')
@@ -446,29 +475,63 @@ export struct LedgerHomeView {
                     .fontWeight(FontWeight.Bold)
                     .fontColor(ThemeColors.INK_PRIMARY)
                 }
-                Blank()
-                Text(`共 ${this.filteredRecords.length} 笔`)
+                Text(`${this.filteredRecords.length} 笔`)
                   .fontSize(12)
                   .fontColor(ThemeColors.INK_MUTED)
+                Blank()
+                Text(`${this.getSortLabel()} ▾`)
+                  .fontSize(12)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(this.palette().primary)
+                  .backgroundColor(ThemeColors.PAPER_CARD)
+                  .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+                  .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+                  .borderRadius(12)
+                  .accessibilityText(`当前排序：${this.getSortLabel()}，点击切换`)
+                  .onClick(() => {
+                    this.cycleSortMode();
+                  })
               }
               .width('100%')
+              .alignItems(VerticalAlign.Center)
 
-              // 搜索框
-              TextInput({ placeholder: '搜索亲友姓名、事由或备注...', text: this.searchKeyword })
-                .height(40)
-                .maxLength(60)
-                .fontSize(14)
-                .fontColor(ThemeColors.INK_PRIMARY)
-                .placeholderColor(ThemeColors.INK_MUTED)
-                .backgroundColor(ThemeColors.PAPER_CARD)
-                .border({ width: 1, color: ThemeColors.PAPER_BORDER })
-                .borderRadius(12)
-                .padding({ left: 14, right: 14 })
-                .onChange((val: string) => {
-                  this.searchKeyword = val;
-                  this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
-                  this.refreshData();
-                })
+              // 搜索框（带一键清空）
+              Row({ space: 6 }) {
+                TextInput({ placeholder: '搜索亲友姓名、事由或备注...', text: this.searchKeyword })
+                  .layoutWeight(1)
+                  .height(38)
+                  .maxLength(60)
+                  .fontSize(14)
+                  .fontColor(ThemeColors.INK_PRIMARY)
+                  .placeholderColor(ThemeColors.INK_MUTED)
+                  .backgroundColor(Color.Transparent)
+                  .padding({ left: 4, right: 4 })
+                  .onChange((val: string) => {
+                    this.searchKeyword = val;
+                    this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
+                    this.refreshData();
+                  })
+
+                if (this.searchKeyword.length > 0) {
+                  Text('清空')
+                    .height(32)
+                    .textAlign(TextAlign.Center)
+                    .fontSize(12)
+                    .fontColor(ThemeColors.INK_MUTED)
+                    .padding({ left: 8, right: 6 })
+                    .onClick(() => {
+                      this.searchKeyword = '';
+                      this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
+                      this.refreshData();
+                    })
+                }
+              }
+              .width('100%')
+              .padding({ left: 10, right: 10 })
+              .backgroundColor(ThemeColors.PAPER_CARD)
+              .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+              .borderRadius(12)
+              .alignItems(VerticalAlign.Center)
 
               // 筛选胶囊（支持窄屏/大字号横向滑动不溢出）
               Scroll() {

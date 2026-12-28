@@ -7,6 +7,7 @@
     "pages/ReminderEditorPage",
     "pages/BackupPrivacyPage",
     "pages/PendingRepayPage",
-    "pages/AppInfoPage"
+    "pages/AppInfoPage",
+    "pages/BatchImportPage"
   ]
 }

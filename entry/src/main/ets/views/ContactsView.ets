@@ -22,6 +22,7 @@ export struct ContactsView {
 
   @State selectedRelation: string = '全部';
   @State searchKeyword: string = '';
+  @State sortMode: string = 'default'; // 'default' | 'total_desc' | 'net_desc' | 'net_asc' | 'recent_desc'
   @State allSummaries: ContactLedgerSummary[] = [];
   @State visibleSummaries: ContactLedgerSummary[] = [];
   @State totalPendingContacts: number = 0;
@@ -34,6 +35,37 @@ export struct ContactsView {
 
   private palette(): ThemePalette {
     return ThemePalettes.get(this.themeId);
+  }
+
+  private cycleSortMode(): void {
+    if (this.sortMode === 'default') {
+      this.sortMode = 'total_desc';
+    } else if (this.sortMode === 'total_desc') {
+      this.sortMode = 'net_desc';
+    } else if (this.sortMode === 'net_desc') {
+      this.sortMode = 'net_asc';
+    } else if (this.sortMode === 'net_asc') {
+      this.sortMode = 'recent_desc';
+    } else {
+      this.sortMode = 'default';
+    }
+    this.refreshData();
+  }
+
+  private getSortLabel(): string {
+    if (this.sortMode === 'total_desc') {
+      return '往来总额';
+    }
+    if (this.sortMode === 'net_desc') {
+      return '收多于送';
+    }
+    if (this.sortMode === 'net_asc') {
+      return '送多于收';
+    }
+    if (this.sortMode === 'recent_desc') {
+      return '最近往来';
+    }
+    return '待还优先';
   }
 
   refreshData(): void {
@@ -64,7 +96,7 @@ export struct ContactsView {
       filtered.push(s);
     }
     this.totalPendingContacts = pendingCount;
-    this.visibleSummaries = filtered;
+    this.visibleSummaries = AnalyticsEngine.sortContactSummaries(filtered, this.sortMode);
   }
 
   private openContactDetail(contactId: string): void {
@@ -120,34 +152,69 @@ export struct ContactsView {
         .width('100%')
         .padding({ left: 16, right: 16, top: 14, bottom: 10 })
       } else {
-        // 嵌入礼簿页时的紧凑统计提示行
-        Row() {
-          Text(`共 ${this.allSummaries.length} 位亲友 · ${this.totalPendingContacts} 位有待还人情`)
+        // 嵌入礼簿页时的紧凑统计提示行 + 排序切换
+        Row({ space: 8 }) {
+          Text(`共 ${this.allSummaries.length} 位 · ${this.totalPendingContacts} 位待还`)
+            .layoutWeight(1)
             .fontSize(12)
             .fontColor(ThemeColors.INK_MUTED)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+          Text(`${this.getSortLabel()} ▾`)
+            .fontSize(12)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.palette().primary)
+            .backgroundColor(ThemeColors.PAPER_CARD)
+            .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+            .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+            .borderRadius(12)
+            .accessibilityText(`当前排序：${this.getSortLabel()}，点击切换`)
+            .onClick(() => {
+              this.cycleSortMode();
+            })
         }
         .width('100%')
         .padding({ left: 16, right: 16, top: 2, bottom: 8 })
+        .alignItems(VerticalAlign.Center)
       }
 
       // 搜索与关系分组胶囊
       Column({ space: 10 }) {
-        TextInput({ placeholder: '搜索亲友姓名、关系或备注...', text: this.searchKeyword })
-          .height(40)
-          .maxLength(60)
-          .fontSize(14)
-          .fontColor(ThemeColors.INK_PRIMARY)
-          .placeholderColor(ThemeColors.INK_MUTED)
-          .backgroundColor(ThemeColors.PAPER_CARD)
-          .border({ width: 1, color: ThemeColors.PAPER_BORDER })
-          .borderRadius(12)
-          .padding({ left: 14, right: 14 })
-          .onChange((val: string) => {
-            this.searchKeyword = val;
-            this.refreshData();
-          })
+        Row({ space: 6 }) {
+          TextInput({ placeholder: '搜索亲友姓名、关系或备注...', text: this.searchKeyword })
+            .layoutWeight(1)
+            .height(38)
+            .maxLength(60)
+            .fontSize(14)
+            .fontColor(ThemeColors.INK_PRIMARY)
+            .placeholderColor(ThemeColors.INK_MUTED)
+            .backgroundColor(Color.Transparent)
+            .padding({ left: 4, right: 4 })
+            .onChange((val: string) => {
+              this.searchKeyword = val;
+              this.refreshData();
+            })
+
+          if (this.searchKeyword.length > 0) {
+            Text('清空')
+              .height(32)
+              .textAlign(TextAlign.Center)
+              .fontSize(12)
+              .fontColor(ThemeColors.INK_MUTED)
+              .padding({ left: 8, right: 6 })
+              .onClick(() => {
+                this.searchKeyword = '';
+                this.refreshData();
+              })
+          }
+        }
+        .width('100%')
+        .padding({ left: 10, right: 10 })
+        .backgroundColor(ThemeColors.PAPER_CARD)
+        .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+        .borderRadius(12)
+        .alignItems(VerticalAlign.Center)
 
         Scroll() {
           Row({ space: 8 }) {

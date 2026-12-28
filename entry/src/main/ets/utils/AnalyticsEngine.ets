@@ -57,6 +57,38 @@ export class AnalyticsEngine {
       }
       output.push(r);
     }
+
+    if (filter.sortMode === 'date_asc') {
+      output.sort((a: GiftRecord, b: GiftRecord): number => {
+        const cmp: number = a.eventDate.localeCompare(b.eventDate);
+        if (cmp !== 0) {
+          return cmp;
+        }
+        return a.createdAt - b.createdAt;
+      });
+    } else if (filter.sortMode === 'amount_desc') {
+      output.sort((a: GiftRecord, b: GiftRecord): number => {
+        if (b.amount !== a.amount) {
+          return b.amount - a.amount;
+        }
+        return b.eventDate.localeCompare(a.eventDate);
+      });
+    } else if (filter.sortMode === 'amount_asc') {
+      output.sort((a: GiftRecord, b: GiftRecord): number => {
+        if (a.amount !== b.amount) {
+          return a.amount - b.amount;
+        }
+        return b.eventDate.localeCompare(a.eventDate);
+      });
+    } else {
+      output.sort((a: GiftRecord, b: GiftRecord): number => {
+        const cmp: number = b.eventDate.localeCompare(a.eventDate);
+        if (cmp !== 0) {
+          return cmp;
+        }
+        return b.createdAt - a.createdAt;
+      });
+    }
     return output;
   }
 
@@ -441,6 +473,161 @@ export class AnalyticsEngine {
     });
     return list;
   }
+
+  static sortContactSummaries(summaries: ContactLedgerSummary[], sortMode: string): ContactLedgerSummary[] {
+    const copy: ContactLedgerSummary[] = summaries.slice();
+    copy.sort((a: ContactLedgerSummary, b: ContactLedgerSummary): number => {
+      if (sortMode === 'total_desc') {
+        const totalDiff: number = (b.totalReceived + b.totalGiven) - (a.totalReceived + a.totalGiven);
+        if (totalDiff !== 0) {
+          return totalDiff;
+        }
+      } else if (sortMode === 'net_desc') {
+        if (b.netBalance !== a.netBalance) {
+          return b.netBalance - a.netBalance;
+        }
+      } else if (sortMode === 'net_asc') {
+        if (a.netBalance !== b.netBalance) {
+          return a.netBalance - b.netBalance;
+        }
+      } else if (sortMode === 'recent_desc') {
+        const recCmp: number = b.lastEventDate.localeCompare(a.lastEventDate);
+        if (recCmp !== 0) {
+          return recCmp;
+        }
+      } else {
+        if (b.pendingRepayCount !== a.pendingRepayCount) {
+          return b.pendingRepayCount - a.pendingRepayCount;
+        }
+        const totalDiff: number = (b.totalReceived + b.totalGiven) - (a.totalReceived + a.totalGiven);
+        if (totalDiff !== 0) {
+          return totalDiff;
+        }
+      }
+      return b.lastEventDate.localeCompare(a.lastEventDate);
+    });
+    return copy;
+  }
+
+  /**
+   * 记账页历史往来参考提示（仅按当前输入姓名精确匹配，排除正在编辑的记录本身）
+   */
+  static getContactHistoryHint(
+    records: GiftRecord[],
+    contactName: string,
+    excludeRecordId: string = ''
+  ): ContactHistoryHint | null {
+    const target: string = contactName.trim().toLowerCase();
+    if (target.length === 0) {
+      return null;
+    }
+    let recSum: number = 0;
+    let givSum: number = 0;
+    let count: number = 0;
+    let latest: GiftRecord | null = null;
+    let matchedName: string = '';
+
+    for (let i: number = 0; i < records.length; i++) {
+      const r: GiftRecord = records[i];
+      if (excludeRecordId.length > 0 && r.id === excludeRecordId) {
+        continue;
+      }
+      if (r.contactName.trim().toLowerCase() !== target) {
+        continue;
+      }
+      if (matchedName.length === 0) {
+        matchedName = r.contactName.trim();
+      }
+      count += 1;
+      if (r.direction === GiftDirection.RECEIVE) {
+        recSum += r.amount;
+      } else {
+        givSum += r.amount;
+      }
+      if (
+        latest === null ||
+        r.eventDate > latest.eventDate ||
+        (r.eventDate === latest.eventDate && r.createdAt > latest.createdAt)
+      ) {
+        latest = r;
+      }
+    }
+
+    if (count === 0 || latest === null) {
+      return null;
+    }
+    const hint: ContactHistoryHint = new ContactHistoryHint();
+    hint.contactName = matchedName;
+    hint.totalReceived = Math.round(recSum * 100) / 100;
+    hint.totalGiven = Math.round(givSum * 100) / 100;
+    hint.netBalance = Math.round((recSum - givSum) * 100) / 100;
+    hint.recordCount = count;
+    hint.lastEventDate = latest.eventDate;
+    hint.lastCategory = latest.category;
+    hint.lastDirection = latest.direction;
+    hint.lastAmount = latest.amount;
+    hint.lastRelationGroup = latest.relationGroup;
+    return hint;
+  }
+
+  /**
+   * 输入联想候选姓名（仅在用户输入关键字且尚未精确匹配时返回最多 limit 个，避免重复建档）
+   */
+  static suggestContactNames(
+    contacts: Contact[],
+    records: GiftRecord[],
+    query: string,
+    limit: number = 3
+  ): string[] {
+    const q: string = query.trim().toLowerCase();
+    if (q.length === 0 || limit <= 0) {
+      return [];
+    }
+    const seen: Set<string> = new Set<string>();
+    const prefixHits: string[] = [];
+    const containsHits: string[] = [];
+
+    const checkName = (raw: string): void => {
+      const clean: string = raw.trim();
+      if (clean.length === 0) {
+        return;
+      }
+      const lower: string = clean.toLowerCase();
+      if (lower === q || seen.has(lower)) {
+        return;
+      }
+      if (lower.startsWith(q)) {
+        seen.add(lower);
+        prefixHits.push(clean);
+      } else if (lower.includes(q)) {
+        seen.add(lower);
+        containsHits.push(clean);
+      }
+    };
+
+    for (let i: number = 0; i < contacts.length; i++) {
+      checkName(contacts[i].name);
+    }
+    for (let i: number = 0; i < records.length; i++) {
+      checkName(records[i].contactName);
+    }
+
+    const merged: string[] = prefixHits.concat(containsHits);
+    return merged.slice(0, limit);
+  }
+}
+
+export class ContactHistoryHint {
+  contactName: string = '';
+  totalReceived: number = 0;
+  totalGiven: number = 0;
+  netBalance: number = 0;
+  recordCount: number = 0;
+  lastEventDate: string = '';
+  lastCategory: string = '';
+  lastDirection: GiftDirection = GiftDirection.GIVE;
+  lastAmount: number = 0;
+  lastRelationGroup: string = '朋友';
 }
 
 export class PendingRepaySummary {

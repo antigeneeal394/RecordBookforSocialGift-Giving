@@ -37,6 +37,7 @@ const modulesToCopy = [
   'utils/BackupCodec.ets',
   'utils/AnalyticsEngine.ets',
   'utils/CalendarHelper.ets',
+  'utils/GiftTextParser.ets',
   'utils/SafeFileUtil.ets',
   'database/RdbHelper.ets',
   'database/RdbReadUtil.ets',
@@ -559,11 +560,13 @@ import { RdbHelper } from './database/RdbHelper.ts';
 import { RdbReadUtil } from './database/RdbReadUtil.ts';
 import { Contact } from './model/Contact.ts';
 import { GiftBook } from './model/GiftBook.ts';
-import { GiftRecord } from './model/GiftRecord.ts';
+import { GiftRecord, RecordFilter } from './model/GiftRecord.ts';
 import { ReminderEvent } from './model/ReminderEvent.ts';
 import { AnalyticsEngine } from './utils/AnalyticsEngine.ts';
 import { CalendarHelper } from './utils/CalendarHelper.ts';
 import { DateUtil } from './utils/DateUtil.ts';
+import { FormatUtil } from './utils/FormatUtil.ts';
+import { GiftTextParser } from './utils/GiftTextParser.ts';
 import {
   APP_STORAGE_AMOUNT_MASKED,
   APP_STORAGE_APP_LOCKED,
@@ -1497,6 +1500,82 @@ async function main(): Promise<void> {
       fs.rmSync(backupFilesDir, { recursive: true, force: true });
     }
     await app.setAmountMasked(false);
+  });
+
+  await test('Wave 8 - 批量粘贴原子导入、同名去重、异常回滚、多维排序与脱敏汇总', async () => {
+    await app.clearAllData();
+    const book = new GiftBook();
+    book.title = '乔迁暖居专场';
+    book.category = '乔迁';
+    book.eventDate = '2026-10-08';
+    const savedBook = await app.saveBook(book);
+
+    const rawList = [
+      '1. 陈明远 800 同事',
+      '林语柔，1,200，朋友，现金',
+      '陈明远 200 补记',
+      '无效行',
+      '苏晚晴600'
+    ].join('\\n');
+    const parsed = GiftTextParser.parseBatchText(
+      rawList,
+      GiftDirection.RECEIVE,
+      '朋友',
+      savedBook.category,
+      savedBook.eventDate,
+      savedBook.id
+    );
+    assert.equal(parsed.items.length, 4);
+    assert.equal(parsed.skipped.length, 1);
+
+    const imported = await app.saveRecordsBatch(parsed.items);
+    assert.equal(imported, 4, '应单事务原子导入 4 笔');
+    assert.equal(app.getRecords().length, 4);
+    // 陈明远出现 2 次，只能建立 1 个亲友档案
+    const chenContacts = app.getContacts().filter((c) => c.name === '陈明远');
+    assert.equal(chenContacts.length, 1, '同批导入同名亲友必须去重复用同一档案');
+    assert.equal(app.getContacts().length, 3);
+
+    // 校验历史往来参考与排序
+    const hint = AnalyticsEngine.getContactHistoryHint(app.getRecords(), '陈明远');
+    assert.ok(hint !== null);
+    assert.equal(hint.totalReceived, 1000);
+    assert.equal(hint.recordCount, 2);
+
+    const fAmtDesc = new RecordFilter();
+    fAmtDesc.bookId = savedBook.id;
+    fAmtDesc.sortMode = 'amount_desc';
+    const sortedBookRecs = AnalyticsEngine.filterRecords(app.getRecords(), fAmtDesc);
+    assert.equal(sortedBookRecs[0].contactName, '林语柔');
+    assert.equal(sortedBookRecs[0].amount, 1200);
+    assert.equal(sortedBookRecs[sortedBookRecs.length - 1].amount, 200);
+
+    // 校验脱敏与明文对账汇总文本
+    const plainSum = FormatUtil.buildBookShareSummary(savedBook.title, savedBook.category, savedBook.eventDate, savedBook.lunarDate, sortedBookRecs, false);
+    assert.ok(plainSum.includes('¥2,800') && plainSum.includes('贰仟捌佰元整') && plainSum.includes('林语柔'));
+    const maskedSum = FormatUtil.buildBookShareSummary(savedBook.title, savedBook.category, savedBook.eventDate, savedBook.lunarDate, sortedBookRecs, true);
+    assert.ok(!maskedSum.includes('2,800') && !maskedSum.includes('1,200') && maskedSum.includes('¥ ****'));
+
+    // 校验批量导入遇到非法记录时整批回滚不污染已有数据
+    const badBatch = new GiftRecord();
+    badBatch.contactName = '合法回滚测试';
+    badBatch.amount = 500;
+    badBatch.direction = GiftDirection.GIVE;
+    badBatch.eventDate = '2026-10-09';
+    const invalidRow = new GiftRecord();
+    invalidRow.contactName = '';
+    invalidRow.amount = 100;
+    let rolledBack = false;
+    try {
+      await app.saveRecordsBatch([badBatch, invalidRow]);
+    } catch (_err) {
+      rolledBack = true;
+    }
+    assert.equal(rolledBack, true, '批内含非法记录必须抛错并回滚');
+    assert.equal(app.getRecords().length, 4, '回滚后原 4 笔记录应完整保留');
+    assert.equal(app.getContacts().length, 3, '回滚后不得残留新建亲友档案');
+
+    await app.clearAllData();
   });
 
   fs.rmSync(ioDir, { recursive: true, force: true });

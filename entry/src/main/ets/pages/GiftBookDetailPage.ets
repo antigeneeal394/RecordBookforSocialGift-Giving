@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import { AppConstants, GiftDirection } from '../constants/AppConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
@@ -7,7 +8,7 @@ import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
 import { PrivacyMaskText } from '../components/PrivacyMaskText';
 import { GiftBook } from '../model/GiftBook';
 import { GiftRecord, RecordFilter } from '../model/GiftRecord';
-import { BookDetailParams, RecordEditorParams } from '../model/RouteParams';
+import { BatchImportParams, BookDetailParams, RecordEditorParams } from '../model/RouteParams';
 import {
   APP_STORAGE_AMOUNT_MASKED,
   APP_STORAGE_APP_LOCKED,
@@ -22,7 +23,7 @@ import { FormatUtil } from '../utils/FormatUtil';
 import { UiHelper } from '../utils/UiHelper';
 
 /**
- * 单个收礼礼簿详情页（礼簿横幅汇总、宾客搜索、快捷录礼、导出本簿 CSV、删除礼簿）
+ * 单个收礼礼簿详情页（礼簿横幅汇总、宾客搜索与排序、快捷/批量录礼、复制对账汇总、导出本簿 CSV、删除礼簿）
  */
 @Entry
 @Component
@@ -40,6 +41,7 @@ struct GiftBookDetailPage {
   @State maxAmount: number = 0;
   @State avgAmount: number = 0;
   @State searchKeyword: string = '';
+  @State sortMode: string = 'date_desc'; // 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc'
   private allBookRecordsCache: GiftRecord[] = [];
   private filePickerBusy: boolean = false;
   private togglingIds: Set<string> = new Set<string>();
@@ -61,6 +63,32 @@ struct GiftBookDetailPage {
     return ThemePalettes.get(this.themeId);
   }
 
+  private cycleSortMode(): void {
+    if (this.sortMode === 'date_desc') {
+      this.sortMode = 'amount_desc';
+    } else if (this.sortMode === 'amount_desc') {
+      this.sortMode = 'amount_asc';
+    } else if (this.sortMode === 'amount_asc') {
+      this.sortMode = 'date_asc';
+    } else {
+      this.sortMode = 'date_desc';
+    }
+    this.refreshData();
+  }
+
+  private getSortLabel(): string {
+    if (this.sortMode === 'amount_desc') {
+      return '金额高↓';
+    }
+    if (this.sortMode === 'amount_asc') {
+      return '金额低↑';
+    }
+    if (this.sortMode === 'date_asc') {
+      return '最早';
+    }
+    return '最新';
+  }
+
   refreshData(): void {
     if (this.bookId.length === 0) {
       return;
@@ -73,10 +101,12 @@ struct GiftBookDetailPage {
     const filter: RecordFilter = new RecordFilter();
     filter.bookId = this.bookId;
     filter.keyword = this.searchKeyword;
+    filter.sortMode = this.sortMode;
     this.records = AnalyticsEngine.filterRecords(service.getRecords(), filter);
 
     const allInBookFilter: RecordFilter = new RecordFilter();
     allInBookFilter.bookId = this.bookId;
+    allInBookFilter.sortMode = this.sortMode;
     const allBookRecords: GiftRecord[] = AnalyticsEngine.filterRecords(service.getRecords(), allInBookFilter);
     this.allBookRecordsCache = allBookRecords;
     this.totalRecordCount = allBookRecords.length;
@@ -101,6 +131,47 @@ struct GiftBookDetailPage {
       presetEventDate: this.book.eventDate
     };
     UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
+  }
+
+  private openBatchImport(): void {
+    if (this.book.id.length === 0 || this.deleting) {
+      return;
+    }
+    const params: BatchImportParams = {
+      presetDirection: GiftDirection.RECEIVE,
+      presetBookId: this.book.id,
+      presetCategory: this.book.category,
+      presetEventDate: this.book.eventDate
+    };
+    UiHelper.pushUrl(this.getUIContext(), 'pages/BatchImportPage', params);
+  }
+
+  private copyBookSummary(): void {
+    if (this.book.id.length === 0) {
+      return;
+    }
+    const summaryText: string = FormatUtil.buildBookShareSummary(
+      this.book.title,
+      this.book.category,
+      this.book.eventDate,
+      this.book.lunarDate,
+      this.allBookRecordsCache,
+      this.amountMasked
+    );
+    try {
+      const pasteData: pasteboard.PasteData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, summaryText);
+      const sysPasteboard: pasteboard.SystemPasteboard = pasteboard.getSystemPasteboard();
+      sysPasteboard.setData(pasteData).then(() => {
+        UiHelper.showToast(
+          this.getUIContext(),
+          this.amountMasked ? '已复制脱敏礼簿汇总（未含真实金额）' : '已复制礼簿对账汇总到剪贴板'
+        );
+      }).catch((err: BusinessError) => {
+        UiHelper.showToast(this.getUIContext(), `复制失败（${err.code}）`);
+      });
+    } catch (_e) {
+      UiHelper.showToast(this.getUIContext(), '当前设备暂不支持写入剪贴板');
+    }
   }
 
   private exportBookCsv(): void {
@@ -307,23 +378,44 @@ struct GiftBookDetailPage {
 
           // 搜索 + 快捷录礼
           Row({ space: 10 }) {
-            TextInput({ placeholder: '按宾客姓名检索礼单...', text: this.searchKeyword })
-              .layoutWeight(1)
-              .height(40)
-              .maxLength(60)
-              .fontSize(14)
-              .backgroundColor(ThemeColors.PAPER_CARD)
-              .border({ width: 1, color: ThemeColors.PAPER_BORDER })
-              .borderRadius(12)
-              .padding({ left: 12, right: 12 })
-              .onChange((val: string) => {
-                this.searchKeyword = val;
-                this.refreshData();
-              })
+            Row({ space: 6 }) {
+              TextInput({ placeholder: '按宾客姓名检索礼单...', text: this.searchKeyword })
+                .layoutWeight(1)
+                .height(38)
+                .maxLength(60)
+                .fontSize(14)
+                .fontColor(ThemeColors.INK_PRIMARY)
+                .placeholderColor(ThemeColors.INK_MUTED)
+                .backgroundColor(Color.Transparent)
+                .padding({ left: 4, right: 4 })
+                .onChange((val: string) => {
+                  this.searchKeyword = val;
+                  this.refreshData();
+                })
+
+              if (this.searchKeyword.length > 0) {
+                Text('清空')
+                  .height(32)
+                  .textAlign(TextAlign.Center)
+                  .fontSize(12)
+                  .fontColor(ThemeColors.INK_MUTED)
+                  .padding({ left: 8, right: 6 })
+                  .onClick(() => {
+                    this.searchKeyword = '';
+                    this.refreshData();
+                  })
+              }
+            }
+            .layoutWeight(1)
+            .padding({ left: 10, right: 10 })
+            .backgroundColor(ThemeColors.PAPER_CARD)
+            .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+            .borderRadius(12)
+            .alignItems(VerticalAlign.Center)
 
             Button('+ 录礼金')
               .height(40)
-              .padding({ left: 16, right: 16 })
+              .padding({ left: 14, right: 14 })
               .fontSize(14)
               .fontWeight(FontWeight.Bold)
               .fontColor(ThemeColors.WHITE)
@@ -334,6 +426,54 @@ struct GiftBookDetailPage {
               })
           }
           .width('100%')
+          .alignItems(VerticalAlign.Center)
+
+          // 便捷工具行：批量录礼、复制汇总、排序切换（适配 360vp 宽屏不换行）
+          Row({ space: 8 }) {
+            Text('批量录礼')
+              .fontSize(12)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(ThemeColors.JADE_DARK)
+              .backgroundColor(ThemeColors.JADE_SOFT)
+              .border({ width: 1, color: ThemeColors.JADE_BORDER })
+              .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+              .borderRadius(10)
+              .maxLines(1)
+              .onClick(() => {
+                this.openBatchImport();
+              })
+
+            Text('复制汇总')
+              .fontSize(12)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(ThemeColors.GOLD_DARK)
+              .backgroundColor(ThemeColors.GOLD_SOFT)
+              .border({ width: 1, color: ThemeColors.GOLD })
+              .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+              .borderRadius(10)
+              .maxLines(1)
+              .onClick(() => {
+                this.copyBookSummary();
+              })
+
+            Blank()
+
+            Text(`${this.getSortLabel()} ▾`)
+              .fontSize(12)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(this.palette().primary)
+              .backgroundColor(ThemeColors.PAPER_CARD)
+              .border({ width: 1, color: ThemeColors.PAPER_BORDER })
+              .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+              .borderRadius(10)
+              .maxLines(1)
+              .accessibilityText(`当前排序：${this.getSortLabel()}，点击切换`)
+              .onClick(() => {
+                this.cycleSortMode();
+              })
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
 
           // 宾客明细列表
           if (this.records.length === 0) {

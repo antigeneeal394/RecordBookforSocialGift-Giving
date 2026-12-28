@@ -1321,7 +1321,8 @@ const pureModules = [
   'utils/CryptoUtil.ets',
   'utils/BackupCodec.ets',
   'utils/AnalyticsEngine.ets',
-  'utils/CalendarHelper.ets'
+  'utils/CalendarHelper.ets',
+  'utils/GiftTextParser.ets'
 ];
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'liji-arkts-test-'));
@@ -1351,6 +1352,7 @@ import { CalendarHelper } from './utils/CalendarHelper.ts';
 import { CryptoUtil } from './utils/CryptoUtil.ts';
 import { DateUtil } from './utils/DateUtil.ts';
 import { FormatUtil } from './utils/FormatUtil.ts';
+import { GiftTextParser } from './utils/GiftTextParser.ts';
 
 function run(label, fn) {
   fn();
@@ -2023,6 +2025,95 @@ run('深度审计回归：严格 ISO 日期、CSV 千分位/极小值/脏数据�
   }
   assert.equal(idSet.size, 20000, 'DateUtil.generateId 紧循环 20000 次必须零碰撞');
 });
+
+run('Wave 8：批量文本解析、明细/亲友排序、历史往来参考、输入联想与对账汇总文案', () => {
+  // 1. 批量文本解析（空格/逗号/千分位/编号前缀/紧凑写法/无效行跳过）
+  const raw = [
+    '1. 张三 600',
+    '李四，1,200，同事，婚礼，老同学',
+    '王五: ¥800元 亲戚 现金',
+    '赵六500',
+    '无效行没有金额',
+    '钱七 -100',
+    '12345 200',
+    '',
+    '周八 2000 乔迁'
+  ].join('\\n');
+  const parsed = GiftTextParser.parseBatchText(raw, GiftDirection.RECEIVE, '朋友', '满月', '2026-10-01', 'book_1');
+  assert.equal(parsed.items.length, 5, '应精确识别 5 笔有效记录');
+  assert.equal(parsed.skipped.length, 3, '应跳过 3 行无效数据');
+  assert.equal(parsed.items[0].contactName, '张三');
+  assert.equal(parsed.items[0].amount, 600);
+  assert.equal(parsed.items[0].relationGroup, '朋友');
+  assert.equal(parsed.items[0].category, '满月');
+  assert.equal(parsed.items[0].bookId, 'book_1');
+  assert.equal(parsed.items[1].contactName, '李四');
+  assert.equal(parsed.items[1].amount, 1200);
+  assert.equal(parsed.items[1].relationGroup, '同事');
+  assert.equal(parsed.items[1].category, '婚礼');
+  assert.equal(parsed.items[1].note, '老同学');
+  assert.equal(parsed.items[2].contactName, '王五');
+  assert.equal(parsed.items[2].amount, 800);
+  assert.equal(parsed.items[2].relationGroup, '亲戚');
+  assert.equal(parsed.items[2].note, '现金');
+  assert.equal(parsed.items[3].contactName, '赵六');
+  assert.equal(parsed.items[3].amount, 500);
+  assert.equal(parsed.items[4].category, '乔迁');
+
+  // 随礼模式不得挂接 bookId
+  const giveParsed = GiftTextParser.parseBatchText('孙九 300', GiftDirection.GIVE, '朋友', '婚礼', '2026-10-01', 'book_1');
+  assert.equal(giveParsed.items[0].bookId, '', '随礼模式必须清空 bookId');
+
+  // 2. 明细排序（date_desc / date_asc / amount_desc / amount_asc）
+  const r1 = new GiftRecord();
+  r1.id = 'r1'; r1.contactName = '张三'; r1.direction = GiftDirection.RECEIVE; r1.relationGroup = '朋友';
+  r1.category = '婚礼'; r1.amount = 600; r1.eventDate = '2026-05-01'; r1.createdAt = 10;
+  const r2 = new GiftRecord();
+  r2.id = 'r2'; r2.contactName = '张三'; r2.direction = GiftDirection.GIVE; r2.relationGroup = '朋友';
+  r2.category = '乔迁'; r2.amount = 1000; r2.eventDate = '2026-09-01'; r2.createdAt = 20;
+  const r3 = new GiftRecord();
+  r3.id = 'r3'; r3.contactName = '张伟'; r3.direction = GiftDirection.RECEIVE; r3.relationGroup = '同事';
+  r3.category = '满月'; r3.amount = 300; r3.eventDate = '2026-07-01'; r3.createdAt = 30;
+  const all = [r1, r2, r3];
+
+  const fAmtDesc = new RecordFilter(); fAmtDesc.sortMode = 'amount_desc';
+  assert.deepEqual(AnalyticsEngine.filterRecords(all, fAmtDesc).map((x) => x.id), ['r2', 'r1', 'r3']);
+  const fAmtAsc = new RecordFilter(); fAmtAsc.sortMode = 'amount_asc';
+  assert.deepEqual(AnalyticsEngine.filterRecords(all, fAmtAsc).map((x) => x.id), ['r3', 'r1', 'r2']);
+  const fDateAsc = new RecordFilter(); fDateAsc.sortMode = 'date_asc';
+  assert.deepEqual(AnalyticsEngine.filterRecords(all, fDateAsc).map((x) => x.id), ['r1', 'r3', 'r2']);
+  const fDateDesc = new RecordFilter(); fDateDesc.sortMode = 'date_desc';
+  assert.deepEqual(AnalyticsEngine.filterRecords(all, fDateDesc).map((x) => x.id), ['r2', 'r3', 'r1']);
+
+  // 3. 亲友排序（net_desc / net_asc / total_desc / recent_desc）
+  const cSums = AnalyticsEngine.computeContactSummaries([], all);
+  assert.equal(AnalyticsEngine.sortContactSummaries(cSums, 'net_desc')[0].contact.name, '张伟');
+  assert.equal(AnalyticsEngine.sortContactSummaries(cSums, 'net_asc')[0].contact.name, '张三');
+  assert.equal(AnalyticsEngine.sortContactSummaries(cSums, 'total_desc')[0].contact.name, '张三');
+  assert.equal(AnalyticsEngine.sortContactSummaries(cSums, 'recent_desc')[0].contact.name, '张三');
+
+  // 4. 记账历史往来参考（含 excludeRecordId）与仅输入时触发的联想建议
+  const hint = AnalyticsEngine.getContactHistoryHint(all, '张三', '');
+  assert.ok(hint !== null);
+  assert.equal(hint.totalReceived, 600);
+  assert.equal(hint.totalGiven, 1000);
+  assert.equal(hint.netBalance, -400);
+  assert.equal(hint.recordCount, 2);
+  assert.equal(hint.lastEventDate, '2026-09-01');
+  assert.equal(hint.lastAmount, 1000);
+  assert.equal(AnalyticsEngine.getContactHistoryHint(all, '张三', 'r2')?.recordCount, 1);
+  assert.equal(AnalyticsEngine.getContactHistoryHint(all, '不存在', ''), null);
+
+  assert.deepEqual(AnalyticsEngine.suggestContactNames([], all, '', 3), [], '空输入不得返回静态常用名');
+  assert.deepEqual(AnalyticsEngine.suggestContactNames([], all, '张', 3), ['张三', '张伟']);
+  assert.deepEqual(AnalyticsEngine.suggestContactNames([], all, '张三', 3), [], '已精确匹配时不应再提示自身');
+
+  // 5. 礼簿对账汇总纯文本（明文与脱敏双模式）
+  const plainSummary = FormatUtil.buildBookShareSummary('婚礼答谢礼簿', '婚礼', '2026-05-01', '三月十五', [r1, r3], false);
+  assert.ok(plainSummary.includes('¥900') && plainSummary.includes('玖佰元整') && plainSummary.includes('张三') && plainSummary.includes('张伟'));
+  const maskedSummary = FormatUtil.buildBookShareSummary('婚礼答谢礼簿', '婚礼', '2026-05-01', '三月十五', [r1, r3], true);
+  assert.ok(!maskedSummary.includes('600') && !maskedSummary.includes('900') && maskedSummary.includes('¥ ****'));
+});
 `;
 
   const runnerPath = path.join(tmpDir, 'run-tests.ts');
@@ -2035,7 +2126,7 @@ run('深度审计回归：严格 ISO 日期、CSV 千分位/极小值/脏数据�
       stdio: ['ignore', 'pipe', 'pipe']
     });
     process.stdout.write(out);
-    passedChecks += 12;
+    passedChecks += 13;
   } catch (err) {
     const stderr = err.stderr ? err.stderr.toString() : '';
     const stdout = err.stdout ? err.stdout.toString() : '';

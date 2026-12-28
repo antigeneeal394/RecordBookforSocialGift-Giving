@@ -7,24 +7,28 @@ import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeCons
 import { CategoryGridSelector } from '../components/CategoryGridSelector';
 import { LunarDatePickerDialog } from '../components/LunarDatePickerDialog';
 import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
+import { Contact } from '../model/Contact';
 import { GiftBook } from '../model/GiftBook';
 import { GiftRecord } from '../model/GiftRecord';
 import { RecordEditorParams } from '../model/RouteParams';
 import {
+  APP_STORAGE_AMOUNT_MASKED,
   APP_STORAGE_APP_LOCKED,
   APP_STORAGE_THEME_ID,
   AppStateService
 } from '../service/AppStateService';
+import { AnalyticsEngine, ContactHistoryHint } from '../utils/AnalyticsEngine';
 import { DateUtil } from '../utils/DateUtil';
 import { FormatUtil } from '../utils/FormatUtil';
 import { UiHelper } from '../utils/UiHelper';
 
 /**
- * 记一笔 / 编辑礼金页（支持收礼与随礼、快捷吉利金额、中文大写实时预览、农历换算、绑定礼簿、待还标记）
+ * 记一笔 / 编辑礼金页（支持收礼与随礼、快捷吉利金额、中文大写实时预览、农历换算、历史往来参考、连录模式）
  */
 @Entry
 @Component
 struct RecordEditorPage {
+  @StorageProp(APP_STORAGE_AMOUNT_MASKED) amountMasked: boolean = false;
   @StorageProp(APP_STORAGE_THEME_ID) themeId: string = ThemePalettes.DEFAULT_ID;
   @StorageLink(APP_STORAGE_APP_LOCKED) isAppLocked: boolean = false;
   @State editingId: string = '';
@@ -41,10 +45,14 @@ struct RecordEditorPage {
   @State note: string = '';
 
   @State books: GiftBook[] = [];
+  @State historyHint: ContactHistoryHint | null = null;
+  @State nameSuggestions: string[] = [];
+  @State batchSavedCount: number = 0;
   @State saving: boolean = false;
   @State pickerSeedDate: string = DateUtil.todayStr();
   @State pickerOpenTick: number = 0;
 
+  private pageScroller: Scroller = new Scroller();
   private createdAtBackup: number = 0;
   private readonly amountRows: number[][] = AppConstants.chunkNumbers(AppConstants.PRESET_AMOUNTS, 4);
   private readonly relationRows: string[][] = AppConstants.chunkStrings(AppConstants.RELATION_GROUPS, 4);
@@ -90,6 +98,7 @@ struct RecordEditorPage {
           this.repayStatus = existing.repayStatus;
           this.note = existing.note;
           this.createdAtBackup = existing.createdAt;
+          this.refreshContactHints();
           return;
         }
       }
@@ -120,6 +129,7 @@ struct RecordEditorPage {
         this.lunarDisplay = DateUtil.solarToLunar(this.eventDate).fullText;
       }
     }
+    this.refreshContactHints();
   }
 
   aboutToDisappear(): void {
@@ -131,6 +141,30 @@ struct RecordEditorPage {
 
   private palette(): ThemePalette {
     return ThemePalettes.get(this.themeId);
+  }
+
+  private refreshContactHints(): void {
+    const service: AppStateService = AppStateService.getInstance();
+    const records: GiftRecord[] = service.getRecords();
+    const contacts: Contact[] = service.getContacts();
+    this.historyHint = AnalyticsEngine.getContactHistoryHint(records, this.contactName, this.editingId);
+    this.nameSuggestions = AnalyticsEngine.suggestContactNames(contacts, records, this.contactName, 3);
+  }
+
+  private selectSuggestedName(name: string): void {
+    this.contactName = name;
+    this.contactId = '';
+    const contacts: Contact[] = AppStateService.getInstance().getContacts();
+    for (let i: number = 0; i < contacts.length; i++) {
+      if (contacts[i].name.trim() === name.trim()) {
+        this.contactId = contacts[i].id;
+        if (AppConstants.RELATION_GROUPS.includes(contacts[i].relationGroup)) {
+          this.relationGroup = contacts[i].relationGroup;
+        }
+        break;
+      }
+    }
+    this.refreshContactHints();
   }
 
   private getParsedAmount(): number {
@@ -157,7 +191,7 @@ struct RecordEditorPage {
 
   @State deleting: boolean = false;
 
-  private handleSave(): void {
+  private handleSave(continueNext: boolean = false): void {
     if (this.saving || this.deleting) {
       return;
     }
@@ -189,6 +223,22 @@ struct RecordEditorPage {
 
     AppStateService.getInstance().saveRecord(rec).then(() => {
       this.saving = false;
+      if (continueNext && this.editingId.length === 0) {
+        this.batchSavedCount += 1;
+        this.contactName = '';
+        this.contactId = '';
+        this.amountText = '';
+        this.note = '';
+        this.repayStatus = RepayStatus.NONE;
+        this.refreshContactHints();
+        try {
+          this.pageScroller.scrollEdge(Edge.Top);
+        } catch (_err) {
+          // 忽略滚动异常
+        }
+        UiHelper.showToast(this.getUIContext(), `已记入（本次连录第 ${this.batchSavedCount} 笔），可继续录入`);
+        return;
+      }
       UiHelper.showToast(this.getUIContext(), this.editingId.length > 0 ? '礼金记录已更新' : '已记入礼簿');
       UiHelper.back(this.getUIContext());
     }).catch((err: Error) => {
@@ -302,7 +352,7 @@ struct RecordEditorPage {
       .backgroundColor(ThemeColors.PAPER_CARD)
       .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
 
-      Scroll() {
+      Scroll(this.pageScroller) {
         Column({ space: 14 }) {
           // 收礼 / 随礼模式切换
           Row({ space: 10 }) {
@@ -334,6 +384,21 @@ struct RecordEditorPage {
 
           // 金额输入卡 + 传统大写金额实时预览 + 吉利金额快捷网格
           Column({ space: 10 }) {
+            if (this.batchSavedCount > 0 && this.editingId.length === 0) {
+              Row() {
+                Text(`本次已连录 ${this.batchSavedCount} 笔 · 保留事由/日期/礼簿`)
+                  .fontSize(11)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(ThemeColors.JADE_DARK)
+                  .backgroundColor(ThemeColors.JADE_SOFT)
+                  .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+                  .borderRadius(8)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+              }
+              .width('100%')
+            }
+
             Row({ space: 8 }) {
               Text('¥')
                 .fontSize(26)
@@ -427,8 +492,91 @@ struct RecordEditorPage {
                 if (val !== this.contactName) {
                   this.contactName = val;
                   this.contactId = '';
+                  this.refreshContactHints();
                 }
               })
+
+            // 仅在输入文字且未精确匹配时给出轻量联想，防止重名/错别字建档
+            if (this.nameSuggestions.length > 0) {
+              Row({ space: 6 }) {
+                Text('联想')
+                  .fontSize(11)
+                  .fontColor(ThemeColors.INK_MUTED)
+                ForEach(this.nameSuggestions, (sug: string) => {
+                  Text(sug)
+                    .fontSize(12)
+                    .fontColor(this.palette().primary)
+                    .backgroundColor(this.palette().primarySoft)
+                    .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+                    .borderRadius(10)
+                    .maxLines(1)
+                    .constraintSize({ maxWidth: 110 })
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .onClick(() => {
+                      this.selectSuggestedName(sug);
+                    })
+                }, (sug: string): string => `sug_${sug}_${this.themeId}`)
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
+            }
+
+            // 精确匹配到历史往来时展示收/送/净差额参考与一键填入上次金额
+            if (this.historyHint !== null) {
+              Column({ space: 6 }) {
+                Row({ space: 6 }) {
+                  Text('往来参考')
+                    .fontSize(11)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(ThemeColors.GOLD_DARK)
+                    .backgroundColor(ThemeColors.PAPER_CARD)
+                    .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                    .borderRadius(6)
+                  Text(`收 ${FormatUtil.formatAmount(this.historyHint.totalReceived, this.amountMasked)} · 送 ${FormatUtil.formatAmount(this.historyHint.totalGiven, this.amountMasked)}（共 ${this.historyHint.recordCount} 笔）`)
+                    .layoutWeight(1)
+                    .fontSize(12)
+                    .fontColor(ThemeColors.INK_PRIMARY)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                }
+                .width('100%')
+                .alignItems(VerticalAlign.Center)
+
+                Row({ space: 8 }) {
+                  Text(`上次：${this.historyHint.lastEventDate} ${this.historyHint.lastCategory} ${this.historyHint.lastDirection === GiftDirection.RECEIVE ? '收' : '送'} ${FormatUtil.formatAmount(this.historyHint.lastAmount, this.amountMasked)}`)
+                    .layoutWeight(1)
+                    .fontSize(11)
+                    .fontColor(ThemeColors.INK_SECONDARY)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+                  if (this.historyHint.lastAmount > 0 && this.amountText !== this.historyHint.lastAmount.toString()) {
+                    Text('填上次金额')
+                      .fontSize(11)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(ThemeColors.JADE_DARK)
+                      .backgroundColor(ThemeColors.JADE_SOFT)
+                      .border({ width: 1, color: ThemeColors.JADE_BORDER })
+                      .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+                      .borderRadius(8)
+                      .maxLines(1)
+                      .onClick(() => {
+                        if (this.historyHint !== null) {
+                          this.amountText = this.historyHint.lastAmount.toString();
+                        }
+                      })
+                  }
+                }
+                .width('100%')
+                .alignItems(VerticalAlign.Center)
+              }
+              .width('100%')
+              .padding(10)
+              .backgroundColor(ThemeColors.GOLD_SOFT)
+              .border({ width: 1, color: '#E5CFA0' })
+              .borderRadius(10)
+              .alignItems(HorizontalAlign.Start)
+            }
 
             Text('关系分组')
               .fontSize(13)
@@ -622,20 +770,61 @@ struct RecordEditorPage {
           .border({ width: 1, color: ThemeColors.PAPER_BORDER })
           .borderRadius(16)
 
-          Button(this.saving ? '正在保存...' : (this.editingId.length > 0 ? '保存修改' : '确认记入礼簿'))
+          if (this.editingId.length > 0) {
+            Button(this.saving ? '正在保存...' : '保存修改')
+              .width('100%')
+              .height(48)
+              .fontSize(16)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(ThemeColors.WHITE)
+              .backgroundColor(this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
+              .enabled(!this.saving && !this.deleting)
+              .opacity((this.saving || this.deleting) ? 0.65 : 1)
+              .borderRadius(14)
+              .margin({ top: 4, bottom: 28 })
+              .onClick(() => {
+                this.handleSave(false);
+              })
+          } else {
+            Row({ space: 10 }) {
+              Button('保存并连录')
+                .layoutWeight(1)
+                .height(48)
+                .padding({ left: 8, right: 8 })
+                .fontSize(14)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
+                .backgroundColor(this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.VERMILION_SOFT : ThemeColors.JADE_SOFT)
+                .border({
+                  width: 1,
+                  color: this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE
+                })
+                .borderRadius(14)
+                .enabled(!this.saving && !this.deleting)
+                .opacity((this.saving || this.deleting) ? 0.65 : 1)
+                .accessibilityText('保存并继续再记一笔')
+                .onClick(() => {
+                  this.handleSave(true);
+                })
+
+              Button(this.saving ? '正在保存...' : '确认记入礼簿')
+                .layoutWeight(1.2)
+                .height(48)
+                .padding({ left: 8, right: 8 })
+                .fontSize(15)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(ThemeColors.WHITE)
+                .backgroundColor(this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
+                .enabled(!this.saving && !this.deleting)
+                .opacity((this.saving || this.deleting) ? 0.65 : 1)
+                .borderRadius(14)
+                .onClick(() => {
+                  this.handleSave(false);
+                })
+            }
             .width('100%')
-            .height(48)
-            .fontSize(16)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(ThemeColors.WHITE)
-            .backgroundColor(this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
-            .enabled(!this.saving && !this.deleting)
-            .opacity((this.saving || this.deleting) ? 0.65 : 1)
-            .borderRadius(14)
             .margin({ top: 4, bottom: 28 })
-            .onClick(() => {
-              this.handleSave();
-            })
+          }
         }
         .width('100%')
         .padding(16)

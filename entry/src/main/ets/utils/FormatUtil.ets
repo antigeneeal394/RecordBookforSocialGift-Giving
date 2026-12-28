@@ -1,4 +1,5 @@
 import { GiftDirection } from '../constants/AppConstants';
+import { GiftRecord } from '../model/GiftRecord';
 
 /**
  * 金额格式化、隐私脱敏与传统礼簿中文大写金额转换工具
@@ -152,5 +153,55 @@ export class FormatUtil {
       }
     }
     return trimmed.charAt(0);
+  }
+
+  /**
+   * 生成礼簿对账汇总纯文本（供系统剪贴板仅写入复制到微信核对，严格遵守金额脱敏开关）
+   */
+  static buildBookShareSummary(
+    title: string,
+    category: string,
+    eventDate: string,
+    lunarDate: string,
+    records: GiftRecord[],
+    masked: boolean
+  ): string {
+    const safeTitle: string = title.trim().length > 0 ? title.trim() : '收礼礼簿';
+    let total: number = 0;
+    let maxVal: number = 0;
+    for (let i: number = 0; i < records.length; i++) {
+      const amt: number = Number.isFinite(records[i].amount) ? records[i].amount : 0;
+      total += amt;
+      if (amt > maxVal) {
+        maxVal = amt;
+      }
+    }
+    const roundedTotal: number = Math.round(total * 100) / 100;
+    const avgVal: number = records.length > 0 ? Math.round((total / records.length) * 100) / 100 : 0;
+
+    const lines: string[] = [
+      `《${safeTitle}》汇总（${category}）`,
+      eventDate.length > 0 ? `日期：${eventDate}${lunarDate.length > 0 ? `（农历${lunarDate}）` : ''}` : '日期：未设置',
+      `笔数：共 ${records.length} 笔`,
+      masked
+        ? `合计：¥ ****（金额已脱敏）`
+        : `合计：${FormatUtil.formatAmount(roundedTotal, false)}（${FormatUtil.toChineseCapitalAmount(roundedTotal)}）`,
+      `最高：${FormatUtil.formatAmount(maxVal, masked)} · 人均：${FormatUtil.formatAmount(avgVal, masked)}`
+    ];
+
+    if (records.length > 0) {
+      lines.push('---');
+      const maxRows: number = 100;
+      const limit: number = records.length < maxRows ? records.length : maxRows;
+      for (let i: number = 0; i < limit; i++) {
+        const rec: GiftRecord = records[i];
+        const noteSuffix: string = rec.note.trim().length > 0 ? ` · ${rec.note.trim()}` : '';
+        lines.push(`${i + 1}. ${rec.contactName}  ${FormatUtil.formatAmount(rec.amount, masked)}（${rec.relationGroup}）${noteSuffix}`);
+      }
+      if (records.length > maxRows) {
+        lines.push(`…其余 ${records.length - maxRows} 笔请在应用内导出 CSV 查看`);
+      }
+    }
+    return lines.join('\n');
   }
 }

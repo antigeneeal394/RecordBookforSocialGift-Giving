@@ -28,3 +28,10 @@ export interface ReminderEditorParams {
 export interface AppInfoParams {
   section?: string;
 }
+
+export interface BatchImportParams {
+  presetDirection?: GiftDirection;
+  presetBookId?: string;
+  presetCategory?: string;
+  presetEventDate?: string;
+}
