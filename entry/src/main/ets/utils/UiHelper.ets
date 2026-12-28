@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { UIContext } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
+import { MotionConstants } from '../constants/MotionConstants';
 import { Logger } from './Logger';
 
 /**
@@ -8,6 +9,9 @@ import { Logger } from './Logger';
  * 集中捕获 @throws 异常，避免各页面产生废弃接口或未捕获异常编译告警
  */
 export class UiHelper {
+  private static lastPushUrl: string = '';
+  private static lastPushTime: number = 0;
+
   static showToast(uiContext: UIContext, message: string): void {
     try {
       uiContext.getPromptAction().showToast({ message: message });
@@ -18,6 +22,12 @@ export class UiHelper {
   }
 
   static pushUrl(uiContext: UIContext, url: string, params?: Object): void {
+    const now: number = Date.now();
+    if (url === UiHelper.lastPushUrl && now - UiHelper.lastPushTime < MotionConstants.ROUTE_THROTTLE_MS) {
+      return;
+    }
+    UiHelper.lastPushUrl = url;
+    UiHelper.lastPushTime = now;
     try {
       const promise: Promise<void> = params !== undefined
         ? uiContext.getRouter().pushUrl({ url: url, params: params })

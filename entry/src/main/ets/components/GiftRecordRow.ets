@@ -1,4 +1,5 @@
 import { AppConstants, CategoryOption, GiftDirection, RepayStatus } from '../constants/AppConstants';
+import { MotionConstants } from '../constants/MotionConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
 import { GiftRecord } from '../model/GiftRecord';
 import { PrivacyMaskText } from './PrivacyMaskText';
@@ -13,6 +14,30 @@ export struct GiftRecordRow {
   @Prop bookTitle: string = '';
   onRowClick: (record: GiftRecord) => void = (): void => {};
   onToggleRepay: (record: GiftRecord) => void = (): void => {};
+
+  @Styles
+  rowNormalStyle() {
+    .scale({ x: 1, y: 1 })
+    .opacity(1)
+  }
+
+  @Styles
+  rowPressedStyle() {
+    .scale({ x: 0.985, y: 0.985 })
+    .opacity(0.86)
+  }
+
+  @Styles
+  pillNormalStyle() {
+    .scale({ x: 1, y: 1 })
+    .opacity(1)
+  }
+
+  @Styles
+  pillPressedStyle() {
+    .scale({ x: 0.93, y: 0.93 })
+    .opacity(0.82)
+  }
 
   private getCategory(): CategoryOption {
     return AppConstants.getCategoryOption(this.record.category);
@@ -87,6 +112,11 @@ export struct GiftRecordRow {
       .layoutWeight(1)
       .padding({ left: 12, right: 6, top: 12, bottom: 12 })
       .alignItems(VerticalAlign.Center)
+      .stateStyles({
+        normal: this.rowNormalStyle,
+        pressed: this.rowPressedStyle
+      })
+      .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
       .onClick(() => {
         this.onRowClick(this.record);
       })
@@ -113,6 +143,11 @@ export struct GiftRecordRow {
           bottom: this.record.repayStatus === RepayStatus.NONE ? 12 : 2
         })
         .alignItems(HorizontalAlign.End)
+        .stateStyles({
+          normal: this.rowNormalStyle,
+          pressed: this.rowPressedStyle
+        })
+        .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
         .onClick(() => {
           this.onRowClick(this.record);
         })
@@ -127,6 +162,11 @@ export struct GiftRecordRow {
             .padding({ left: 8, right: 8, top: 3, bottom: 3 })
             .margin({ right: 12, bottom: 10 })
             .borderRadius(8)
+            .stateStyles({
+              normal: this.pillNormalStyle,
+              pressed: this.pillPressedStyle
+            })
+            .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
             .onClick(() => {
               this.onToggleRepay(this.record);
             })
@@ -139,6 +179,11 @@ export struct GiftRecordRow {
             .padding({ left: 8, right: 8, top: 3, bottom: 3 })
             .margin({ right: 12, bottom: 10 })
             .borderRadius(8)
+            .stateStyles({
+              normal: this.pillNormalStyle,
+              pressed: this.pillPressedStyle
+            })
+            .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
             .onClick(() => {
               this.onToggleRepay(this.record);
             })

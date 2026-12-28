@@ -3,6 +3,7 @@ import {
   GiftDirection,
   RepayStatus
 } from '../constants/AppConstants';
+import { MotionConstants } from '../constants/MotionConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { CategoryGridSelector } from '../components/CategoryGridSelector';
 import { LunarDatePickerDialog } from '../components/LunarDatePickerDialog';
@@ -54,8 +55,21 @@ struct RecordEditorPage {
 
   private pageScroller: Scroller = new Scroller();
   private createdAtBackup: number = 0;
+  private hintTimer: number = -1;
   private readonly amountRows: number[][] = AppConstants.chunkNumbers(AppConstants.PRESET_AMOUNTS, 4);
   private readonly relationRows: string[][] = AppConstants.chunkStrings(AppConstants.RELATION_GROUPS, 4);
+
+  @Styles
+  tapNormalStyle() {
+    .scale({ x: 1, y: 1 })
+    .opacity(1)
+  }
+
+  @Styles
+  tapPressedStyle() {
+    .scale({ x: 0.95, y: 0.95 })
+    .opacity(0.84)
+  }
 
   datePickerController: CustomDialogController | null = new CustomDialogController({
     builder: LunarDatePickerDialog({
@@ -98,7 +112,7 @@ struct RecordEditorPage {
           this.repayStatus = existing.repayStatus;
           this.note = existing.note;
           this.createdAtBackup = existing.createdAt;
-          this.refreshContactHints();
+          this.refreshContactHints(false);
           return;
         }
       }
@@ -129,29 +143,57 @@ struct RecordEditorPage {
         this.lunarDisplay = DateUtil.solarToLunar(this.eventDate).fullText;
       }
     }
-    this.refreshContactHints();
+    this.refreshContactHints(false);
   }
 
   aboutToDisappear(): void {
+    this.clearHintTimer();
     if (this.datePickerController !== null) {
       this.datePickerController.close();
       this.datePickerController = null;
     }
   }
 
+  private clearHintTimer(): void {
+    if (this.hintTimer >= 0) {
+      clearTimeout(this.hintTimer);
+      this.hintTimer = -1;
+    }
+  }
+
+  private scheduleContactHints(): void {
+    this.clearHintTimer();
+    this.hintTimer = setTimeout(() => {
+      this.hintTimer = -1;
+      this.refreshContactHints(true);
+    }, MotionConstants.HINT_DEBOUNCE_MS);
+  }
+
   private palette(): ThemePalette {
     return ThemePalettes.get(this.themeId);
   }
 
-  private refreshContactHints(): void {
+  private refreshContactHints(animate: boolean): void {
     const service: AppStateService = AppStateService.getInstance();
     const records: GiftRecord[] = service.getRecords();
     const contacts: Contact[] = service.getContacts();
-    this.historyHint = AnalyticsEngine.getContactHistoryHint(records, this.contactName, this.editingId);
-    this.nameSuggestions = AnalyticsEngine.suggestContactNames(contacts, records, this.contactName, 3);
+    const nextHint: ContactHistoryHint | null =
+      AnalyticsEngine.getContactHistoryHint(records, this.contactName, this.editingId);
+    const nextSug: string[] =
+      AnalyticsEngine.suggestContactNames(contacts, records, this.contactName, 3);
+    if (animate) {
+      MotionConstants.runAnimate(this.getUIContext(), 160, () => {
+        this.historyHint = nextHint;
+        this.nameSuggestions = nextSug;
+      });
+    } else {
+      this.historyHint = nextHint;
+      this.nameSuggestions = nextSug;
+    }
   }
 
   private selectSuggestedName(name: string): void {
+    this.clearHintTimer();
     this.contactName = name;
     this.contactId = '';
     const contacts: Contact[] = AppStateService.getInstance().getContacts();
@@ -164,7 +206,7 @@ struct RecordEditorPage {
         break;
       }
     }
-    this.refreshContactHints();
+    this.refreshContactHints(true);
   }
 
   private getParsedAmount(): number {
@@ -224,18 +266,18 @@ struct RecordEditorPage {
     AppStateService.getInstance().saveRecord(rec).then(() => {
       this.saving = false;
       if (continueNext && this.editingId.length === 0) {
-        this.batchSavedCount += 1;
-        this.contactName = '';
-        this.contactId = '';
-        this.amountText = '';
-        this.note = '';
-        this.repayStatus = RepayStatus.NONE;
-        this.refreshContactHints();
-        try {
-          this.pageScroller.scrollEdge(Edge.Top);
-        } catch (_err) {
-          // 忽略滚动异常
-        }
+        this.clearHintTimer();
+        MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
+          this.batchSavedCount += 1;
+          this.contactName = '';
+          this.contactId = '';
+          this.amountText = '';
+          this.note = '';
+          this.repayStatus = RepayStatus.NONE;
+          this.historyHint = null;
+          this.nameSuggestions = [];
+        });
+        MotionConstants.scrollToTopSmooth(this.pageScroller);
         UiHelper.showToast(this.getUIContext(), `已记入（本次连录第 ${this.batchSavedCount} 笔），可继续录入`);
         return;
       }
@@ -492,7 +534,7 @@ struct RecordEditorPage {
                 if (val !== this.contactName) {
                   this.contactName = val;
                   this.contactId = '';
-                  this.refreshContactHints();
+                  this.scheduleContactHints();
                 }
               })
 
@@ -512,6 +554,11 @@ struct RecordEditorPage {
                     .maxLines(1)
                     .constraintSize({ maxWidth: 110 })
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .stateStyles({
+                      normal: this.tapNormalStyle,
+                      pressed: this.tapPressedStyle
+                    })
+                    .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                     .onClick(() => {
                       this.selectSuggestedName(sug);
                     })
@@ -519,6 +566,7 @@ struct RecordEditorPage {
               }
               .width('100%')
               .alignItems(VerticalAlign.Center)
+              .transition(TransitionEffect.OPACITY.animation({ duration: 150, curve: Curve.FastOutSlowIn }))
             }
 
             // 精确匹配到历史往来时展示收/送/净差额参考与一键填入上次金额
@@ -560,6 +608,11 @@ struct RecordEditorPage {
                       .padding({ left: 8, right: 8, top: 3, bottom: 3 })
                       .borderRadius(8)
                       .maxLines(1)
+                      .stateStyles({
+                        normal: this.tapNormalStyle,
+                        pressed: this.tapPressedStyle
+                      })
+                      .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                       .onClick(() => {
                         if (this.historyHint !== null) {
                           this.amountText = this.historyHint.lastAmount.toString();
@@ -576,6 +629,7 @@ struct RecordEditorPage {
               .border({ width: 1, color: '#E5CFA0' })
               .borderRadius(10)
               .alignItems(HorizontalAlign.Start)
+              .transition(TransitionEffect.OPACITY.animation({ duration: 160, curve: Curve.FastOutSlowIn }))
             }
 
             Text('关系分组')

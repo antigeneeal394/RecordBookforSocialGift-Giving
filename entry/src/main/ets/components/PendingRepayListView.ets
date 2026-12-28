@@ -1,4 +1,5 @@
 import { AppConstants, CategoryOption, GiftDirection, RepayStatus } from '../constants/AppConstants';
+import { MotionConstants } from '../constants/MotionConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
 import { EmptyStateView } from './EmptyStateView';
 import { PrivacyMaskText } from './PrivacyMaskText';
@@ -47,7 +48,9 @@ export struct PendingRepayListView {
   @State selectedCategory: string = 'ALL';
   @State sortMode: string = 'date_desc';
 
+  private allPendingCache: GiftRecord[] = [];
   private togglingIds: Set<string> = new Set<string>();
+  private searchTimer: number = -1;
 
   private readonly sortOptions: SortOptionItem[] = [
     new SortOptionItem('date_desc', '最新优先'),
@@ -55,8 +58,39 @@ export struct PendingRepayListView {
     new SortOptionItem('amount_desc', '金额高到低')
   ];
 
+  @Styles
+  tapNormalStyle() {
+    .scale({ x: 1, y: 1 })
+    .opacity(1)
+  }
+
+  @Styles
+  tapPressedStyle() {
+    .scale({ x: 0.95, y: 0.95 })
+    .opacity(0.84)
+  }
+
   aboutToAppear(): void {
     this.refreshData();
+  }
+
+  aboutToDisappear(): void {
+    this.clearSearchTimer();
+  }
+
+  private clearSearchTimer(): void {
+    if (this.searchTimer >= 0) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = -1;
+    }
+  }
+
+  private scheduleSearchFilter(): void {
+    this.clearSearchTimer();
+    this.searchTimer = setTimeout(() => {
+      this.searchTimer = -1;
+      this.applyFiltersAndSort();
+    }, MotionConstants.SEARCH_DEBOUNCE_MS);
   }
 
   refreshData(): void {
@@ -67,6 +101,7 @@ export struct PendingRepayListView {
         allPending.push(allRecords[i]);
       }
     }
+    this.allPendingCache = allPending;
     this.allPendingCount = allPending.length;
     const chips: PendingCategoryChip[] = AnalyticsEngine.buildPendingCategoryChips(allPending);
     this.categoryChips = chips;
@@ -85,8 +120,12 @@ export struct PendingRepayListView {
       }
     }
 
+    this.applyFiltersAndSort();
+  }
+
+  private applyFiltersAndSort(): void {
     const filtered: GiftRecord[] = AnalyticsEngine.filterAndSortPendingRepay(
-      allPending,
+      this.allPendingCache,
       this.searchKeyword,
       this.selectedCategory,
       this.sortMode
@@ -194,7 +233,7 @@ export struct PendingRepayListView {
             .padding({ left: 4, right: 4 })
             .onChange((val: string) => {
               this.searchKeyword = val;
-              this.refreshData();
+              this.scheduleSearchFilter();
             })
 
           if (this.searchKeyword.length > 0) {
@@ -205,8 +244,9 @@ export struct PendingRepayListView {
               .fontColor(ThemeColors.INK_MUTED)
               .padding({ left: 10, right: 8 })
               .onClick(() => {
+                this.clearSearchTimer();
                 this.searchKeyword = '';
-                this.refreshData();
+                this.applyFiltersAndSort();
               })
           }
         }
@@ -235,9 +275,19 @@ export struct PendingRepayListView {
                     color: ThemeColors.PAPER_BORDER
                   })
                   .borderRadius(15)
+                  .stateStyles({
+                    normal: this.tapNormalStyle,
+                    pressed: this.tapPressedStyle
+                  })
+                  .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                   .onClick(() => {
-                    this.selectedCategory = chip.key;
-                    this.refreshData();
+                    if (this.selectedCategory === chip.key) {
+                      return;
+                    }
+                    MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
+                      this.selectedCategory = chip.key;
+                      this.applyFiltersAndSort();
+                    });
                   })
               }, (chip: PendingCategoryChip): string => `cat_${chip.key}_${chip.count}_${this.selectedCategory === chip.key ? 1 : 0}`)
             }
@@ -265,9 +315,19 @@ export struct PendingRepayListView {
                   .fontColor(this.sortMode === opt.key ? ThemeColors.AMBER : ThemeColors.INK_SECONDARY)
                   .backgroundColor(this.sortMode === opt.key ? ThemeColors.AMBER_SOFT : ThemeColors.PAPER_SURFACE)
                   .borderRadius(14)
+                  .stateStyles({
+                    normal: this.tapNormalStyle,
+                    pressed: this.tapPressedStyle
+                  })
+                  .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                   .onClick(() => {
-                    this.sortMode = opt.key;
-                    this.refreshData();
+                    if (this.sortMode === opt.key) {
+                      return;
+                    }
+                    MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
+                      this.sortMode = opt.key;
+                      this.applyFiltersAndSort();
+                    });
                   })
               }, (opt: SortOptionItem): string => `sort_${opt.key}_${this.sortMode === opt.key ? 1 : 0}`)
             }

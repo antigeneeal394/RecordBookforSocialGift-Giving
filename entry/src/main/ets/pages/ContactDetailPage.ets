@@ -1,4 +1,5 @@
 import { AppConstants, GiftDirection } from '../constants/AppConstants';
+import { MotionConstants } from '../constants/MotionConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { GiftRecordRow } from '../components/GiftRecordRow';
@@ -97,12 +98,10 @@ struct ContactDetailPage {
     this.editRelation = this.contact.relationGroup;
     this.editPhone = this.contact.phone;
     this.editNote = this.contact.note;
-    this.editingProfile = true;
-    try {
-      this.pageScroller.scrollEdge(Edge.Top);
-    } catch (_err) {
-      // 忽略尚未挂载时的滚动调用
-    }
+    MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
+      this.editingProfile = true;
+    });
+    MotionConstants.scrollToTopSmooth(this.pageScroller);
   }
 
   @State deleting: boolean = false;

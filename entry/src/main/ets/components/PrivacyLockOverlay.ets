@@ -1,3 +1,4 @@
+import { MotionConstants } from '../constants/MotionConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { APP_STORAGE_THEME_ID } from '../service/AppStateService';
 import { BiometricAuthOutcome, PrivacyService } from '../service/PrivacyService';
@@ -22,6 +23,18 @@ export struct PrivacyLockOverlay {
     ['7', '8', '9'],
     ['生物', '0', '删除']
   ];
+
+  @Styles
+  keyNormalStyle() {
+    .scale({ x: 1, y: 1 })
+    .opacity(1)
+  }
+
+  @Styles
+  keyPressedStyle() {
+    .scale({ x: 0.92, y: 0.92 })
+    .opacity(0.82)
+  }
 
   aboutToAppear(): void {
     this.biometricEnabled = PrivacyService.getInstance().getSettings().biometricEnabled;
@@ -164,6 +177,11 @@ export struct PrivacyLockOverlay {
                     )
                     .border({ width: 1, color: ThemeColors.PAPER_BORDER })
                     .borderRadius(28)
+                    .stateStyles({
+                      normal: this.keyNormalStyle,
+                      pressed: this.keyPressedStyle
+                    })
+                    .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                     .onClick(() => {
                       this.handleKeyPress(key);
                     })

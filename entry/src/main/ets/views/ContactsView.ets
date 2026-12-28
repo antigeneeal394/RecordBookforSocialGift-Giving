@@ -1,4 +1,5 @@
 import { GiftDirection } from '../constants/AppConstants';
+import { MotionConstants } from '../constants/MotionConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { PrivacyMaskText } from '../components/PrivacyMaskText';
@@ -28,9 +29,41 @@ export struct ContactsView {
   @State totalPendingContacts: number = 0;
 
   private readonly relationTabs: string[] = ['全部', '亲戚', '朋友', '同事', '同学', '邻里', '长辈', '其他'];
+  private searchTimer: number = -1;
+
+  @Styles
+  tapNormalStyle() {
+    .scale({ x: 1, y: 1 })
+    .opacity(1)
+  }
+
+  @Styles
+  tapPressedStyle() {
+    .scale({ x: 0.95, y: 0.95 })
+    .opacity(0.84)
+  }
 
   aboutToAppear(): void {
     this.refreshData();
+  }
+
+  aboutToDisappear(): void {
+    this.clearSearchTimer();
+  }
+
+  private clearSearchTimer(): void {
+    if (this.searchTimer >= 0) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = -1;
+    }
+  }
+
+  private scheduleSearchFilter(): void {
+    this.clearSearchTimer();
+    this.searchTimer = setTimeout(() => {
+      this.searchTimer = -1;
+      this.applyFiltersAndSort();
+    }, MotionConstants.SEARCH_DEBOUNCE_MS);
   }
 
   private palette(): ThemePalette {
@@ -38,18 +71,20 @@ export struct ContactsView {
   }
 
   private cycleSortMode(): void {
-    if (this.sortMode === 'default') {
-      this.sortMode = 'total_desc';
-    } else if (this.sortMode === 'total_desc') {
-      this.sortMode = 'net_desc';
-    } else if (this.sortMode === 'net_desc') {
-      this.sortMode = 'net_asc';
-    } else if (this.sortMode === 'net_asc') {
-      this.sortMode = 'recent_desc';
-    } else {
-      this.sortMode = 'default';
-    }
-    this.refreshData();
+    MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
+      if (this.sortMode === 'default') {
+        this.sortMode = 'total_desc';
+      } else if (this.sortMode === 'total_desc') {
+        this.sortMode = 'net_desc';
+      } else if (this.sortMode === 'net_desc') {
+        this.sortMode = 'net_asc';
+      } else if (this.sortMode === 'net_asc') {
+        this.sortMode = 'recent_desc';
+      } else {
+        this.sortMode = 'default';
+      }
+      this.applyFiltersAndSort();
+    });
   }
 
   private getSortLabel(): string {
@@ -72,16 +107,24 @@ export struct ContactsView {
     const service: AppStateService = AppStateService.getInstance();
     const contacts: Contact[] = service.getContacts();
     const records: GiftRecord[] = service.getRecords();
-    this.allSummaries = AnalyticsEngine.computeContactSummaries(contacts, records);
+    const summaries: ContactLedgerSummary[] = AnalyticsEngine.computeContactSummaries(contacts, records);
+    this.allSummaries = summaries;
 
     let pendingCount: number = 0;
+    for (let i: number = 0; i < summaries.length; i++) {
+      if (summaries[i].pendingRepayCount > 0) {
+        pendingCount++;
+      }
+    }
+    this.totalPendingContacts = pendingCount;
+    this.applyFiltersAndSort();
+  }
+
+  private applyFiltersAndSort(): void {
     const kw: string = this.searchKeyword.trim().toLowerCase();
     const filtered: ContactLedgerSummary[] = [];
     for (let i: number = 0; i < this.allSummaries.length; i++) {
       const s: ContactLedgerSummary = this.allSummaries[i];
-      if (s.pendingRepayCount > 0) {
-        pendingCount++;
-      }
       if (this.selectedRelation !== '全部' && s.contact.relationGroup !== this.selectedRelation) {
         continue;
       }
@@ -95,7 +138,6 @@ export struct ContactsView {
       }
       filtered.push(s);
     }
-    this.totalPendingContacts = pendingCount;
     this.visibleSummaries = AnalyticsEngine.sortContactSummaries(filtered, this.sortMode);
   }
 
@@ -170,6 +212,11 @@ export struct ContactsView {
             .padding({ left: 10, right: 10, top: 4, bottom: 4 })
             .borderRadius(12)
             .accessibilityText(`当前排序：${this.getSortLabel()}，点击切换`)
+            .stateStyles({
+              normal: this.tapNormalStyle,
+              pressed: this.tapPressedStyle
+            })
+            .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
             .onClick(() => {
               this.cycleSortMode();
             })
@@ -193,7 +240,7 @@ export struct ContactsView {
             .padding({ left: 4, right: 4 })
             .onChange((val: string) => {
               this.searchKeyword = val;
-              this.refreshData();
+              this.scheduleSearchFilter();
             })
 
           if (this.searchKeyword.length > 0) {
@@ -204,8 +251,9 @@ export struct ContactsView {
               .fontColor(ThemeColors.INK_MUTED)
               .padding({ left: 8, right: 6 })
               .onClick(() => {
+                this.clearSearchTimer();
                 this.searchKeyword = '';
-                this.refreshData();
+                this.applyFiltersAndSort();
               })
           }
         }
@@ -230,9 +278,19 @@ export struct ContactsView {
                 })
                 .padding({ left: 13, right: 13, top: 6, bottom: 6 })
                 .borderRadius(16)
+                .stateStyles({
+                  normal: this.tapNormalStyle,
+                  pressed: this.tapPressedStyle
+                })
+                .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                 .onClick(() => {
-                  this.selectedRelation = rel;
-                  this.refreshData();
+                  if (this.selectedRelation === rel) {
+                    return;
+                  }
+                  MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
+                    this.selectedRelation = rel;
+                    this.applyFiltersAndSort();
+                  });
                 })
             }, (rel: string): string => `rel_${rel}_${this.themeId}_${this.selectedRelation === rel ? 1 : 0}`)
           }

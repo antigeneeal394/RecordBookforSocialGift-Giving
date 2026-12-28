@@ -1,4 +1,5 @@
 import { AppConstants, CategoryOption, GiftDirection, ReminderStatus, RepayStatus } from '../constants/AppConstants';
+import { MotionConstants } from '../constants/MotionConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { PendingRepayListView } from '../components/PendingRepayListView';
@@ -41,6 +42,20 @@ export struct CalendarProfileView {
   @State showCompleted: boolean = false;
   @State showAllUpcoming: boolean = false;
   @State showAllSelectedDayRecords: boolean = false;
+
+  private segmentTabsController: TabsController = new TabsController();
+
+  @Styles
+  tapNormalStyle() {
+    .scale({ x: 1, y: 1 })
+    .opacity(1)
+  }
+
+  @Styles
+  tapPressedStyle() {
+    .scale({ x: 0.95, y: 0.95 })
+    .opacity(0.84)
+  }
 
   @State todayStr: string = '';
   @State selectedDate: string = '';
@@ -211,14 +226,33 @@ export struct CalendarProfileView {
       this.displayMonth === todayParts.month;
   }
 
+  private switchSegment(index: number): void {
+    if (this.activeSegment === index) {
+      return;
+    }
+    if (index === 1) {
+      this.showYearMonthPicker = false;
+    }
+    this.activeSegment = index;
+    try {
+      this.segmentTabsController.changeIndex(index);
+    } catch (_err) {
+      // 首次挂载前由 Tabs index 属性同步
+    }
+  }
+
   private toggleYearMonthPicker(): void {
     if (this.showYearMonthPicker) {
-      this.showYearMonthPicker = false;
+      MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
+        this.showYearMonthPicker = false;
+      });
       return;
     }
     this.pickerYear = this.displayYear;
     this.refreshPickerYearEvents();
-    this.showYearMonthPicker = true;
+    MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
+      this.showYearMonthPicker = true;
+    });
   }
 
   private shiftPickerYear(deltaYears: number): void {
@@ -511,8 +545,13 @@ export struct CalendarProfileView {
             color: ThemeColors.PAPER_BORDER
           })
           .borderRadius(10)
+          .stateStyles({
+            normal: this.tapNormalStyle,
+            pressed: this.tapPressedStyle
+          })
+          .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
           .onClick(() => {
-            this.activeSegment = 0;
+            this.switchSegment(0);
           })
 
           Row({ space: 5 }) {
@@ -541,9 +580,13 @@ export struct CalendarProfileView {
             color: ThemeColors.PAPER_BORDER
           })
           .borderRadius(10)
+          .stateStyles({
+            normal: this.tapNormalStyle,
+            pressed: this.tapPressedStyle
+          })
+          .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
           .onClick(() => {
-            this.showYearMonthPicker = false;
-            this.activeSegment = 1;
+            this.switchSegment(1);
           })
         }
         .width('100%')
@@ -555,8 +598,10 @@ export struct CalendarProfileView {
       .width('100%')
       .padding({ left: 16, right: 16, bottom: 10 })
 
-      // 分段 0：人情日历（黄历抬头融合月历 + 即将到来的人情提醒）
-      if (this.activeSegment === 0) {
+      // 使用 Tabs 保活「人情日历」与「待还备忘」，避免切换时销毁重建月历网格和虚拟化列表
+      Tabs({ barPosition: BarPosition.Start, index: this.activeSegment, controller: this.segmentTabsController }) {
+        TabContent() {
+        // 分段 0：人情日历（黄历抬头融合月历 + 即将到来的人情提醒）
         Scroll() {
           Column({ space: 16 }) {
             // 一体化新中式黄历月历卡（顶部紧致主题黄历条 + 页内直选年月/可翻动月历 + 当日事件明细）
@@ -1489,10 +1534,13 @@ export struct CalendarProfileView {
           .width('100%')
           .padding({ left: 16, right: 16 })
         }
-        .layoutWeight(1)
+        .width('100%')
+        .height('100%')
         .scrollBar(BarState.Off)
-      } else {
-        // 分段 1：待还备忘（外层原生 Column 承接 layoutWeight，确保内嵌虚拟化 List 满高流畅滚动）
+        }
+
+        TabContent() {
+        // 分段 1：待还备忘（外层原生 Column 承接满高尺寸，确保内嵌虚拟化 List 满高流畅滚动）
         Column() {
           PendingRepayListView({
             showEmptyBackAction: false,
@@ -1500,8 +1548,20 @@ export struct CalendarProfileView {
           })
         }
         .width('100%')
-        .layoutWeight(1)
+        .height('100%')
+        }
       }
+      .barHeight(0)
+      .scrollable(false)
+      .animationDuration(MotionConstants.SEGMENT_MS)
+      .onChange((index: number) => {
+        if (index === 1) {
+          this.showYearMonthPicker = false;
+        }
+        this.activeSegment = index;
+      })
+      .layoutWeight(1)
+      .width('100%')
     }
     .width('100%')
     .height('100%')

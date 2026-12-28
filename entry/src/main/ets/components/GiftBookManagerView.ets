@@ -1,4 +1,5 @@
 import { AppConstants, BookCoverOption } from '../constants/AppConstants';
+import { MotionConstants } from '../constants/MotionConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { CategoryGridSelector } from './CategoryGridSelector';
 import { EmptyStateView } from './EmptyStateView';
@@ -37,6 +38,7 @@ export struct GiftBookManagerView {
   @State formTitle: string = '';
   @State formCategory: string = '婚礼';
   @State formDate: string = DateUtil.todayStr();
+  @State formLunarText: string = DateUtil.toLunarText(DateUtil.todayStr());
   @State formCoverColor: string = '#B82925';
   @State formNote: string = '';
   @State pickerSeedDate: string = DateUtil.todayStr();
@@ -55,6 +57,7 @@ export struct GiftBookManagerView {
       openTick: this.pickerOpenTick,
       onConfirm: (pickedDate: string): void => {
         this.formDate = pickedDate;
+        this.formLunarText = DateUtil.toLunarText(pickedDate);
       }
     }),
     autoCancel: true,
@@ -64,15 +67,13 @@ export struct GiftBookManagerView {
   });
 
   private scrollToTop(): void {
-    try {
-      this.listScroller.scrollEdge(Edge.Top);
-    } catch (_err) {
-      // 首次渲染前尚未挂载 Scroller 时安全忽略
-    }
+    MotionConstants.scrollToTopSmooth(this.listScroller);
   }
 
   private setFormVisible(visible: boolean): void {
-    this.showFormPanel = visible;
+    MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
+      this.showFormPanel = visible;
+    });
     this.onFormVisibleChange(visible);
   }
 
@@ -112,6 +113,7 @@ export struct GiftBookManagerView {
     this.formTitle = '';
     this.formCategory = '婚礼';
     this.formDate = DateUtil.todayStr();
+    this.formLunarText = DateUtil.toLunarText(this.formDate);
     this.formCoverColor = '#B82925';
     this.formNote = '';
     this.setFormVisible(true);
@@ -124,6 +126,7 @@ export struct GiftBookManagerView {
     this.formTitle = book.title;
     this.formCategory = book.category;
     this.formDate = book.eventDate;
+    this.formLunarText = DateUtil.toLunarText(book.eventDate);
     this.formCoverColor = book.coverColor;
     this.formNote = book.note;
     this.setFormVisible(true);
@@ -273,7 +276,7 @@ export struct GiftBookManagerView {
             .alignItems(VerticalAlign.Center)
 
             Row() {
-              Text(`日期：${this.formDate}（农历${DateUtil.toLunarText(this.formDate)}）`)
+              Text(`日期：${this.formDate}（农历${this.formLunarText}）`)
                 .layoutWeight(1)
                 .padding({ right: 8 })
                 .maxLines(1)

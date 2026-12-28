@@ -1,4 +1,5 @@
 import { GiftDirection } from '../constants/AppConstants';
+import { MotionConstants } from '../constants/MotionConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { BarTrendChart } from '../components/BarTrendChart';
 import { EmptyStateView } from '../components/EmptyStateView';
@@ -33,6 +34,18 @@ export struct AnalyticsView {
   @State categoryTotal: number = 0;
   @State monthlyStats: MonthlyStat[] = [];
   @State topContacts: ContactRankItem[] = [];
+
+  @Styles
+  tapNormalStyle() {
+    .scale({ x: 1, y: 1 })
+    .opacity(1)
+  }
+
+  @Styles
+  tapPressedStyle() {
+    .scale({ x: 0.95, y: 0.95 })
+    .opacity(0.84)
+  }
 
   aboutToAppear(): void {
     this.refreshData();
@@ -97,9 +110,19 @@ export struct AnalyticsView {
       .backgroundColor(this.breakdownMode === key ? this.palette().primary : ThemeColors.PAPER_SURFACE)
       .padding({ left: 10, right: 10, top: 6, bottom: 6 })
       .borderRadius(12)
+      .stateStyles({
+        normal: this.tapNormalStyle,
+        pressed: this.tapPressedStyle
+      })
+      .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
       .onClick(() => {
-        this.breakdownMode = key;
-        this.refreshData();
+        if (this.breakdownMode === key) {
+          return;
+        }
+        MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
+          this.breakdownMode = key;
+          this.refreshData();
+        });
       })
   }
 
@@ -134,9 +157,19 @@ export struct AnalyticsView {
               .border({ width: 1, color: this.selectedYear === 0 ? this.palette().primary : ThemeColors.PAPER_BORDER })
               .padding({ left: 14, right: 14, top: 6, bottom: 6 })
               .borderRadius(16)
+              .stateStyles({
+                normal: this.tapNormalStyle,
+                pressed: this.tapPressedStyle
+              })
+              .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
               .onClick(() => {
-                this.selectedYear = 0;
-                this.refreshData();
+                if (this.selectedYear === 0) {
+                  return;
+                }
+                MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
+                  this.selectedYear = 0;
+                  this.refreshData();
+                });
               })
 
             ForEach(this.availableYears, (y: number) => {
@@ -148,9 +181,19 @@ export struct AnalyticsView {
                 .border({ width: 1, color: this.selectedYear === y ? this.palette().primary : ThemeColors.PAPER_BORDER })
                 .padding({ left: 14, right: 14, top: 6, bottom: 6 })
                 .borderRadius(16)
+                .stateStyles({
+                  normal: this.tapNormalStyle,
+                  pressed: this.tapPressedStyle
+                })
+                .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                 .onClick(() => {
-                  this.selectedYear = y;
-                  this.refreshData();
+                  if (this.selectedYear === y) {
+                    return;
+                  }
+                  MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
+                    this.selectedYear = y;
+                    this.refreshData();
+                  });
                 })
             }, (y: number): string => `ay_${y}_${this.themeId}_${this.selectedYear === y ? 1 : 0}`)
           }

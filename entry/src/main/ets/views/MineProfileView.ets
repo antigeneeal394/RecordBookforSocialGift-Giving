@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { AppConstants } from '../constants/AppConstants';
+import { MotionConstants } from '../constants/MotionConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { AppInfoParams } from '../model/RouteParams';
 import { BackupImportSummary, BackupPayload, LatestBackupInfo, PrivacySettings } from '../model/SettingsModel';
@@ -40,6 +41,18 @@ export struct MineProfileView {
 
   private filePickerBusy: boolean = false;
   private biometricAuthBusy: boolean = false;
+
+  @Styles
+  tapNormalStyle() {
+    .scale({ x: 1, y: 1 })
+    .opacity(1)
+  }
+
+  @Styles
+  tapPressedStyle() {
+    .scale({ x: 0.95, y: 0.95 })
+    .opacity(0.84)
+  }
 
   aboutToAppear(): void {
     this.refreshAll();
@@ -363,8 +376,15 @@ export struct MineProfileView {
         .border({ width: 1, color: this.palette().primaryBorder })
         .borderRadius(16)
         .alignItems(VerticalAlign.Center)
+        .stateStyles({
+          normal: this.tapNormalStyle,
+          pressed: this.tapPressedStyle
+        })
+        .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
         .onClick(() => {
-          this.showThemePicker = !this.showThemePicker;
+          MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
+            this.showThemePicker = !this.showThemePicker;
+          });
         })
       }
       .width('100%')
@@ -522,7 +542,9 @@ export struct MineProfileView {
                 topPad: 12,
                 bottomPad: 12,
                 onTap: (): void => {
-                  this.showPinSetup = !this.showPinSetup;
+                  MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
+                    this.showPinSetup = !this.showPinSetup;
+                  });
                   this.newPin = '';
                   this.confirmPin = '';
                 }
@@ -701,7 +723,9 @@ export struct MineProfileView {
               topPad: 13,
               bottomPad: 13,
               onTap: (): void => {
-                this.showJsonRestoreOptions = !this.showJsonRestoreOptions;
+                MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
+                  this.showJsonRestoreOptions = !this.showJsonRestoreOptions;
+                });
               }
             })
 

@@ -1,4 +1,5 @@
 import { AppConstants, GiftDirection } from '../constants/AppConstants';
+import { MotionConstants } from '../constants/MotionConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { LunarDatePickerDialog } from '../components/LunarDatePickerDialog';
 import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
@@ -32,6 +33,7 @@ struct BatchImportPage {
   @State category: string = '婚礼';
   @State relationGroup: string = '朋友';
   @State eventDate: string = DateUtil.todayStr();
+  @State eventDateLunar: string = DateUtil.toLunarText(DateUtil.todayStr());
   @State rawText: string = '';
   @State parsedItems: GiftRecord[] = [];
   @State skippedLines: BatchParseSkipped[] = [];
@@ -40,6 +42,20 @@ struct BatchImportPage {
   @State saving: boolean = false;
   @State pickerSeedDate: string = DateUtil.todayStr();
   @State pickerOpenTick: number = 0;
+
+  private parseTimer: number = -1;
+
+  @Styles
+  tapNormalStyle() {
+    .scale({ x: 1, y: 1 })
+    .opacity(1)
+  }
+
+  @Styles
+  tapPressedStyle() {
+    .scale({ x: 0.95, y: 0.95 })
+    .opacity(0.84)
+  }
 
   datePickerController: CustomDialogController | null = new CustomDialogController({
     builder: LunarDatePickerDialog({
@@ -50,6 +66,7 @@ struct BatchImportPage {
       openTick: this.pickerOpenTick,
       onConfirm: (pickedDate: string): void => {
         this.eventDate = pickedDate;
+        this.eventDateLunar = DateUtil.toLunarText(pickedDate);
         this.reparse();
       }
     }),
@@ -78,15 +95,32 @@ struct BatchImportPage {
       }
       if (params.presetEventDate !== undefined && DateUtil.isValidDateString(params.presetEventDate)) {
         this.eventDate = params.presetEventDate;
+        this.eventDateLunar = DateUtil.toLunarText(params.presetEventDate);
       }
     }
   }
 
   aboutToDisappear(): void {
+    this.clearParseTimer();
     if (this.datePickerController !== null) {
       this.datePickerController.close();
       this.datePickerController = null;
     }
+  }
+
+  private clearParseTimer(): void {
+    if (this.parseTimer >= 0) {
+      clearTimeout(this.parseTimer);
+      this.parseTimer = -1;
+    }
+  }
+
+  private scheduleReparse(): void {
+    this.clearParseTimer();
+    this.parseTimer = setTimeout(() => {
+      this.parseTimer = -1;
+      this.reparse();
+    }, MotionConstants.BATCH_PARSE_DEBOUNCE_MS);
   }
 
   onBackPress(): boolean {
@@ -106,6 +140,7 @@ struct BatchImportPage {
   }
 
   private reparse(): void {
+    this.clearParseTimer();
     const res: BatchParseResult = GiftTextParser.parseBatchText(
       this.rawText,
       this.giftDirection,
@@ -134,7 +169,13 @@ struct BatchImportPage {
   }
 
   private handleImport(): void {
-    if (this.saving || this.parsedItems.length === 0) {
+    if (this.saving) {
+      return;
+    }
+    if (this.parseTimer >= 0) {
+      this.reparse();
+    }
+    if (this.parsedItems.length === 0) {
       return;
     }
     this.saving = true;
@@ -228,6 +269,11 @@ struct BatchImportPage {
                     .fontColor(this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
                     .backgroundColor(this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.PAPER_SURFACE)
                     .borderRadius(10)
+                    .stateStyles({
+                      normal: this.tapNormalStyle,
+                      pressed: this.tapPressedStyle
+                    })
+                    .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                     .onClick(() => {
                       this.giftDirection = GiftDirection.RECEIVE;
                       this.reparse();
@@ -241,6 +287,11 @@ struct BatchImportPage {
                     .fontColor(this.giftDirection === GiftDirection.GIVE ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
                     .backgroundColor(this.giftDirection === GiftDirection.GIVE ? ThemeColors.JADE : ThemeColors.PAPER_SURFACE)
                     .borderRadius(10)
+                    .stateStyles({
+                      normal: this.tapNormalStyle,
+                      pressed: this.tapPressedStyle
+                    })
+                    .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                     .onClick(() => {
                       this.giftDirection = GiftDirection.GIVE;
                       this.reparse();
@@ -251,7 +302,7 @@ struct BatchImportPage {
 
               // 默认日期
               Row() {
-                Text(`默认日期：${this.eventDate}（农历${DateUtil.toLunarText(this.eventDate)}）`)
+                Text(`默认日期：${this.eventDate}（农历${this.eventDateLunar}）`)
                   .layoutWeight(1)
                   .padding({ right: 8 })
                   .fontSize(13)
@@ -266,6 +317,11 @@ struct BatchImportPage {
                   .border({ width: 1, color: ThemeColors.JADE_BORDER })
                   .padding({ left: 10, right: 10, top: 5, bottom: 5 })
                   .borderRadius(10)
+                  .stateStyles({
+                    normal: this.tapNormalStyle,
+                    pressed: this.tapPressedStyle
+                  })
+                  .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                   .onClick(() => {
                     this.openDatePicker();
                   })
@@ -287,6 +343,11 @@ struct BatchImportPage {
                         .backgroundColor(this.relationGroup === rel ? this.palette().primary : ThemeColors.PAPER_SURFACE)
                         .padding({ left: 10, right: 10, top: 4, bottom: 4 })
                         .borderRadius(10)
+                        .stateStyles({
+                          normal: this.tapNormalStyle,
+                          pressed: this.tapPressedStyle
+                        })
+                        .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                         .onClick(() => {
                           this.relationGroup = rel;
                           this.reparse();
@@ -334,7 +395,7 @@ struct BatchImportPage {
                 .padding(12)
                 .onChange((val: string) => {
                   this.rawText = val;
-                  this.reparse();
+                  this.scheduleReparse();
                 })
             }
             .width('100%')
@@ -367,8 +428,15 @@ struct BatchImportPage {
                       .padding({ left: 8, right: 8, top: 3, bottom: 3 })
                       .borderRadius(8)
                       .accessibilityText(`查看或收起跳过的 ${this.skippedLines.length} 行`)
+                      .stateStyles({
+                        normal: this.tapNormalStyle,
+                        pressed: this.tapPressedStyle
+                      })
+                      .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                       .onClick(() => {
-                        this.showSkippedDetail = !this.showSkippedDetail;
+                        MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
+                          this.showSkippedDetail = !this.showSkippedDetail;
+                        });
                       })
                   }
                 }
@@ -395,6 +463,7 @@ struct BatchImportPage {
                   .backgroundColor(ThemeColors.AMBER_SOFT)
                   .borderRadius(10)
                   .alignItems(HorizontalAlign.Start)
+                  .transition(TransitionEffect.OPACITY.animation({ duration: MotionConstants.PANEL_MS, curve: Curve.FastOutSlowIn }))
                 }
 
                 if (this.parsedItems.length > 0) {

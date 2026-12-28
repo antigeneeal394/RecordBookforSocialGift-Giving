@@ -1,4 +1,5 @@
 import { GiftDirection, RepayStatus } from '../constants/AppConstants';
+import { MotionConstants } from '../constants/MotionConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { GiftBookManagerView } from '../components/GiftBookManagerView';
@@ -44,32 +45,83 @@ export struct LedgerHomeView {
   @State totalRecordCount: number = 0;
   @State bookFormOpen: boolean = false;
   @State bookFormToggleTick: number = 0;
+  @State todayLunarText: string = DateUtil.solarToLunar(DateUtil.todayStr()).fullText;
 
   @State overview: OverviewStats = new OverviewStats();
   @State filteredRecords: GiftRecord[] = [];
+  private todayDateKey: string = DateUtil.todayStr();
+  private allRecordsCache: GiftRecord[] = [];
   private bookTitleMap: Map<string, string> = new Map<string, string>();
   private togglingIds: Set<string> = new Set<string>();
+  private segmentTabsController: TabsController = new TabsController();
+  private searchTimer: number = -1;
+
+  @Styles
+  tapNormalStyle() {
+    .scale({ x: 1, y: 1 })
+    .opacity(1)
+  }
+
+  @Styles
+  tapPressedStyle() {
+    .scale({ x: 0.95, y: 0.95 })
+    .opacity(0.84)
+  }
 
   aboutToAppear(): void {
     this.refreshData();
+  }
+
+  aboutToDisappear(): void {
+    this.clearSearchTimer();
+  }
+
+  private clearSearchTimer(): void {
+    if (this.searchTimer >= 0) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = -1;
+    }
+  }
+
+  private scheduleSearchFilter(): void {
+    this.clearSearchTimer();
+    this.searchTimer = setTimeout(() => {
+      this.searchTimer = -1;
+      this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
+      this.applyRecordFilter();
+    }, MotionConstants.SEARCH_DEBOUNCE_MS);
   }
 
   private palette(): ThemePalette {
     return ThemePalettes.get(this.themeId);
   }
 
-  private cycleSortMode(): void {
-    if (this.sortMode === 'date_desc') {
-      this.sortMode = 'amount_desc';
-    } else if (this.sortMode === 'amount_desc') {
-      this.sortMode = 'amount_asc';
-    } else if (this.sortMode === 'amount_asc') {
-      this.sortMode = 'date_asc';
-    } else {
-      this.sortMode = 'date_desc';
+  private switchSegment(index: number): void {
+    if (this.activeSegment === index) {
+      return;
     }
-    this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
-    this.refreshData();
+    this.activeSegment = index;
+    try {
+      this.segmentTabsController.changeIndex(index);
+    } catch (_err) {
+      // 首次挂载前由 Tabs index 属性同步
+    }
+  }
+
+  private cycleSortMode(): void {
+    MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
+      if (this.sortMode === 'date_desc') {
+        this.sortMode = 'amount_desc';
+      } else if (this.sortMode === 'amount_desc') {
+        this.sortMode = 'amount_asc';
+      } else if (this.sortMode === 'amount_asc') {
+        this.sortMode = 'date_asc';
+      } else {
+        this.sortMode = 'date_desc';
+      }
+      this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
+      this.applyRecordFilter();
+    });
   }
 
   private getSortLabel(): string {
@@ -86,9 +138,15 @@ export struct LedgerHomeView {
   }
 
   refreshData(): void {
+    const today: string = DateUtil.todayStr();
+    if (today !== this.todayDateKey) {
+      this.todayDateKey = today;
+      this.todayLunarText = DateUtil.solarToLunar(today).fullText;
+    }
     const service: AppStateService = AppStateService.getInstance();
     const allBooks: GiftBook[] = service.getBooks();
     const allRecords: GiftRecord[] = service.getRecords();
+    this.allRecordsCache = allRecords;
     this.bookCount = allBooks.length;
     this.contactCount = service.getContacts().length;
     this.totalRecordCount = allRecords.length;
@@ -103,7 +161,10 @@ export struct LedgerHomeView {
       this.selectedYear = 0;
     }
     this.overview = AnalyticsEngine.computeOverview(allRecords, this.selectedYear);
+    this.applyRecordFilter();
+  }
 
+  private applyRecordFilter(): void {
     const filter: RecordFilter = new RecordFilter();
     filter.year = this.selectedYear;
     filter.keyword = this.searchKeyword;
@@ -113,7 +174,7 @@ export struct LedgerHomeView {
     } else {
       filter.direction = this.directionFilter;
     }
-    this.filteredRecords = AnalyticsEngine.filterRecords(allRecords, filter);
+    this.filteredRecords = AnalyticsEngine.filterRecords(this.allRecordsCache, filter);
   }
 
   private getVisibleRecords(): GiftRecord[] {
@@ -167,10 +228,21 @@ export struct LedgerHomeView {
       .backgroundColor(this.selectedYear === yearVal ? ThemeColors.WHITE : ThemeColors.WHITE_ALPHA_20)
       .padding({ left: 10, right: 10, top: 4, bottom: 4 })
       .borderRadius(12)
+      .stateStyles({
+        normal: this.tapNormalStyle,
+        pressed: this.tapPressedStyle
+      })
+      .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
       .onClick(() => {
-        this.selectedYear = yearVal;
-        this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
-        this.refreshData();
+        if (this.selectedYear === yearVal) {
+          return;
+        }
+        MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
+          this.selectedYear = yearVal;
+          this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
+          this.overview = AnalyticsEngine.computeOverview(this.allRecordsCache, this.selectedYear);
+          this.applyRecordFilter();
+        });
       })
   }
 
@@ -187,10 +259,20 @@ export struct LedgerHomeView {
       })
       .padding({ left: 13, right: 13, top: 6, bottom: 6 })
       .borderRadius(16)
+      .stateStyles({
+        normal: this.tapNormalStyle,
+        pressed: this.tapPressedStyle
+      })
+      .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
       .onClick(() => {
-        this.directionFilter = key;
-        this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
-        this.refreshData();
+        if (this.directionFilter === key) {
+          return;
+        }
+        MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
+          this.directionFilter = key;
+          this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
+          this.applyRecordFilter();
+        });
       })
   }
 
@@ -233,14 +315,13 @@ export struct LedgerHomeView {
       color: ThemeColors.PAPER_BORDER
     })
     .borderRadius(10)
+    .stateStyles({
+      normal: this.tapNormalStyle,
+      pressed: this.tapPressedStyle
+    })
+    .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
     .onClick(() => {
-      if (this.activeSegment !== index) {
-        this.activeSegment = index;
-        if (index !== 1) {
-          this.bookFormOpen = false;
-          this.bookFormToggleTick = 0;
-        }
-      }
+      this.switchSegment(index);
     })
   }
 
@@ -263,7 +344,7 @@ export struct LedgerHomeView {
               .fontColor(ThemeColors.INK_PRIMARY)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-            Text(DateUtil.solarToLunar(DateUtil.todayStr()).fullText)
+            Text(this.todayLunarText)
               .fontSize(11)
               .fontColor(ThemeColors.INK_MUTED)
               .maxLines(1)
@@ -285,6 +366,11 @@ export struct LedgerHomeView {
             .backgroundColor(this.amountMasked ? this.palette().primary : this.palette().primarySoft)
             .padding({ left: 12, right: 12 })
             .borderRadius(16)
+            .stateStyles({
+              normal: this.tapNormalStyle,
+              pressed: this.tapPressedStyle
+            })
+            .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
             .onClick(() => {
               this.toggleMask();
             })
@@ -332,7 +418,9 @@ export struct LedgerHomeView {
       .width('100%')
       .padding({ left: 16, right: 16, bottom: 10 })
 
-      if (this.activeSegment === 0) {
+      // 使用 Tabs 保活「往来明细」「礼簿管理」「亲友档案」，避免切换时销毁重建卡顿
+      Tabs({ barPosition: BarPosition.Start, index: this.activeSegment, controller: this.segmentTabsController }) {
+        TabContent() {
         // 分段 0：往来明细（精简朱砂总账卡 + 搜索筛选流水）
         Scroll() {
           Column({ space: 14 }) {
@@ -394,10 +482,17 @@ export struct LedgerHomeView {
                 .layoutWeight(1)
                 .padding({ right: 6 })
                 .alignItems(HorizontalAlign.Start)
+                .stateStyles({
+                  normal: this.tapNormalStyle,
+                  pressed: this.tapPressedStyle
+                })
+                .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                 .onClick(() => {
-                  this.directionFilter = GiftDirection.RECEIVE;
-                  this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
-                  this.refreshData();
+                  MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
+                    this.directionFilter = GiftDirection.RECEIVE;
+                    this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
+                    this.applyRecordFilter();
+                  });
                 })
 
                 Column().width(1).height(28).backgroundColor(ThemeColors.WHITE_ALPHA_20)
@@ -419,10 +514,17 @@ export struct LedgerHomeView {
                 .layoutWeight(1)
                 .padding({ left: 8, right: 6 })
                 .alignItems(HorizontalAlign.Start)
+                .stateStyles({
+                  normal: this.tapNormalStyle,
+                  pressed: this.tapPressedStyle
+                })
+                .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                 .onClick(() => {
-                  this.directionFilter = GiftDirection.GIVE;
-                  this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
-                  this.refreshData();
+                  MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
+                    this.directionFilter = GiftDirection.GIVE;
+                    this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
+                    this.applyRecordFilter();
+                  });
                 })
 
                 Column().width(1).height(28).backgroundColor(ThemeColors.WHITE_ALPHA_20)
@@ -444,6 +546,11 @@ export struct LedgerHomeView {
                 .layoutWeight(1)
                 .padding({ left: 8 })
                 .alignItems(HorizontalAlign.Start)
+                .stateStyles({
+                  normal: this.tapNormalStyle,
+                  pressed: this.tapPressedStyle
+                })
+                .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                 .onClick(() => {
                   UiHelper.pushUrl(this.getUIContext(), 'pages/PendingRepayPage');
                 })
@@ -488,6 +595,11 @@ export struct LedgerHomeView {
                   .padding({ left: 10, right: 10, top: 4, bottom: 4 })
                   .borderRadius(12)
                   .accessibilityText(`当前排序：${this.getSortLabel()}，点击切换`)
+                  .stateStyles({
+                    normal: this.tapNormalStyle,
+                    pressed: this.tapPressedStyle
+                  })
+                  .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                   .onClick(() => {
                     this.cycleSortMode();
                   })
@@ -508,8 +620,7 @@ export struct LedgerHomeView {
                   .padding({ left: 4, right: 4 })
                   .onChange((val: string) => {
                     this.searchKeyword = val;
-                    this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
-                    this.refreshData();
+                    this.scheduleSearchFilter();
                   })
 
                 if (this.searchKeyword.length > 0) {
@@ -520,9 +631,10 @@ export struct LedgerHomeView {
                     .fontColor(ThemeColors.INK_MUTED)
                     .padding({ left: 8, right: 6 })
                     .onClick(() => {
+                      this.clearSearchTimer();
                       this.searchKeyword = '';
                       this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
-                      this.refreshData();
+                      this.applyRecordFilter();
                     })
                 }
               }
@@ -589,6 +701,11 @@ export struct LedgerHomeView {
                     .backgroundColor(ThemeColors.PAPER_CARD)
                     .border({ width: 1, color: ThemeColors.PAPER_BORDER })
                     .borderRadius(12)
+                    .stateStyles({
+                      normal: this.tapNormalStyle,
+                      pressed: this.tapPressedStyle
+                    })
+                    .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                     .onClick(() => {
                       this.visibleRecordLimit += HOME_RECORDS_PAGE_SIZE;
                     })
@@ -603,9 +720,12 @@ export struct LedgerHomeView {
           .width('100%')
           .padding({ left: 16, right: 16, top: 2 })
         }
-        .layoutWeight(1)
+        .width('100%')
+        .height('100%')
         .scrollBar(BarState.Off)
-      } else if (this.activeSegment === 1) {
+        }
+
+        TabContent() {
         // 分段 1：礼簿管理（完整新建/编辑/专场礼簿管理，直接置于合并后的「礼簿」页内）
         Column() {
           GiftBookManagerView({
@@ -618,8 +738,10 @@ export struct LedgerHomeView {
           })
         }
         .width('100%')
-        .layoutWeight(1)
-      } else {
+        .height('100%')
+        }
+
+        TabContent() {
         // 分段 2：亲友档案（合并原「亲友」页内容，无重复顶栏）
         Column() {
           ContactsView({
@@ -628,8 +750,17 @@ export struct LedgerHomeView {
           })
         }
         .width('100%')
-        .layoutWeight(1)
+        .height('100%')
+        }
       }
+      .barHeight(0)
+      .scrollable(false)
+      .animationDuration(MotionConstants.SEGMENT_MS)
+      .onChange((index: number) => {
+        this.activeSegment = index;
+      })
+      .layoutWeight(1)
+      .width('100%')
     }
     .width('100%')
     .height('100%')

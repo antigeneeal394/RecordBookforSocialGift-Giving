@@ -1,4 +1,5 @@
 import { GiftDirection } from '../constants/AppConstants';
+import { MotionConstants } from '../constants/MotionConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { PrivacyConsentOverlay } from '../components/PrivacyConsentOverlay';
 import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
@@ -26,6 +27,20 @@ struct Index {
   @State currentTab: number = 0;
   @State pageShowTick: number = 0;
 
+  private tabsController: TabsController = new TabsController();
+
+  @Styles
+  tapNormalStyle() {
+    .scale({ x: 1, y: 1 })
+    .opacity(1)
+  }
+
+  @Styles
+  tapPressedStyle() {
+    .scale({ x: 0.92, y: 0.92 })
+    .opacity(0.8)
+  }
+
   aboutToAppear(): void {
     this.consumeWidgetRoute();
   }
@@ -41,6 +56,18 @@ struct Index {
 
   private palette(): ThemePalette {
     return ThemePalettes.get(this.themeId);
+  }
+
+  private switchTab(index: number): void {
+    if (this.currentTab === index) {
+      return;
+    }
+    this.currentTab = index;
+    try {
+      this.tabsController.changeIndex(index);
+    } catch (_err) {
+      // 首次挂载前由 Tabs index 属性同步
+    }
   }
 
   private consumeWidgetRoute(): void {
@@ -84,33 +111,50 @@ struct Index {
     .height('100%')
     .justifyContent(FlexAlign.Center)
     .alignItems(HorizontalAlign.Center)
+    .stateStyles({
+      normal: this.tapNormalStyle,
+      pressed: this.tapPressedStyle
+    })
+    .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
     .onClick(() => {
-      this.currentTab = index;
+      this.switchTab(index);
     })
   }
 
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
-        // 主视图区域：礼簿（往来/礼簿管理/亲友） | 日程（日历/待还） | 统计 | 我的
-        Stack() {
-          if (this.currentTab === 0) {
+        // 主视图区域：使用 Tabs 保活各主页面并启用原生硬件加速切换动画（保留滚动位置，避免反复销毁重建）
+        Tabs({ barPosition: BarPosition.End, index: this.currentTab, controller: this.tabsController }) {
+          TabContent() {
             LedgerHomeView()
-          } else if (this.currentTab === 1) {
+          }
+
+          TabContent() {
             CalendarProfileView({
               refreshTick: this.pageShowTick
             })
-          } else if (this.currentTab === 2) {
+          }
+
+          TabContent() {
             AnalyticsView({
               showTitleHeader: true,
               bottomSafePadding: 42
             })
-          } else {
+          }
+
+          TabContent() {
             MineProfileView({
               refreshTick: this.pageShowTick
             })
           }
         }
+        .barHeight(0)
+        .scrollable(false)
+        .animationDuration(MotionConstants.TAB_SWITCH_MS)
+        .onChange((index: number) => {
+          this.currentTab = index;
+        })
         .layoutWeight(1)
         .width('100%')
 
@@ -176,6 +220,11 @@ struct Index {
       .margin({ bottom: 8 })
       .alignItems(HorizontalAlign.Center)
       .zIndex(10)
+      .stateStyles({
+        normal: this.tapNormalStyle,
+        pressed: this.tapPressedStyle
+      })
+      .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
       .onClick(() => {
         const params: RecordEditorParams = { presetDirection: GiftDirection.GIVE };
         UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
@@ -190,6 +239,7 @@ struct Index {
           }
         })
           .zIndex(100)
+          .transition(TransitionEffect.OPACITY.animation({ duration: MotionConstants.OVERLAY_MS, curve: Curve.FastOutSlowIn }))
       }
 
       // 首次启动隐私政策同意弹窗（最高层级 zIndex 200，满足华为应用市场审核指南第 7.5 项）
@@ -201,6 +251,7 @@ struct Index {
           }
         })
           .zIndex(200)
+          .transition(TransitionEffect.OPACITY.animation({ duration: MotionConstants.OVERLAY_MS, curve: Curve.FastOutSlowIn }))
       }
     }
     .width('100%')

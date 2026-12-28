@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import { AppConstants, GiftDirection } from '../constants/AppConstants';
+import { MotionConstants } from '../constants/MotionConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { GiftRecordRow } from '../components/GiftRecordRow';
@@ -45,6 +46,19 @@ struct GiftBookDetailPage {
   private allBookRecordsCache: GiftRecord[] = [];
   private filePickerBusy: boolean = false;
   private togglingIds: Set<string> = new Set<string>();
+  private searchTimer: number = -1;
+
+  @Styles
+  tapNormalStyle() {
+    .scale({ x: 1, y: 1 })
+    .opacity(1)
+  }
+
+  @Styles
+  tapPressedStyle() {
+    .scale({ x: 0.95, y: 0.95 })
+    .opacity(0.84)
+  }
 
   aboutToAppear(): void {
     const rawParams: Object | undefined | null = UiHelper.getParams(this.getUIContext());
@@ -53,6 +67,25 @@ struct GiftBookDetailPage {
       this.bookId = params.bookId;
     }
     this.refreshData();
+  }
+
+  aboutToDisappear(): void {
+    this.clearSearchTimer();
+  }
+
+  private clearSearchTimer(): void {
+    if (this.searchTimer >= 0) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = -1;
+    }
+  }
+
+  private scheduleSearchFilter(): void {
+    this.clearSearchTimer();
+    this.searchTimer = setTimeout(() => {
+      this.searchTimer = -1;
+      this.applyBookSearchFilter();
+    }, MotionConstants.SEARCH_DEBOUNCE_MS);
   }
 
   onBackPress(): boolean {
@@ -64,16 +97,22 @@ struct GiftBookDetailPage {
   }
 
   private cycleSortMode(): void {
-    if (this.sortMode === 'date_desc') {
-      this.sortMode = 'amount_desc';
-    } else if (this.sortMode === 'amount_desc') {
-      this.sortMode = 'amount_asc';
-    } else if (this.sortMode === 'amount_asc') {
-      this.sortMode = 'date_asc';
-    } else {
-      this.sortMode = 'date_desc';
-    }
-    this.refreshData();
+    MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
+      if (this.sortMode === 'date_desc') {
+        this.sortMode = 'amount_desc';
+      } else if (this.sortMode === 'amount_desc') {
+        this.sortMode = 'amount_asc';
+      } else if (this.sortMode === 'amount_asc') {
+        this.sortMode = 'date_asc';
+      } else {
+        this.sortMode = 'date_desc';
+      }
+      const sortAll: RecordFilter = new RecordFilter();
+      sortAll.bookId = this.bookId;
+      sortAll.sortMode = this.sortMode;
+      this.allBookRecordsCache = AnalyticsEngine.filterRecords(this.allBookRecordsCache, sortAll);
+      this.applyBookSearchFilter();
+    });
   }
 
   private getSortLabel(): string {
@@ -98,12 +137,6 @@ struct GiftBookDetailPage {
     if (found !== null) {
       this.book = found;
     }
-    const filter: RecordFilter = new RecordFilter();
-    filter.bookId = this.bookId;
-    filter.keyword = this.searchKeyword;
-    filter.sortMode = this.sortMode;
-    this.records = AnalyticsEngine.filterRecords(service.getRecords(), filter);
-
     const allInBookFilter: RecordFilter = new RecordFilter();
     allInBookFilter.bookId = this.bookId;
     allInBookFilter.sortMode = this.sortMode;
@@ -121,6 +154,15 @@ struct GiftBookDetailPage {
     this.totalAmount = Math.round(total * 100) / 100;
     this.maxAmount = maxVal;
     this.avgAmount = allBookRecords.length > 0 ? Math.round((total / allBookRecords.length) * 100) / 100 : 0;
+    this.applyBookSearchFilter();
+  }
+
+  private applyBookSearchFilter(): void {
+    const sortFilter: RecordFilter = new RecordFilter();
+    sortFilter.bookId = this.bookId;
+    sortFilter.keyword = this.searchKeyword;
+    sortFilter.sortMode = this.sortMode;
+    this.records = AnalyticsEngine.filterRecords(this.allBookRecordsCache, sortFilter);
   }
 
   private addGuestRecord(): void {
@@ -390,7 +432,7 @@ struct GiftBookDetailPage {
                 .padding({ left: 4, right: 4 })
                 .onChange((val: string) => {
                   this.searchKeyword = val;
-                  this.refreshData();
+                  this.scheduleSearchFilter();
                 })
 
               if (this.searchKeyword.length > 0) {
@@ -401,8 +443,9 @@ struct GiftBookDetailPage {
                   .fontColor(ThemeColors.INK_MUTED)
                   .padding({ left: 8, right: 6 })
                   .onClick(() => {
+                    this.clearSearchTimer();
                     this.searchKeyword = '';
-                    this.refreshData();
+                    this.applyBookSearchFilter();
                   })
               }
             }
@@ -439,6 +482,11 @@ struct GiftBookDetailPage {
               .padding({ left: 10, right: 10, top: 5, bottom: 5 })
               .borderRadius(10)
               .maxLines(1)
+              .stateStyles({
+                normal: this.tapNormalStyle,
+                pressed: this.tapPressedStyle
+              })
+              .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
               .onClick(() => {
                 this.openBatchImport();
               })
@@ -452,6 +500,11 @@ struct GiftBookDetailPage {
               .padding({ left: 10, right: 10, top: 5, bottom: 5 })
               .borderRadius(10)
               .maxLines(1)
+              .stateStyles({
+                normal: this.tapNormalStyle,
+                pressed: this.tapPressedStyle
+              })
+              .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
               .onClick(() => {
                 this.copyBookSummary();
               })
@@ -468,6 +521,11 @@ struct GiftBookDetailPage {
               .borderRadius(10)
               .maxLines(1)
               .accessibilityText(`当前排序：${this.getSortLabel()}，点击切换`)
+              .stateStyles({
+                normal: this.tapNormalStyle,
+                pressed: this.tapPressedStyle
+              })
+              .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
               .onClick(() => {
                 this.cycleSortMode();
               })
