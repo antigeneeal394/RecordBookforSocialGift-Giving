@@ -1,5 +1,4 @@
 import { GiftDirection } from '../constants/AppConstants';
-import { MotionConstants } from '../constants/MotionConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { BarTrendChart } from '../components/BarTrendChart';
 import { EmptyStateView } from '../components/EmptyStateView';
@@ -26,6 +25,7 @@ export struct AnalyticsView {
   @Prop bottomSafePadding: number = 38;
 
   @State selectedYear: number = new Date().getFullYear(); // 0 = 全部年度
+  @State trendYear: number = new Date().getFullYear();
   @State availableYears: number[] = [];
   @State breakdownMode: string = 'ALL'; // 'ALL' | 'RECEIVE' | 'GIVE'
 
@@ -59,22 +59,25 @@ export struct AnalyticsView {
     const service: AppStateService = AppStateService.getInstance();
     const records: GiftRecord[] = service.getRecords();
     const contacts: Contact[] = service.getContacts();
+    const currentYear: number = new Date().getFullYear();
 
     this.availableYears = AnalyticsEngine.extractAvailableYears(records);
     if (this.selectedYear > 0 && !this.availableYears.includes(this.selectedYear)) {
-      this.selectedYear = new Date().getFullYear();
+      this.selectedYear = currentYear;
     }
     this.overview = AnalyticsEngine.computeOverview(records, this.selectedYear);
-    this.categoryStats = AnalyticsEngine.computeCategoryBreakdown(records, this.breakdownMode, this.selectedYear);
+    const cats: CategoryStat[] = AnalyticsEngine.computeCategoryBreakdown(records, this.breakdownMode, this.selectedYear);
+    this.categoryStats = cats;
 
     let sumCat: number = 0;
-    for (let i: number = 0; i < this.categoryStats.length; i++) {
-      sumCat += this.categoryStats[i].amount;
+    for (let i: number = 0; i < cats.length; i++) {
+      sumCat += cats[i].amount;
     }
     this.categoryTotal = Math.round(sumCat * 100) / 100;
 
-    const trendYear: number = this.selectedYear > 0 ? this.selectedYear : new Date().getFullYear();
-    this.monthlyStats = AnalyticsEngine.computeMonthlyTrend(records, trendYear);
+    const targetTrendYear: number = this.selectedYear > 0 ? this.selectedYear : currentYear;
+    this.trendYear = targetTrendYear;
+    this.monthlyStats = AnalyticsEngine.computeMonthlyTrend(records, targetTrendYear);
     this.topContacts = AnalyticsEngine.computeTopContacts(contacts, records, this.selectedYear, 8);
   }
 
@@ -114,15 +117,12 @@ export struct AnalyticsView {
         normal: this.tapNormalStyle,
         pressed: this.tapPressedStyle
       })
-      .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
       .onClick(() => {
         if (this.breakdownMode === key) {
           return;
         }
-        MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
-          this.breakdownMode = key;
-          this.refreshData();
-        });
+        this.breakdownMode = key;
+        this.refreshData();
       })
   }
 
@@ -161,15 +161,12 @@ export struct AnalyticsView {
                 normal: this.tapNormalStyle,
                 pressed: this.tapPressedStyle
               })
-              .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
               .onClick(() => {
                 if (this.selectedYear === 0) {
                   return;
                 }
-                MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
-                  this.selectedYear = 0;
-                  this.refreshData();
-                });
+                this.selectedYear = 0;
+                this.refreshData();
               })
 
             ForEach(this.availableYears, (y: number) => {
@@ -185,15 +182,12 @@ export struct AnalyticsView {
                   normal: this.tapNormalStyle,
                   pressed: this.tapPressedStyle
                 })
-                .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                 .onClick(() => {
                   if (this.selectedYear === y) {
                     return;
                   }
-                  MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
-                    this.selectedYear = y;
-                    this.refreshData();
-                  });
+                  this.selectedYear = y;
+                  this.refreshData();
                 })
             }, (y: number): string => `ay_${y}_${this.themeId}_${this.selectedYear === y ? 1 : 0}`)
           }
@@ -393,7 +387,7 @@ export struct AnalyticsView {
             Row() {
               Row({ space: 6 }) {
                 Column().width(3).height(15).borderRadius(2).backgroundColor(ThemeColors.JADE)
-                Text(`${this.selectedYear > 0 ? this.selectedYear : new Date().getFullYear()} 年月度收支趋势`)
+                Text(`${this.trendYear} 年月度收支趋势`)
                   .fontSize(16)
                   .fontWeight(FontWeight.Bold)
                   .fontColor(ThemeColors.INK_PRIMARY)

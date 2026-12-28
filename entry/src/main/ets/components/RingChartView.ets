@@ -39,7 +39,8 @@ export struct RingChartView {
     }
     const lineWidth: number = 22;
 
-    if (this.items.length === 0 || this.centerTotal <= 0) {
+    const segItems: CategoryStat[] = this.items;
+    if (segItems.length === 0 || this.centerTotal <= 0) {
       this.ctx.beginPath();
       this.ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       this.ctx.lineWidth = lineWidth;
@@ -49,10 +50,10 @@ export struct RingChartView {
     }
 
     let startAngle: number = -Math.PI / 2;
-    const gap: number = this.items.length > 1 ? 0.035 : 0;
+    const gap: number = segItems.length > 1 ? 0.035 : 0;
 
-    for (let i: number = 0; i < this.items.length; i++) {
-      const seg: CategoryStat = this.items[i];
+    for (let i: number = 0; i < segItems.length; i++) {
+      const seg: CategoryStat = segItems[i];
       if (!Number.isFinite(seg.ratio) || seg.ratio <= 0) {
         continue;
       }

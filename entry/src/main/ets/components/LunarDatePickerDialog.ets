@@ -299,7 +299,7 @@ export struct LunarDatePickerDialog {
                       .maxLines(1)
 
                     Text(cell.lunarLabel)
-                      .fontSize(9)
+                      .fontSize(10)
                       .fontColor(this.selectedDate === cell.dateStr
                         ? '#D6EFE6'
                         : (cell.isFestival && cell.inCurrentMonth ? ThemeColors.GOLD_DARK : ThemeColors.INK_MUTED))

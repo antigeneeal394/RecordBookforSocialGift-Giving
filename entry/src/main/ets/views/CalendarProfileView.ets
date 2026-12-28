@@ -233,26 +233,21 @@ export struct CalendarProfileView {
     if (index === 1) {
       this.showYearMonthPicker = false;
     }
-    this.activeSegment = index;
     try {
       this.segmentTabsController.changeIndex(index);
     } catch (_err) {
-      // 首次挂载前由 Tabs index 属性同步
+      this.activeSegment = index;
     }
   }
 
   private toggleYearMonthPicker(): void {
     if (this.showYearMonthPicker) {
-      MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
-        this.showYearMonthPicker = false;
-      });
+      this.showYearMonthPicker = false;
       return;
     }
     this.pickerYear = this.displayYear;
     this.refreshPickerYearEvents();
-    MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
-      this.showYearMonthPicker = true;
-    });
+    this.showYearMonthPicker = true;
   }
 
   private shiftPickerYear(deltaYears: number): void {
@@ -549,7 +544,6 @@ export struct CalendarProfileView {
             normal: this.tapNormalStyle,
             pressed: this.tapPressedStyle
           })
-          .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
           .onClick(() => {
             this.switchSegment(0);
           })
@@ -584,7 +578,6 @@ export struct CalendarProfileView {
             normal: this.tapNormalStyle,
             pressed: this.tapPressedStyle
           })
-          .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
           .onClick(() => {
             this.switchSegment(1);
           })
@@ -598,8 +591,8 @@ export struct CalendarProfileView {
       .width('100%')
       .padding({ left: 16, right: 16, bottom: 10 })
 
-      // 使用 Tabs 保活「人情日历」与「待还备忘」，避免切换时销毁重建月历网格和虚拟化列表
-      Tabs({ barPosition: BarPosition.Start, index: this.activeSegment, controller: this.segmentTabsController }) {
+      // 使用 Tabs 保活「人情日历」与「待还备忘」，双向绑定 index 并由 TabsController.changeIndex 驱动动效
+      Tabs({ barPosition: BarPosition.Start, index: $$this.activeSegment, controller: this.segmentTabsController }) {
         TabContent() {
         // 分段 0：人情日历（黄历抬头融合月历 + 即将到来的人情提醒）
         Scroll() {
@@ -873,6 +866,7 @@ export struct CalendarProfileView {
                   .padding(10)
                   .backgroundColor(ThemeColors.PAPER_SURFACE)
                   .borderRadius(12)
+                  .transition(TransitionEffect.OPACITY.animation({ duration: MotionConstants.PANEL_MS, curve: Curve.FastOutSlowIn }))
                 } else {
                   // 页内年月翻动顶栏（« 去年 / ‹ 上月 / YYYY年M月 ▾ 展开直选 / › 下月 / » 明年）
                   Row({ space: 4 }) {
@@ -993,7 +987,7 @@ export struct CalendarProfileView {
                               .maxLines(1)
 
                             Text(cell.lunarLabel)
-                              .fontSize(9)
+                              .fontSize(10)
                               .fontColor(this.selectedDate === cell.dateStr
                                 ? '#FCE9C2'
                                 : (cell.isFestival && cell.inCurrentMonth ? this.palette().primary : ThemeColors.INK_MUTED))

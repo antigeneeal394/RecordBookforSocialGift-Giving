@@ -380,11 +380,8 @@ export struct MineProfileView {
           normal: this.tapNormalStyle,
           pressed: this.tapPressedStyle
         })
-        .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
         .onClick(() => {
-          MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
-            this.showThemePicker = !this.showThemePicker;
-          });
+          this.showThemePicker = !this.showThemePicker;
         })
       }
       .width('100%')
@@ -460,6 +457,7 @@ export struct MineProfileView {
             .backgroundColor(ThemeColors.PAPER_CARD)
             .border({ width: 1, color: this.palette().primaryBorder })
             .borderRadius(16)
+            .transition(TransitionEffect.OPACITY.animation({ duration: MotionConstants.PANEL_MS, curve: Curve.FastOutSlowIn }))
           }
 
           if (this.statusBanner.length > 0) {
@@ -470,10 +468,10 @@ export struct MineProfileView {
                 .fontColor(ThemeColors.JADE_DARK)
                 .lineHeight(18)
               Text('×')
-                .width(24)
-                .height(24)
+                .width(36)
+                .height(36)
                 .textAlign(TextAlign.Center)
-                .fontSize(16)
+                .fontSize(18)
                 .fontColor(ThemeColors.JADE)
                 .accessibilityText('关闭提示')
                 .onClick(() => {
@@ -542,9 +540,7 @@ export struct MineProfileView {
                 topPad: 12,
                 bottomPad: 12,
                 onTap: (): void => {
-                  MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
-                    this.showPinSetup = !this.showPinSetup;
-                  });
+                  this.showPinSetup = !this.showPinSetup;
                   this.newPin = '';
                   this.confirmPin = '';
                 }
@@ -610,6 +606,7 @@ export struct MineProfileView {
               .border({ width: 1, color: ThemeColors.GOLD })
               .borderRadius(12)
               .margin({ top: 4, bottom: 10 })
+              .transition(TransitionEffect.OPACITY.animation({ duration: MotionConstants.PANEL_MS, curve: Curve.FastOutSlowIn }))
             }
 
             this.IndentedDivider()
@@ -723,9 +720,7 @@ export struct MineProfileView {
               topPad: 13,
               bottomPad: 13,
               onTap: (): void => {
-                MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
-                  this.showJsonRestoreOptions = !this.showJsonRestoreOptions;
-                });
+                this.showJsonRestoreOptions = !this.showJsonRestoreOptions;
               }
             })
 
@@ -774,6 +769,7 @@ export struct MineProfileView {
               .backgroundColor(ThemeColors.PAPER_SURFACE)
               .border({ width: 1, color: ThemeColors.PAPER_BORDER })
               .borderRadius(12)
+              .transition(TransitionEffect.OPACITY.animation({ duration: MotionConstants.PANEL_MS, curve: Curve.FastOutSlowIn }))
             }
 
             this.IndentedDivider()

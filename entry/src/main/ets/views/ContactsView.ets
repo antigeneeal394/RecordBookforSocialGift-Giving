@@ -43,6 +43,18 @@ export struct ContactsView {
     .opacity(0.84)
   }
 
+  @Styles
+  cardNormalStyle() {
+    .scale({ x: 1, y: 1 })
+    .opacity(1)
+  }
+
+  @Styles
+  cardPressedStyle() {
+    .scale({ x: 0.985, y: 0.985 })
+    .opacity(0.86)
+  }
+
   aboutToAppear(): void {
     this.refreshData();
   }
@@ -71,20 +83,18 @@ export struct ContactsView {
   }
 
   private cycleSortMode(): void {
-    MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
-      if (this.sortMode === 'default') {
-        this.sortMode = 'total_desc';
-      } else if (this.sortMode === 'total_desc') {
-        this.sortMode = 'net_desc';
-      } else if (this.sortMode === 'net_desc') {
-        this.sortMode = 'net_asc';
-      } else if (this.sortMode === 'net_asc') {
-        this.sortMode = 'recent_desc';
-      } else {
-        this.sortMode = 'default';
-      }
-      this.applyFiltersAndSort();
-    });
+    if (this.sortMode === 'default') {
+      this.sortMode = 'total_desc';
+    } else if (this.sortMode === 'total_desc') {
+      this.sortMode = 'net_desc';
+    } else if (this.sortMode === 'net_desc') {
+      this.sortMode = 'net_asc';
+    } else if (this.sortMode === 'net_asc') {
+      this.sortMode = 'recent_desc';
+    } else {
+      this.sortMode = 'default';
+    }
+    this.applyFiltersAndSort();
   }
 
   private getSortLabel(): string {
@@ -122,10 +132,12 @@ export struct ContactsView {
 
   private applyFiltersAndSort(): void {
     const kw: string = this.searchKeyword.trim().toLowerCase();
+    const list: ContactLedgerSummary[] = this.allSummaries;
+    const selRel: string = this.selectedRelation;
     const filtered: ContactLedgerSummary[] = [];
-    for (let i: number = 0; i < this.allSummaries.length; i++) {
-      const s: ContactLedgerSummary = this.allSummaries[i];
-      if (this.selectedRelation !== '全部' && s.contact.relationGroup !== this.selectedRelation) {
+    for (let i: number = 0; i < list.length; i++) {
+      const s: ContactLedgerSummary = list[i];
+      if (selRel !== '全部' && s.contact.relationGroup !== selRel) {
         continue;
       }
       if (kw.length > 0) {
@@ -216,7 +228,6 @@ export struct ContactsView {
               normal: this.tapNormalStyle,
               pressed: this.tapPressedStyle
             })
-            .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
             .onClick(() => {
               this.cycleSortMode();
             })
@@ -282,15 +293,12 @@ export struct ContactsView {
                   normal: this.tapNormalStyle,
                   pressed: this.tapPressedStyle
                 })
-                .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                 .onClick(() => {
                   if (this.selectedRelation === rel) {
                     return;
                   }
-                  MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
-                    this.selectedRelation = rel;
-                    this.applyFiltersAndSort();
-                  });
+                  this.selectedRelation = rel;
+                  this.applyFiltersAndSort();
                 })
             }, (rel: string): string => `rel_${rel}_${this.themeId}_${this.selectedRelation === rel ? 1 : 0}`)
           }
@@ -302,10 +310,10 @@ export struct ContactsView {
       .width('100%')
       .padding({ left: 16, right: 16, bottom: 10 })
 
-      // 亲友列表
-      Scroll() {
-        Column({ space: 10 }) {
-          if (this.visibleSummaries.length === 0) {
+      // 亲友列表（虚拟化 List，支持大数量亲友档案流畅滚动）
+      if (this.visibleSummaries.length === 0) {
+        Scroll() {
+          Column({ space: 10 }) {
             EmptyStateView({
               sealChar: '友',
               title: this.allSummaries.length === 0 ? '还没有亲友档案' : '暂无匹配的亲友档案',
@@ -318,8 +326,16 @@ export struct ContactsView {
                 UiHelper.pushUrl(this.getUIContext(), 'pages/RecordEditorPage', params);
               }
             })
-          } else {
-            ForEach(this.visibleSummaries, (item: ContactLedgerSummary) => {
+          }
+          .width('100%')
+          .padding({ left: 16, right: 16, bottom: this.bottomSafePadding })
+        }
+        .layoutWeight(1)
+        .scrollBar(BarState.Off)
+      } else {
+        List({ space: 10 }) {
+          ForEach(this.visibleSummaries, (item: ContactLedgerSummary) => {
+            ListItem() {
               Column({ space: 10 }) {
                 Row({ space: 12 }) {
                   // 姓氏印章圆形头像
@@ -450,17 +466,21 @@ export struct ContactsView {
               .backgroundColor(ThemeColors.PAPER_CARD)
               .border({ width: 1, color: ThemeColors.PAPER_BORDER })
               .borderRadius(14)
+              .stateStyles({
+                normal: this.cardNormalStyle,
+                pressed: this.cardPressedStyle
+              })
               .onClick(() => {
                 this.openContactDetail(item.contact.id);
               })
-            }, (item: ContactLedgerSummary): string => `${item.contact.id}_${item.contact.updatedAt}_${item.recordCount}_${item.totalReceived}_${item.totalGiven}_${item.netBalance}_${item.pendingRepayCount}`)
-          }
+            }
+          }, (item: ContactLedgerSummary): string => `${item.contact.id}_${item.contact.updatedAt}_${item.recordCount}_${item.totalReceived}_${item.totalGiven}_${item.netBalance}_${item.pendingRepayCount}`)
         }
         .width('100%')
+        .layoutWeight(1)
         .padding({ left: 16, right: 16, bottom: this.bottomSafePadding })
+        .scrollBar(BarState.Off)
       }
-      .layoutWeight(1)
-      .scrollBar(BarState.Off)
     }
     .width('100%')
     .height('100%')

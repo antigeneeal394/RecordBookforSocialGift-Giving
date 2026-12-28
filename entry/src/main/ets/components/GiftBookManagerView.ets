@@ -71,9 +71,7 @@ export struct GiftBookManagerView {
   }
 
   private setFormVisible(visible: boolean): void {
-    MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
-      this.showFormPanel = visible;
-    });
+    this.showFormPanel = visible;
     this.onFormVisibleChange(visible);
   }
 
@@ -189,9 +187,10 @@ export struct GiftBookManagerView {
   }
 
   private computeTotalBooksAmount(): number {
+    const list: GiftBookSummary[] = this.summaries;
     let sum: number = 0;
-    for (let i: number = 0; i < this.summaries.length; i++) {
-      sum += this.summaries[i].totalAmount;
+    for (let i: number = 0; i < list.length; i++) {
+      sum += list[i].totalAmount;
     }
     return Math.round(sum * 100) / 100;
   }
@@ -342,6 +341,7 @@ export struct GiftBookManagerView {
           .border({ width: 1.5, color: ThemeColors.GOLD })
           .borderRadius(16)
           .alignItems(HorizontalAlign.Start)
+          .transition(TransitionEffect.OPACITY.animation({ duration: MotionConstants.PANEL_MS, curve: Curve.FastOutSlowIn }))
         }
 
         if (this.summaries.length > 0) {

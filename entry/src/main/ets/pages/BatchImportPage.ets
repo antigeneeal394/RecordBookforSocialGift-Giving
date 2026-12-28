@@ -273,7 +273,6 @@ struct BatchImportPage {
                       normal: this.tapNormalStyle,
                       pressed: this.tapPressedStyle
                     })
-                    .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                     .onClick(() => {
                       this.giftDirection = GiftDirection.RECEIVE;
                       this.reparse();
@@ -291,7 +290,6 @@ struct BatchImportPage {
                       normal: this.tapNormalStyle,
                       pressed: this.tapPressedStyle
                     })
-                    .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                     .onClick(() => {
                       this.giftDirection = GiftDirection.GIVE;
                       this.reparse();
@@ -321,7 +319,6 @@ struct BatchImportPage {
                     normal: this.tapNormalStyle,
                     pressed: this.tapPressedStyle
                   })
-                  .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                   .onClick(() => {
                     this.openDatePicker();
                   })
@@ -347,7 +344,6 @@ struct BatchImportPage {
                           normal: this.tapNormalStyle,
                           pressed: this.tapPressedStyle
                         })
-                        .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                         .onClick(() => {
                           this.relationGroup = rel;
                           this.reparse();
@@ -432,11 +428,8 @@ struct BatchImportPage {
                         normal: this.tapNormalStyle,
                         pressed: this.tapPressedStyle
                       })
-                      .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                       .onClick(() => {
-                        MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
-                          this.showSkippedDetail = !this.showSkippedDetail;
-                        });
+                        this.showSkippedDetail = !this.showSkippedDetail;
                       })
                   }
                 }

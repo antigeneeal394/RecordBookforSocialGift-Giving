@@ -62,11 +62,10 @@ struct Index {
     if (this.currentTab === index) {
       return;
     }
-    this.currentTab = index;
     try {
       this.tabsController.changeIndex(index);
     } catch (_err) {
-      // 首次挂载前由 Tabs index 属性同步
+      this.currentTab = index;
     }
   }
 
@@ -124,8 +123,8 @@ struct Index {
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
-        // 主视图区域：使用 Tabs 保活各主页面并启用原生硬件加速切换动画（保留滚动位置，避免反复销毁重建）
-        Tabs({ barPosition: BarPosition.End, index: this.currentTab, controller: this.tabsController }) {
+        // 主视图区域：使用 Tabs 保活各主页面并启用原生硬件加速切换动画（双向绑定 index，符合华为 Tabs 开发规范）
+        Tabs({ barPosition: BarPosition.End, index: $$this.currentTab, controller: this.tabsController }) {
           TabContent() {
             LedgerHomeView()
           }

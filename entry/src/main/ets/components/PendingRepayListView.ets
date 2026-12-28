@@ -107,10 +107,11 @@ export struct PendingRepayListView {
     this.categoryChips = chips;
 
     // 若当前选中的事由已全部还清，自动切回“全部”
-    if (this.selectedCategory !== 'ALL') {
+    const curCat: string = this.selectedCategory;
+    if (curCat !== 'ALL') {
       let exists: boolean = false;
       for (let i: number = 0; i < chips.length; i++) {
-        if (chips[i].key === this.selectedCategory) {
+        if (chips[i].key === curCat) {
           exists = true;
           break;
         }
@@ -279,15 +280,12 @@ export struct PendingRepayListView {
                     normal: this.tapNormalStyle,
                     pressed: this.tapPressedStyle
                   })
-                  .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                   .onClick(() => {
                     if (this.selectedCategory === chip.key) {
                       return;
                     }
-                    MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
-                      this.selectedCategory = chip.key;
-                      this.applyFiltersAndSort();
-                    });
+                    this.selectedCategory = chip.key;
+                    this.applyFiltersAndSort();
                   })
               }, (chip: PendingCategoryChip): string => `cat_${chip.key}_${chip.count}_${this.selectedCategory === chip.key ? 1 : 0}`)
             }
@@ -319,15 +317,12 @@ export struct PendingRepayListView {
                     normal: this.tapNormalStyle,
                     pressed: this.tapPressedStyle
                   })
-                  .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                   .onClick(() => {
                     if (this.sortMode === opt.key) {
                       return;
                     }
-                    MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
-                      this.sortMode = opt.key;
-                      this.applyFiltersAndSort();
-                    });
+                    this.sortMode = opt.key;
+                    this.applyFiltersAndSort();
                   })
               }, (opt: SortOptionItem): string => `sort_${opt.key}_${this.sortMode === opt.key ? 1 : 0}`)
             }

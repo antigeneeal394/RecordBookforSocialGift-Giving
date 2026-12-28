@@ -47,25 +47,26 @@ export struct BarTrendChart {
       this.ctx.stroke();
     }
 
+    const monthList: MonthlyStat[] = this.months;
     let maxVal: number = 0;
-    for (let i: number = 0; i < this.months.length; i++) {
-      if (this.months[i].received > maxVal) {
-        maxVal = this.months[i].received;
+    for (let i: number = 0; i < monthList.length; i++) {
+      if (monthList[i].received > maxVal) {
+        maxVal = monthList[i].received;
       }
-      if (this.months[i].given > maxVal) {
-        maxVal = this.months[i].given;
+      if (monthList[i].given > maxVal) {
+        maxVal = monthList[i].given;
       }
     }
     if (maxVal <= 0) {
       maxVal = 1000;
     }
 
-    const count: number = this.months.length > 0 ? this.months.length : 12;
+    const count: number = monthList.length > 0 ? monthList.length : 12;
     const groupW: number = chartW / count;
     const barW: number = Math.max(4, Math.min(8, (groupW - 6) / 2));
 
-    for (let i: number = 0; i < this.months.length; i++) {
-      const m: MonthlyStat = this.months[i];
+    for (let i: number = 0; i < monthList.length; i++) {
+      const m: MonthlyStat = monthList[i];
       const groupCenter: number = padLeft + groupW * i + groupW / 2;
 
       const recH: number = m.received > 0 ? Math.max(4, (m.received / maxVal) * chartH) : 0;

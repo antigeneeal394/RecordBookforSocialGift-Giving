@@ -1,7 +1,5 @@
-import { UIContext } from '@kit.ArkUI';
-
 /**
- * 统一动效时长、防抖间隔与基于 UIContext 的 ArkUI 动效工具（API 12+ 非废弃接口）
+ * 统一动效时长与防抖间隔常量及平滑滚动工具（API 12+ 非废弃接口）
  */
 export class MotionConstants {
   static readonly TAB_SWITCH_MS: number = 220;
@@ -15,17 +13,6 @@ export class MotionConstants {
   static readonly BATCH_PARSE_DEBOUNCE_MS: number = 120;
   static readonly HINT_DEBOUNCE_MS: number = 90;
   static readonly ROUTE_THROTTLE_MS: number = 320;
-
-  static runAnimate(uiContext: UIContext, durationMs: number, action: () => void): void {
-    try {
-      uiContext.animateTo({
-        duration: durationMs,
-        curve: Curve.FastOutSlowIn
-      }, action);
-    } catch (_err) {
-      action();
-    }
-  }
 
   static scrollToTopSmooth(scroller: Scroller): void {
     try {

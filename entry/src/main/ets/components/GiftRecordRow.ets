@@ -1,5 +1,4 @@
 import { AppConstants, CategoryOption, GiftDirection, RepayStatus } from '../constants/AppConstants';
-import { MotionConstants } from '../constants/MotionConstants';
 import { ThemeColors } from '../constants/ThemeConstants';
 import { GiftRecord } from '../model/GiftRecord';
 import { PrivacyMaskText } from './PrivacyMaskText';
@@ -116,7 +115,6 @@ export struct GiftRecordRow {
         normal: this.rowNormalStyle,
         pressed: this.rowPressedStyle
       })
-      .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
       .onClick(() => {
         this.onRowClick(this.record);
       })
@@ -147,7 +145,6 @@ export struct GiftRecordRow {
           normal: this.rowNormalStyle,
           pressed: this.rowPressedStyle
         })
-        .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
         .onClick(() => {
           this.onRowClick(this.record);
         })
@@ -166,7 +163,6 @@ export struct GiftRecordRow {
               normal: this.pillNormalStyle,
               pressed: this.pillPressedStyle
             })
-            .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
             .onClick(() => {
               this.onToggleRepay(this.record);
             })
@@ -183,7 +179,6 @@ export struct GiftRecordRow {
               normal: this.pillNormalStyle,
               pressed: this.pillPressedStyle
             })
-            .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
             .onClick(() => {
               this.onToggleRepay(this.record);
             })

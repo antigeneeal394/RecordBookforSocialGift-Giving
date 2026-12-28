@@ -100,28 +100,25 @@ export struct LedgerHomeView {
     if (this.activeSegment === index) {
       return;
     }
-    this.activeSegment = index;
     try {
       this.segmentTabsController.changeIndex(index);
     } catch (_err) {
-      // 首次挂载前由 Tabs index 属性同步
+      this.activeSegment = index;
     }
   }
 
   private cycleSortMode(): void {
-    MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
-      if (this.sortMode === 'date_desc') {
-        this.sortMode = 'amount_desc';
-      } else if (this.sortMode === 'amount_desc') {
-        this.sortMode = 'amount_asc';
-      } else if (this.sortMode === 'amount_asc') {
-        this.sortMode = 'date_asc';
-      } else {
-        this.sortMode = 'date_desc';
-      }
-      this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
-      this.applyRecordFilter();
-    });
+    if (this.sortMode === 'date_desc') {
+      this.sortMode = 'amount_desc';
+    } else if (this.sortMode === 'amount_desc') {
+      this.sortMode = 'amount_asc';
+    } else if (this.sortMode === 'amount_asc') {
+      this.sortMode = 'date_asc';
+    } else {
+      this.sortMode = 'date_desc';
+    }
+    this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
+    this.applyRecordFilter();
   }
 
   private getSortLabel(): string {
@@ -232,17 +229,14 @@ export struct LedgerHomeView {
         normal: this.tapNormalStyle,
         pressed: this.tapPressedStyle
       })
-      .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
       .onClick(() => {
         if (this.selectedYear === yearVal) {
           return;
         }
-        MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
-          this.selectedYear = yearVal;
-          this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
-          this.overview = AnalyticsEngine.computeOverview(this.allRecordsCache, this.selectedYear);
-          this.applyRecordFilter();
-        });
+        this.selectedYear = yearVal;
+        this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
+        this.overview = AnalyticsEngine.computeOverview(this.allRecordsCache, this.selectedYear);
+        this.applyRecordFilter();
       })
   }
 
@@ -263,16 +257,13 @@ export struct LedgerHomeView {
         normal: this.tapNormalStyle,
         pressed: this.tapPressedStyle
       })
-      .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
       .onClick(() => {
         if (this.directionFilter === key) {
           return;
         }
-        MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
-          this.directionFilter = key;
-          this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
-          this.applyRecordFilter();
-        });
+        this.directionFilter = key;
+        this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
+        this.applyRecordFilter();
       })
   }
 
@@ -319,7 +310,6 @@ export struct LedgerHomeView {
       normal: this.tapNormalStyle,
       pressed: this.tapPressedStyle
     })
-    .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
     .onClick(() => {
       this.switchSegment(index);
     })
@@ -370,7 +360,6 @@ export struct LedgerHomeView {
               normal: this.tapNormalStyle,
               pressed: this.tapPressedStyle
             })
-            .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
             .onClick(() => {
               this.toggleMask();
             })
@@ -418,8 +407,8 @@ export struct LedgerHomeView {
       .width('100%')
       .padding({ left: 16, right: 16, bottom: 10 })
 
-      // 使用 Tabs 保活「往来明细」「礼簿管理」「亲友档案」，避免切换时销毁重建卡顿
-      Tabs({ barPosition: BarPosition.Start, index: this.activeSegment, controller: this.segmentTabsController }) {
+      // 使用 Tabs 保活「往来明细」「礼簿管理」「亲友档案」，双向绑定 index 并由 TabsController.changeIndex 驱动动效
+      Tabs({ barPosition: BarPosition.Start, index: $$this.activeSegment, controller: this.segmentTabsController }) {
         TabContent() {
         // 分段 0：往来明细（精简朱砂总账卡 + 搜索筛选流水）
         Scroll() {
@@ -486,13 +475,10 @@ export struct LedgerHomeView {
                   normal: this.tapNormalStyle,
                   pressed: this.tapPressedStyle
                 })
-                .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                 .onClick(() => {
-                  MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
-                    this.directionFilter = GiftDirection.RECEIVE;
-                    this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
-                    this.applyRecordFilter();
-                  });
+                  this.directionFilter = GiftDirection.RECEIVE;
+                  this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
+                  this.applyRecordFilter();
                 })
 
                 Column().width(1).height(28).backgroundColor(ThemeColors.WHITE_ALPHA_20)
@@ -518,13 +504,10 @@ export struct LedgerHomeView {
                   normal: this.tapNormalStyle,
                   pressed: this.tapPressedStyle
                 })
-                .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                 .onClick(() => {
-                  MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
-                    this.directionFilter = GiftDirection.GIVE;
-                    this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
-                    this.applyRecordFilter();
-                  });
+                  this.directionFilter = GiftDirection.GIVE;
+                  this.visibleRecordLimit = HOME_RECORDS_PAGE_SIZE;
+                  this.applyRecordFilter();
                 })
 
                 Column().width(1).height(28).backgroundColor(ThemeColors.WHITE_ALPHA_20)
@@ -550,7 +533,6 @@ export struct LedgerHomeView {
                   normal: this.tapNormalStyle,
                   pressed: this.tapPressedStyle
                 })
-                .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                 .onClick(() => {
                   UiHelper.pushUrl(this.getUIContext(), 'pages/PendingRepayPage');
                 })
@@ -599,7 +581,6 @@ export struct LedgerHomeView {
                     normal: this.tapNormalStyle,
                     pressed: this.tapPressedStyle
                   })
-                  .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                   .onClick(() => {
                     this.cycleSortMode();
                   })
@@ -705,7 +686,6 @@ export struct LedgerHomeView {
                       normal: this.tapNormalStyle,
                       pressed: this.tapPressedStyle
                     })
-                    .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                     .onClick(() => {
                       this.visibleRecordLimit += HOME_RECORDS_PAGE_SIZE;
                     })

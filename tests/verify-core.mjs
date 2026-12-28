@@ -1143,7 +1143,7 @@ check('版本更新零丢数配置、数据库迁移与原子快照保护门禁'
   );
 });
 
-check('正式上架发布就绪门禁（零演示数据/调试日志、最小权限、脱敏日志、512×512 PNG 图标与混淆规则安全）', () => {
+check('正式上架发布就绪门禁（零演示数据/调试日志、最小权限、脱敏日志、合规 PNG 图标与混淆规则安全）', () => {
   const mainEtsFiles = walkFiles(ETS_ROOT, ['.ets']);
   const forbiddenDemoTokens = [
     'seedSampleData',
@@ -1211,16 +1211,16 @@ check('正式上架发布就绪门禁（零演示数据/调试日志、最小权
     releaseViolations.push('entry/obfuscation-rules.txt: 启用 property/filename 混淆将破坏 JSON 备份模型、卡片键名与页面路由');
   }
 
-  // 校验全部桌面图标与启动图标均为合规 512×512 PNG（且 AppScope 与 entry startIcon 完全一致）
-  const requiredPngs = [
-    'AppScope/resources/base/media/background.png',
-    'AppScope/resources/base/media/foreground.png',
-    'AppScope/resources/base/media/startIcon.png',
-    'entry/src/main/resources/base/media/background.png',
-    'entry/src/main/resources/base/media/foreground.png',
-    'entry/src/main/resources/base/media/startIcon.png'
+  // 校验桌面图标为 512×512 PNG，启动图标符合华为 @performance/start-window-icon-check（<= 256×256 PNG，且 AppScope 与 entry 一致）
+  const iconSpecs = [
+    ['AppScope/resources/base/media/background.png', 512],
+    ['AppScope/resources/base/media/foreground.png', 512],
+    ['AppScope/resources/base/media/startIcon.png', 256],
+    ['entry/src/main/resources/base/media/background.png', 512],
+    ['entry/src/main/resources/base/media/foreground.png', 512],
+    ['entry/src/main/resources/base/media/startIcon.png', 256]
   ];
-  for (const relPng of requiredPngs) {
+  for (const [relPng, expectedSize] of iconSpecs) {
     const absPng = path.join(ROOT, relPng);
     assert.ok(fs.existsSync(absPng), `缺少上架图标资源: ${relPng}`);
     const buf = fs.readFileSync(absPng);
@@ -1231,7 +1231,7 @@ check('正式上架发布就绪门禁（零演示数据/调试日志、最小权
     );
     const width = buf.readUInt32BE(16);
     const height = buf.readUInt32BE(20);
-    assert.ok(width === 512 && height === 512, `上架图标尺寸应为 512×512，实际 ${width}×${height}: ${relPng}`);
+    assert.ok(width === expectedSize && height === expectedSize, `图标尺寸应为 ${expectedSize}×${expectedSize}，实际 ${width}×${height}: ${relPng}`);
   }
   const appStartIcon = fs.readFileSync(path.join(ROOT, 'AppScope/resources/base/media/startIcon.png'));
   const entryStartIcon = fs.readFileSync(path.join(ROOT, 'entry/src/main/resources/base/media/startIcon.png'));

@@ -112,7 +112,7 @@ struct RecordEditorPage {
           this.repayStatus = existing.repayStatus;
           this.note = existing.note;
           this.createdAtBackup = existing.createdAt;
-          this.refreshContactHints(false);
+          this.refreshContactHints();
           return;
         }
       }
@@ -143,7 +143,7 @@ struct RecordEditorPage {
         this.lunarDisplay = DateUtil.solarToLunar(this.eventDate).fullText;
       }
     }
-    this.refreshContactHints(false);
+    this.refreshContactHints();
   }
 
   aboutToDisappear(): void {
@@ -165,7 +165,7 @@ struct RecordEditorPage {
     this.clearHintTimer();
     this.hintTimer = setTimeout(() => {
       this.hintTimer = -1;
-      this.refreshContactHints(true);
+      this.refreshContactHints();
     }, MotionConstants.HINT_DEBOUNCE_MS);
   }
 
@@ -173,40 +173,35 @@ struct RecordEditorPage {
     return ThemePalettes.get(this.themeId);
   }
 
-  private refreshContactHints(animate: boolean): void {
+  private refreshContactHints(): void {
     const service: AppStateService = AppStateService.getInstance();
     const records: GiftRecord[] = service.getRecords();
     const contacts: Contact[] = service.getContacts();
-    const nextHint: ContactHistoryHint | null =
-      AnalyticsEngine.getContactHistoryHint(records, this.contactName, this.editingId);
-    const nextSug: string[] =
-      AnalyticsEngine.suggestContactNames(contacts, records, this.contactName, 3);
-    if (animate) {
-      MotionConstants.runAnimate(this.getUIContext(), 160, () => {
-        this.historyHint = nextHint;
-        this.nameSuggestions = nextSug;
-      });
-    } else {
-      this.historyHint = nextHint;
-      this.nameSuggestions = nextSug;
-    }
+    this.historyHint = AnalyticsEngine.getContactHistoryHint(records, this.contactName, this.editingId);
+    this.nameSuggestions = AnalyticsEngine.suggestContactNames(contacts, records, this.contactName, 3);
   }
 
   private selectSuggestedName(name: string): void {
     this.clearHintTimer();
-    this.contactName = name;
-    this.contactId = '';
+    const trimmed: string = name.trim();
     const contacts: Contact[] = AppStateService.getInstance().getContacts();
+    let matchedId: string = '';
+    let matchedRel: string = '';
     for (let i: number = 0; i < contacts.length; i++) {
-      if (contacts[i].name.trim() === name.trim()) {
-        this.contactId = contacts[i].id;
+      if (contacts[i].name.trim() === trimmed) {
+        matchedId = contacts[i].id;
         if (AppConstants.RELATION_GROUPS.includes(contacts[i].relationGroup)) {
-          this.relationGroup = contacts[i].relationGroup;
+          matchedRel = contacts[i].relationGroup;
         }
         break;
       }
     }
-    this.refreshContactHints(true);
+    this.contactName = name;
+    this.contactId = matchedId;
+    if (matchedRel.length > 0) {
+      this.relationGroup = matchedRel;
+    }
+    this.refreshContactHints();
   }
 
   private getParsedAmount(): number {
@@ -267,16 +262,14 @@ struct RecordEditorPage {
       this.saving = false;
       if (continueNext && this.editingId.length === 0) {
         this.clearHintTimer();
-        MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
-          this.batchSavedCount += 1;
-          this.contactName = '';
-          this.contactId = '';
-          this.amountText = '';
-          this.note = '';
-          this.repayStatus = RepayStatus.NONE;
-          this.historyHint = null;
-          this.nameSuggestions = [];
-        });
+        this.batchSavedCount += 1;
+        this.contactName = '';
+        this.contactId = '';
+        this.amountText = '';
+        this.note = '';
+        this.repayStatus = RepayStatus.NONE;
+        this.historyHint = null;
+        this.nameSuggestions = [];
         MotionConstants.scrollToTopSmooth(this.pageScroller);
         UiHelper.showToast(this.getUIContext(), `已记入（本次连录第 ${this.batchSavedCount} 笔），可继续录入`);
         return;
@@ -558,7 +551,6 @@ struct RecordEditorPage {
                       normal: this.tapNormalStyle,
                       pressed: this.tapPressedStyle
                     })
-                    .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                     .onClick(() => {
                       this.selectSuggestedName(sug);
                     })
@@ -612,7 +604,6 @@ struct RecordEditorPage {
                         normal: this.tapNormalStyle,
                         pressed: this.tapPressedStyle
                       })
-                      .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                       .onClick(() => {
                         if (this.historyHint !== null) {
                           this.amountText = this.historyHint.lastAmount.toString();

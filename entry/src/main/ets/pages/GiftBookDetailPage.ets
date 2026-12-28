@@ -97,22 +97,20 @@ struct GiftBookDetailPage {
   }
 
   private cycleSortMode(): void {
-    MotionConstants.runAnimate(this.getUIContext(), MotionConstants.SEGMENT_MS, () => {
-      if (this.sortMode === 'date_desc') {
-        this.sortMode = 'amount_desc';
-      } else if (this.sortMode === 'amount_desc') {
-        this.sortMode = 'amount_asc';
-      } else if (this.sortMode === 'amount_asc') {
-        this.sortMode = 'date_asc';
-      } else {
-        this.sortMode = 'date_desc';
-      }
-      const sortAll: RecordFilter = new RecordFilter();
-      sortAll.bookId = this.bookId;
-      sortAll.sortMode = this.sortMode;
-      this.allBookRecordsCache = AnalyticsEngine.filterRecords(this.allBookRecordsCache, sortAll);
-      this.applyBookSearchFilter();
-    });
+    if (this.sortMode === 'date_desc') {
+      this.sortMode = 'amount_desc';
+    } else if (this.sortMode === 'amount_desc') {
+      this.sortMode = 'amount_asc';
+    } else if (this.sortMode === 'amount_asc') {
+      this.sortMode = 'date_asc';
+    } else {
+      this.sortMode = 'date_desc';
+    }
+    const sortAll: RecordFilter = new RecordFilter();
+    sortAll.bookId = this.bookId;
+    sortAll.sortMode = this.sortMode;
+    this.allBookRecordsCache = AnalyticsEngine.filterRecords(this.allBookRecordsCache, sortAll);
+    this.applyBookSearchFilter();
   }
 
   private getSortLabel(): string {
@@ -486,7 +484,6 @@ struct GiftBookDetailPage {
                 normal: this.tapNormalStyle,
                 pressed: this.tapPressedStyle
               })
-              .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
               .onClick(() => {
                 this.openBatchImport();
               })
@@ -504,7 +501,6 @@ struct GiftBookDetailPage {
                 normal: this.tapNormalStyle,
                 pressed: this.tapPressedStyle
               })
-              .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
               .onClick(() => {
                 this.copyBookSummary();
               })
@@ -525,7 +521,6 @@ struct GiftBookDetailPage {
                 normal: this.tapNormalStyle,
                 pressed: this.tapPressedStyle
               })
-              .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
               .onClick(() => {
                 this.cycleSortMode();
               })

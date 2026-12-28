@@ -73,12 +73,14 @@ struct ContactDetailPage {
     }
 
     const allRecords: GiftRecord[] = service.getRecords();
+    const cid: string = this.contactId;
+    const cname: string = this.contact.name;
     const matched: GiftRecord[] = [];
     let recSum: number = 0;
     let givSum: number = 0;
     for (let i: number = 0; i < allRecords.length; i++) {
       const r: GiftRecord = allRecords[i];
-      if (r.contactId === this.contactId || (this.contact.name.length > 0 && r.contactName === this.contact.name)) {
+      if (r.contactId === cid || (cname.length > 0 && r.contactName === cname)) {
         matched.push(r);
         if (r.direction === GiftDirection.RECEIVE) {
           recSum += r.amount;
@@ -98,9 +100,7 @@ struct ContactDetailPage {
     this.editRelation = this.contact.relationGroup;
     this.editPhone = this.contact.phone;
     this.editNote = this.contact.note;
-    MotionConstants.runAnimate(this.getUIContext(), MotionConstants.PANEL_MS, () => {
-      this.editingProfile = true;
-    });
+    this.editingProfile = true;
     MotionConstants.scrollToTopSmooth(this.pageScroller);
   }
 
@@ -482,6 +482,7 @@ struct ContactDetailPage {
             .border({ width: 1.5, color: ThemeColors.GOLD })
             .borderRadius(16)
             .alignItems(HorizontalAlign.Start)
+            .transition(TransitionEffect.OPACITY.animation({ duration: MotionConstants.PANEL_MS, curve: Curve.FastOutSlowIn }))
           }
 
           // 双向时间线

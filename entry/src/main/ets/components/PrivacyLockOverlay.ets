@@ -1,4 +1,3 @@
-import { MotionConstants } from '../constants/MotionConstants';
 import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { APP_STORAGE_THEME_ID } from '../service/AppStateService';
 import { BiometricAuthOutcome, PrivacyService } from '../service/PrivacyService';
@@ -181,7 +180,6 @@ export struct PrivacyLockOverlay {
                       normal: this.keyNormalStyle,
                       pressed: this.keyPressedStyle
                     })
-                    .animation({ duration: MotionConstants.PRESS_MS, curve: Curve.EaseOut })
                     .onClick(() => {
                       this.handleKeyPress(key);
                     })

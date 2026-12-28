@@ -22,6 +22,7 @@ export class WidgetSyncService {
     }
     const baseSnapshot: WidgetSnapshot = AnalyticsEngine.buildWidgetSnapshot(records, reminders, privacyMasked);
 
+    let updatedCount: number = 0;
     for (let i: number = 0; i < formIds.length; i++) {
       const formId: string = formIds[i];
       const isWide: boolean = await PrivacyService.getInstance().getFormDimension(formId);
@@ -41,7 +42,7 @@ export class WidgetSyncService {
       try {
         const bindingData: formBindingData.FormBindingData = formBindingData.createFormBindingData(snapshot);
         await formProvider.updateForm(formId, bindingData);
-        Logger.info('WidgetSyncService', `Updated desktop widget formId=${formId}, isWide=${isWide}`);
+        updatedCount += 1;
       } catch (e) {
         const err: BusinessError = e as BusinessError;
         Logger.warn('WidgetSyncService', `updateForm(${formId}) failed: code=${err.code}, msg=${err.message}`);
@@ -50,5 +51,6 @@ export class WidgetSyncService {
         }
       }
     }
+    Logger.info('WidgetSyncService', `Updated ${updatedCount}/${formIds.length} desktop widgets`);
   }
 }
