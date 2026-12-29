@@ -201,6 +201,7 @@ struct BatchImportPage {
             .textAlign(TextAlign.Start)
             .fontSize(15)
             .fontColor(ThemeColors.INK_SECONDARY)
+            .accessibilityText('返回')
             .onClick(() => {
               UiHelper.back(this.getUIContext());
             })
@@ -540,6 +541,7 @@ struct BatchImportPage {
             Button(this.saving ? '正在导入...' : `确认导入 ${this.parsedItems.length} 笔记录`)
               .width('100%')
               .height(48)
+              .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
               .fontSize(16)
               .fontWeight(FontWeight.Bold)
               .fontColor(ThemeColors.WHITE)

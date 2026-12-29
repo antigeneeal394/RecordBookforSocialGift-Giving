@@ -44,7 +44,7 @@ struct GiftBookDetailPage {
   @State searchKeyword: string = '';
   @State sortMode: string = 'date_desc'; // 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc'
   private allBookRecordsCache: GiftRecord[] = [];
-  private filePickerBusy: boolean = false;
+  @State filePickerBusy: boolean = false;
   private togglingIds: Set<string> = new Set<string>();
   private searchTimer: number = -1;
 
@@ -243,7 +243,7 @@ struct GiftBookDetailPage {
       });
   }
 
-  private deleting: boolean = false;
+  @State deleting: boolean = false;
 
   private confirmDeleteBook(): void {
     if (this.book.id.length === 0 || this.deleting || this.filePickerBusy) {
@@ -282,6 +282,7 @@ struct GiftBookDetailPage {
           .textAlign(TextAlign.Start)
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
+          .accessibilityText('返回')
           .onClick(() => {
             UiHelper.back(this.getUIContext());
           })
@@ -295,13 +296,15 @@ struct GiftBookDetailPage {
           .fontWeight(FontWeight.Bold)
           .fontColor(ThemeColors.INK_PRIMARY)
 
-        Text('导出CSV')
+        Text(this.filePickerBusy ? '导出中' : '导出CSV')
           .width(76)
           .height(44)
           .textAlign(TextAlign.End)
           .fontSize(14)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.palette().primary)
+          .enabled(!this.filePickerBusy && !this.deleting && this.book.id.length > 0)
+          .opacity((this.filePickerBusy || this.deleting || this.book.id.length === 0) ? 0.5 : 1)
           .onClick(() => {
             this.exportBookCsv();
           })
@@ -325,12 +328,14 @@ struct GiftBookDetailPage {
                 .padding({ left: 8, right: 8, top: 4, bottom: 4 })
                 .borderRadius(8)
               Blank()
-              Text('删除礼簿')
+              Text(this.deleting ? '删除中' : '删除礼簿')
                 .fontSize(12)
                 .fontColor(ThemeColors.WHITE_ALPHA_85)
                 .backgroundColor('#26000000')
                 .padding({ left: 10, right: 10, top: 5, bottom: 5 })
                 .borderRadius(10)
+                .enabled(!this.deleting && !this.filePickerBusy && this.book.id.length > 0)
+                .opacity((this.deleting || this.filePickerBusy || this.book.id.length === 0) ? 0.55 : 1)
                 .onClick(() => {
                   this.confirmDeleteBook();
                 })
@@ -457,6 +462,7 @@ struct GiftBookDetailPage {
             Button('+ 录礼金')
               .height(40)
               .padding({ left: 14, right: 14 })
+              .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
               .fontSize(14)
               .fontWeight(FontWeight.Bold)
               .fontColor(ThemeColors.WHITE)

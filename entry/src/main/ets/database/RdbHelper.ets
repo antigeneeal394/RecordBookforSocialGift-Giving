@@ -101,7 +101,8 @@ const SQL_INDEXES: string[] = [
 export class RdbHelper {
   private static instance: RdbHelper | null = null;
   private store: relationalStore.RdbStore | null = null;
-  private transactionDepth: number = 0;
+  private initPromise: Promise<void> | null = null;
+  private txChain: Promise<void> = Promise.resolve();
 
   private constructor() {
   }
@@ -117,6 +118,17 @@ export class RdbHelper {
     if (this.store !== null) {
       return;
     }
+    if (this.initPromise !== null) {
+      return await this.initPromise;
+    }
+    const task: Promise<void> = this.performInit(context).finally((): void => {
+      this.initPromise = null;
+    });
+    this.initPromise = task;
+    return await task;
+  }
+
+  private async performInit(context: common.Context): Promise<void> {
     const config: relationalStore.StoreConfig = {
       name: AppConstants.DB_NAME,
       securityLevel: relationalStore.SecurityLevel.S2
@@ -153,12 +165,11 @@ export class RdbHelper {
   }
 
   /**
-   * 可重入事务包装器：仅最外层开启/提交/回滚 SQLite 事务，确保多表写入或覆盖恢复具备原子性
+   * 串行事务包装器：通过 Promise 链严格隔离并发异步事务，避免多路 await 交错导致部分提交或回滚失效
    */
-  async runInTransaction(action: () => Promise<void>): Promise<void> {
-    const rdb: relationalStore.RdbStore = this.getStore();
-    const isOutermost: boolean = this.transactionDepth === 0;
-    if (isOutermost) {
+  runInTransaction(action: () => Promise<void>): Promise<void> {
+    const execute = async (): Promise<void> => {
+      const rdb: relationalStore.RdbStore = this.getStore();
       try {
         rdb.beginTransaction();
       } catch (e) {
@@ -166,12 +177,8 @@ export class RdbHelper {
         Logger.error('RdbHelper', `beginTransaction failed: code=${err.code}, msg=${err.message}`);
         throw new Error(`开启数据库事务失败: ${err.message}`);
       }
-    }
-    this.transactionDepth += 1;
-    try {
-      await action();
-      this.transactionDepth -= 1;
-      if (isOutermost) {
+      try {
+        await action();
         try {
           rdb.commit();
         } catch (commitErr) {
@@ -179,10 +186,7 @@ export class RdbHelper {
           Logger.error('RdbHelper', `commit failed: code=${err.code}, msg=${err.message}`);
           throw new Error(`提交数据库事务失败: ${err.message}`);
         }
-      }
-    } catch (e) {
-      this.transactionDepth = Math.max(0, this.transactionDepth - 1);
-      if (isOutermost) {
+      } catch (e) {
         try {
           rdb.rollBack();
           Logger.warn('RdbHelper', 'Database transaction rolled back safely');
@@ -190,13 +194,16 @@ export class RdbHelper {
           const rErr: BusinessError = rbErr as BusinessError;
           Logger.error('RdbHelper', `rollBack failed: code=${rErr.code}, msg=${rErr.message}`);
         }
+        if (e instanceof Error) {
+          throw e;
+        }
+        const bErr: BusinessError = e as BusinessError;
+        throw new Error(bErr.message ?? '数据库事务执行失败');
       }
-      if (e instanceof Error) {
-        throw e;
-      }
-      const bErr: BusinessError = e as BusinessError;
-      throw new Error(bErr.message ?? '数据库事务执行失败');
-    }
+    };
+    const next: Promise<void> = this.txChain.then(execute, execute);
+    this.txChain = next.then((): void => {}, (): void => {});
+    return next;
   }
 
   /**

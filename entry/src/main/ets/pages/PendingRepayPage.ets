@@ -50,6 +50,7 @@ struct PendingRepayPage {
             .textAlign(TextAlign.Start)
             .fontSize(15)
             .fontColor(ThemeColors.INK_SECONDARY)
+            .accessibilityText('返回')
             .onClick(() => {
               UiHelper.back(this.getUIContext());
             })

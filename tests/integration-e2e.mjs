@@ -1578,6 +1578,90 @@ async function main(): Promise<void> {
     await app.clearAllData();
   });
 
+  await test('Wave 10 - 事务并发串行隔离、JSON 恢复重置提醒 ID 与脱敏切换重调度系统提醒', async () => {
+    const rdbHelper = RdbHelper.getInstance();
+    await app.clearAllData();
+
+    // 1. 并发 runInTransaction 必须严格串行：事务 A 抛错回滚不得污染事务 B，事务 B 也不得把 A 的脏写提交
+    let txAFailed = false;
+    const txA = rdbHelper.runInTransaction(async () => {
+      const s = rdbHelper.getStore();
+      await s.executeSql(
+        \`INSERT INTO \${AppConstants.TABLE_BOOKS} (id, title, category, event_date, lunar_date, cover_color, note, is_archived, created_at, updated_at) VALUES ('tx_fail_book', '回滚测试', '婚礼', '2026-11-01', '', '#B82925', '', 0, 1, 1)\`
+      );
+      await new Promise((r) => setTimeout(r, 20));
+      throw new Error('txA simulated failure');
+    }).catch(() => {
+      txAFailed = true;
+    });
+    const txB = rdbHelper.runInTransaction(async () => {
+      const s = rdbHelper.getStore();
+      await s.executeSql(
+        \`INSERT INTO \${AppConstants.TABLE_BOOKS} (id, title, category, event_date, lunar_date, cover_color, note, is_archived, created_at, updated_at) VALUES ('tx_ok_book', '保留测试', '乔迁', '2026-11-02', '', '#276B59', '', 0, 2, 2)\`
+      );
+    });
+    await Promise.all([txA, txB]);
+    assert.equal(txAFailed, true, 'txA 应抛出异常并触发回滚');
+    await app.reloadAllFromDb();
+    assert.equal(app.getBookById('tx_fail_book'), null, 'txA 失败回滚的礼簿不得残留');
+    assert.ok(app.getBookById('tx_ok_book') !== null, '并发排队的 txB 礼簿应正常提交');
+
+    // 2. importJsonBackup（覆盖与合并）必须重置 systemReminderId 为 -1，避免旧机 ID 冲突或误删新 ID
+    const rem = new ReminderEvent();
+    rem.title = '待切换脱敏提醒';
+    rem.contactName = '顾北辰';
+    rem.relationGroup = '同事';
+    rem.category = '婚礼';
+    rem.eventDate = DateUtil.addDays(DateUtil.todayStr(), 5);
+    rem.plannedAmount = 1888;
+    rem.advanceDays = 1;
+    const savedRem = await app.saveReminder(rem, ctx);
+    assert.ok(savedRem.systemReminderId >= 0);
+    const beforeReq = mockHarness.publishedReminders.get(savedRem.systemReminderId);
+    assert.ok(beforeReq && String(beforeReq.content).includes('1,888'), '初始明文提醒应含金额');
+
+    // 3. 切换金额脱敏时应自动静默重调度已有提醒，避免锁屏通知泄露金额
+    await app.setAmountMasked(true);
+    const updatedAfterMask = app.getReminderById(savedRem.id);
+    assert.ok(updatedAfterMask && updatedAfterMask.systemReminderId >= 0);
+    const maskedReq = mockHarness.publishedReminders.get(updatedAfterMask.systemReminderId);
+    assert.ok(maskedReq && !String(maskedReq.content).includes('1,888') && String(maskedReq.content).includes('****'), '开启脱敏后已注册系统提醒应同步更新为脱敏文本');
+    await app.setAmountMasked(false);
+    const updatedAfterUnmask = app.getReminderById(savedRem.id);
+    assert.ok(updatedAfterUnmask && updatedAfterUnmask.systemReminderId >= 0);
+    const unmaskedReq = mockHarness.publishedReminders.get(updatedAfterUnmask.systemReminderId);
+    assert.ok(unmaskedReq && String(unmaskedReq.content).includes('1,888'), '关闭脱敏后已注册系统提醒应恢复金额显示');
+
+    // 校验 JSON 恢复重置 systemReminderId 为 -1（覆盖恢复场景）
+    const jsonPayload = JSON.stringify({
+      schemaVersion: 1,
+      books: [],
+      contacts: [],
+      records: [],
+      reminders: [
+        {
+          id: 'rem_restore_id_test',
+          title: '跨机恢复提醒',
+          contactName: '苏宁',
+          relationGroup: '朋友',
+          category: '满月',
+          eventDate: DateUtil.addDays(DateUtil.todayStr(), 10),
+          plannedAmount: 600,
+          advanceDays: 2,
+          systemReminderId: savedRem.systemReminderId,
+          status: 'UPCOMING',
+          note: ''
+        }
+      ]
+    });
+    await app.importJsonBackup(jsonPayload, true);
+    const restoredRem = app.getReminderById('rem_restore_id_test');
+    assert.ok(restoredRem !== null);
+    assert.equal(restoredRem.systemReminderId, -1, 'importJsonBackup 覆盖恢复后 systemReminderId 必须重置为 -1');
+
+    await app.clearAllData();
+  });
+
   fs.rmSync(ioDir, { recursive: true, force: true });
   if (fs.existsSync(mockHarness.dbPath)) {
     fs.rmSync(mockHarness.dbPath, { force: true });

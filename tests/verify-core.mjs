@@ -836,12 +836,26 @@ check('重构组件功能接线、交互控件层级、@Builder 响应性与防�
   assert.ok(homeSrc.includes('yr_${y}_${this.themeId}_${this.selectedYear === y ? 1 : 0}'), 'LedgerHomeView YearPill ForEach 键必须包含选中态');
   assert.ok(homeSrc.includes('this.bookTitleMap.get(rec.bookId)'), 'LedgerHomeView 礼金行 ForEach 键必须包含所属礼簿名称');
 
-  // 5. PrivacyConsentOverlay 内嵌 Span 可点击且含无障碍文本
+  // 5. PrivacyConsentOverlay 内嵌 Span 严禁调用非 BaseSpan 的 accessibilityText（API 12 编译约束），完整按钮 Row 携带 accessibilityText
   const consentSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PrivacyConsentOverlay.ets'), 'utf8');
+  const spanBlockMatch = consentSrc.match(/Span\('《隐私政策与用户协议》'\)[\s\S]*?\.onClick\(/);
+  assert.ok(spanBlockMatch !== null, 'PrivacyConsentOverlay 必须保留内嵌可点击《隐私政策与用户协议》Span');
+  assert.ok(!spanBlockMatch[0].includes('.accessibilityText('), 'Span 不继承 CommonMethod，禁止调用 accessibilityText（避免 API 12 编译报错）');
   assert.ok(
-    consentSrc.includes(".accessibilityText('打开隐私政策与用户协议')") &&
-    consentSrc.includes("Span('《隐私政策与用户协议》')"),
-    'PrivacyConsentOverlay 内嵌协议 Span 必须配置 accessibilityText'
+    consentSrc.includes(".accessibilityText('打开隐私政策与用户协议')"),
+    'PrivacyConsentOverlay 完整阅读协议 Row 按钮必须配置 accessibilityText'
+  );
+
+  // 5b. Wave 10 华为规范回归守卫：form_config 定时刷新生效、RdbHelper 并发串行事务、JSON 恢复重置系统提醒 ID、脱敏同步重调度提醒
+  const formCfgCheck = parsedConfigs.get('entry/src/main/resources/base/profile/form_config.json');
+  assert.equal(formCfgCheck.forms[0].updateDuration, 0, 'form_config.json 同时配置 scheduledUpdateTime 时应将 updateDuration 设为 0 以免定时刷新被忽略');
+  const wave10RdbSrc = fs.readFileSync(path.join(ETS_ROOT, 'database/RdbHelper.ets'), 'utf8');
+  assert.ok(wave10RdbSrc.includes('initPromise') && wave10RdbSrc.includes('txChain'), 'RdbHelper 必须具备 init 去重与 runInTransaction 串行队列');
+  const wave10AppStateSrc = fs.readFileSync(path.join(ETS_ROOT, 'service/AppStateService.ets'), 'utf8');
+  assert.ok(wave10AppStateSrc.includes('rescheduleActiveRemindersForPrivacy'), 'AppStateService.setAmountMasked 必须同步脱敏重调度已注册系统提醒');
+  assert.ok(
+    wave10AppStateSrc.includes('payload.reminders[i].systemReminderId = -1;'),
+    'AppStateService.importJsonBackup 必须重置恢复提醒的 systemReminderId 为 -1'
   );
 
   // 6. CalendarProfileView 图例复用与滑动翻月手势阈值检查

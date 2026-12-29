@@ -45,6 +45,7 @@ export struct EmptyStateView {
         Button(this.actionLabel)
           .height(38)
           .padding({ left: 22, right: 22 })
+          .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
           .fontSize(14)
           .fontWeight(FontWeight.Medium)
           .fontColor(ThemeColors.WHITE)

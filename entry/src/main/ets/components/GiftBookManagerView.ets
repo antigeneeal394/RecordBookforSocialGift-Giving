@@ -314,6 +314,9 @@ export struct GiftBookManagerView {
               Button('取消')
                 .layoutWeight(1)
                 .height(40)
+                .padding({ left: 8, right: 8 })
+                .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+                .fontSize(14)
                 .fontColor(ThemeColors.INK_SECONDARY)
                 .backgroundColor(ThemeColors.PAPER_SURFACE)
                 .borderRadius(10)
@@ -324,6 +327,10 @@ export struct GiftBookManagerView {
               Button(this.saving ? '正在保存...' : (this.editingBookId.length > 0 ? '保存修改' : '创建礼簿'))
                 .layoutWeight(2)
                 .height(40)
+                .padding({ left: 8, right: 8 })
+                .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+                .fontSize(14)
+                .fontWeight(FontWeight.Medium)
                 .fontColor(ThemeColors.WHITE)
                 .backgroundColor(this.palette().primary)
                 .enabled(!this.saving)
@@ -390,11 +397,12 @@ export struct GiftBookManagerView {
               .height('100%')
               .justifyContent(FlexAlign.Center)
               .backgroundColor('#26000000')
+              .accessibilityText(`打开礼簿：${item.book.title}`)
               .onClick(() => {
                 this.openBookDetail(item.book.id);
               })
 
-              Column({ space: 4 }) {
+              Column() {
                 Row({ space: 8 }) {
                   Text(item.book.title)
                     .fontSize(17)
@@ -403,7 +411,7 @@ export struct GiftBookManagerView {
                     .layoutWeight(1)
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .padding({ top: 3, bottom: 3 })
+                    .padding({ left: 14, top: 14, bottom: 6, right: 4 })
                     .onClick(() => {
                       this.openBookDetail(item.book.id);
                     })
@@ -413,6 +421,7 @@ export struct GiftBookManagerView {
                     .fontColor('#FCE9C2')
                     .backgroundColor(ThemeColors.WHITE_ALPHA_20)
                     .padding({ left: 12, right: 12, top: 5, bottom: 5 })
+                    .margin({ top: 10, right: 14, bottom: 2 })
                     .borderRadius(10)
                     .onClick(() => {
                       this.openEditForm(item.book);
@@ -460,6 +469,7 @@ export struct GiftBookManagerView {
                 }
                 .width('100%')
                 .layoutWeight(1)
+                .padding({ left: 14, right: 14, top: 2, bottom: 14 })
                 .alignItems(HorizontalAlign.Start)
                 .onClick(() => {
                   this.openBookDetail(item.book.id);
@@ -467,7 +477,6 @@ export struct GiftBookManagerView {
               }
               .layoutWeight(1)
               .height('100%')
-              .padding(14)
               .alignItems(HorizontalAlign.Start)
             }
             .width('100%')

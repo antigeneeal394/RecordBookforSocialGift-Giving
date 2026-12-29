@@ -481,8 +481,26 @@ export class AppStateService {
   async setAmountMasked(masked: boolean): Promise<void> {
     await PrivacyService.getInstance().setAmountMasked(masked);
     AppStorage.setOrCreate(APP_STORAGE_AMOUNT_MASKED, masked);
+    await this.rescheduleActiveRemindersForPrivacy(masked);
     this.bumpVersion();
     await this.syncWidgetsSilently();
+  }
+
+  private async rescheduleActiveRemindersForPrivacy(masked: boolean): Promise<void> {
+    let changed: boolean = false;
+    for (let i: number = 0; i < this.reminders.length; i++) {
+      const rem: ReminderEvent = this.reminders[i];
+      if (rem.status === ReminderStatus.UPCOMING && rem.systemReminderId >= 0 && rem.plannedAmount > 0) {
+        const nextId: number = await ReminderSyncService.scheduleSystemReminder(rem, undefined, masked);
+        if (nextId !== rem.systemReminderId) {
+          await this.reminderDao.updateSystemReminderId(rem.id, nextId);
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      this.reminders = await this.reminderDao.queryAll();
+    }
   }
 
   async setThemeId(themeId: string): Promise<void> {
@@ -557,6 +575,8 @@ export class AppStateService {
         summary.recordsCount++;
       }
       for (let i: number = 0; i < payload.reminders.length; i++) {
+        // 清理备份文件中的旧设备/已取消系统代理提醒 ID，避免跨机冲突或覆盖恢复后残留死 ID
+        payload.reminders[i].systemReminderId = -1;
         await this.reminderDao.upsert(payload.reminders[i]);
         summary.remindersCount++;
       }

@@ -194,6 +194,7 @@ export struct ContactsView {
           Button('+ 记往来')
             .height(34)
             .padding({ left: 14, right: 14 })
+            .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
             .fontSize(13)
             .fontColor(ThemeColors.WHITE)
             .backgroundColor(this.palette().primary)

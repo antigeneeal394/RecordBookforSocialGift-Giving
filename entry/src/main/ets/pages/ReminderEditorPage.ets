@@ -487,6 +487,7 @@ struct ReminderEditorPage {
           Button(this.saving ? '正在保存...' : '保存人情提醒')
             .width('100%')
             .height(48)
+            .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
             .fontSize(16)
             .fontWeight(FontWeight.Bold)
             .fontColor(ThemeColors.WHITE)

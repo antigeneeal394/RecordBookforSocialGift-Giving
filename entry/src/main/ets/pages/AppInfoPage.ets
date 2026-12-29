@@ -206,6 +206,7 @@ struct AppInfoPage {
           .textAlign(TextAlign.Start)
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
+          .accessibilityText('返回')
           .onClick(() => {
             UiHelper.back(this.getUIContext());
           })
@@ -288,6 +289,7 @@ struct AppInfoPage {
                 Button('撤回隐私政策同意')
                   .width('100%')
                   .height(40)
+                  .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
                   .fontSize(13)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(ThemeColors.VERMILION)
@@ -408,7 +410,7 @@ struct AppInfoPage {
                     .borderRadius(8)
                 }
                 .width('100%')
-                Text('仅在您于「帮助诊断」点击「复制脱敏诊断信息」时写入不含姓名、金额或备注的统计汇总，不读取您的剪贴板内容。')
+                Text('仅在您主动点击「帮助诊断 → 复制脱敏诊断信息」或「礼簿详情 → 复制汇总」（已开启金额脱敏时同步脱敏）时写入剪贴板，绝不读取您的剪贴板内容。')
                   .fontSize(12)
                   .fontColor(ThemeColors.INK_SECONDARY)
                   .lineHeight(18)
@@ -516,6 +518,7 @@ struct AppInfoPage {
               Button('复制脱敏诊断信息')
                 .width('100%')
                 .height(40)
+                .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
                 .fontSize(13)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(ThemeColors.WHITE)

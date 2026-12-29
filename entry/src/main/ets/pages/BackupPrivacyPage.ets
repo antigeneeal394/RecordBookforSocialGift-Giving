@@ -83,6 +83,7 @@ struct BackupPrivacyPage {
           .textAlign(TextAlign.Start)
           .fontSize(15)
           .fontColor(ThemeColors.INK_SECONDARY)
+          .accessibilityText('返回')
           .onClick(() => {
             UiHelper.back(this.getUIContext());
           })
@@ -251,6 +252,7 @@ struct BackupPrivacyPage {
             Button('刷新系统备份状态')
               .width('100%')
               .height(40)
+              .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
               .fontSize(13)
               .fontWeight(FontWeight.Medium)
               .fontColor(ThemeColors.WHITE)
