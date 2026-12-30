@@ -151,6 +151,13 @@ export namespace common {
 export const common = {};
 
 // ---- @kit.ArkUI ----
+export const KeyboardAvoidMode = {
+  OFFSET: 0,
+  RESIZE: 1,
+  NONE: 2,
+  OFFSET_WITH_CARET: 3,
+  RESIZE_WITH_CARET: 4
+};
 export namespace window {
   export interface SystemBarProperties {
     statusBarColor?: string;
@@ -160,6 +167,7 @@ export namespace window {
   }
   export interface Window {
     setWindowSystemBarProperties(props: SystemBarProperties): Promise<void>;
+    getUIContext(): { setKeyboardAvoidMode(mode: number): void };
   }
   export interface WindowStage {
     loadContent(page: string, cb: (err: BusinessError) => void): void;
@@ -1071,6 +1079,7 @@ async function main(): Promise<void> {
     // 验证 onWindowStageCreate 加载首页并设置系统栏（Promise 返回安全捕获）
     mockHarness.loadedPages.length = 0;
     mockHarness.statusBarProps = null;
+    let keyboardAvoidModeApplied: number = -1;
     ability.onWindowStageCreate({
       loadContent: (page: string, cb: (err: any) => void) => {
         mockHarness.loadedPages.push(page);
@@ -1079,12 +1088,18 @@ async function main(): Promise<void> {
       getMainWindowSync: () => ({
         setWindowSystemBarProperties: async (props: any) => {
           mockHarness.statusBarProps = props;
-        }
+        },
+        getUIContext: () => ({
+          setKeyboardAvoidMode: (mode: number) => {
+            keyboardAvoidModeApplied = mode;
+          }
+        })
       })
     });
     await new Promise((r) => setTimeout(r, 40));
     assert.deepEqual(mockHarness.loadedPages, ['pages/Index']);
     assert.equal(mockHarness.statusBarProps?.statusBarColor, '#F8F4EC');
+    assert.equal(keyboardAvoidModeApplied, 1, 'EntryAbility 应启用 KeyboardAvoidMode.RESIZE');
 
     // 已启用 PIN 锁，进入后台应自动落锁
     AppStorage.setOrCreate(APP_STORAGE_APP_LOCKED, false);

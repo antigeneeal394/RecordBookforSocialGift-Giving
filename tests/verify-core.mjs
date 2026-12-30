@@ -672,7 +672,7 @@ check('主框架悬浮按钮、隐私锁与首次启动隐私政策弹窗层级�
 
 check('自定义组件入参属性校验（全量 17 个自定义组件零非法属性）', () => {
   const allowedProps = {
-    PrivacyMaskText: new Set(['amount', 'mode', 'textFontSize', 'textColor', 'textFontWeight']),
+    PrivacyMaskText: new Set(['amount', 'mode', 'textFontSize', 'minTextFontSize', 'textColor', 'textFontWeight']),
     SealBadge: new Set(['sealText', 'accentColor', 'badgeSize', 'filled']),
     EmptyStateView: new Set(['sealChar', 'title', 'subtitle', 'actionLabel', 'onAction']),
     PendingRepayListView: new Set(['showEmptyBackAction', 'bottomSafePadding']),
@@ -1107,6 +1107,116 @@ check('表单排版、卡片日期选择、四栏导航（礼簿/日程/统计/�
     wordingHits.push('entry/src/main/resources/base/element/string.json');
   }
   assert.equal(wordingHits.length, 0, `以下文件仍存在单一「喜事」文案（应兼顾红白事）:\n${wordingHits.join('\n')}`);
+});
+
+check('Wave 11 全尺寸手机屏幕、大字号、折叠屏/平板与软键盘响应式适配门禁', () => {
+  const entryAbilitySrc = fs.readFileSync(path.join(ETS_ROOT, 'entryability/EntryAbility.ets'), 'utf8');
+  assert.ok(
+    entryAbilitySrc.includes('KeyboardAvoidMode') &&
+    entryAbilitySrc.includes('setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE)'),
+    'EntryAbility 必须启用 KeyboardAvoidMode.RESIZE 防止软键盘遮挡表单输入与底部按钮'
+  );
+
+  const themeSrc = fs.readFileSync(path.join(ETS_ROOT, 'constants/ThemeConstants.ets'), 'utf8');
+  assert.ok(themeSrc.includes('MAX_CONTENT_WIDTH: number = 680'), 'ThemeConstants 应统一声明 MAX_CONTENT_WIDTH');
+
+  const maxWidthHosts = [
+    'pages/Index.ets',
+    'pages/RecordEditorPage.ets',
+    'pages/ReminderEditorPage.ets',
+    'pages/BatchImportPage.ets',
+    'pages/GiftBookDetailPage.ets',
+    'pages/ContactDetailPage.ets',
+    'pages/PendingRepayPage.ets',
+    'pages/BackupPrivacyPage.ets',
+    'pages/AppInfoPage.ets',
+    'views/LedgerHomeView.ets',
+    'views/ContactsView.ets',
+    'views/AnalyticsView.ets',
+    'views/CalendarProfileView.ets',
+    'views/MineProfileView.ets',
+    'components/GiftBookManagerView.ets',
+    'components/PendingRepayListView.ets'
+  ];
+  for (const rel of maxWidthHosts) {
+    const src = fs.readFileSync(path.join(ETS_ROOT, rel), 'utf8');
+    assert.ok(src.includes('LayoutConstants.MAX_CONTENT_WIDTH'), `${rel} 必须使用 LayoutConstants.MAX_CONTENT_WIDTH 居中限宽`);
+    if (rel !== 'pages/Index.ets' && rel !== 'pages/PendingRepayPage.ets') {
+      assert.ok(src.includes('.align(Alignment.Top)'), `${rel} 的 Scroll 容器应设置 .align(Alignment.Top) 避免平板/横屏短内容垂直居中漂浮`);
+    }
+  }
+
+  // 严禁姓名栏继续硬编码易引发 320vp 窄屏碰撞的 maxWidth
+  const contactsSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/ContactsView.ets'), 'utf8');
+  const contactNameBlock = contactsSrc.match(/Text\(item\.contact\.name\)[\s\S]*?\.flexShrink\(1\)/);
+  assert.ok(contactNameBlock !== null && !contactNameBlock[0].includes('maxWidth: 104'), 'ContactsView 姓名不得硬编码 maxWidth: 104');
+  assert.ok(contactsSrc.includes("Text('收TA礼')") && contactsSrc.includes('minTextFontSize: 10'), 'ContactsView 收/送金额应支持上下排版与自动缩字防截断');
+
+  const recordRowSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/GiftRecordRow.ets'), 'utf8');
+  assert.ok(!recordRowSrc.includes('constraintSize({ maxWidth: 112 })'), 'GiftRecordRow 姓名不得硬编码 maxWidth: 112');
+  assert.ok(recordRowSrc.includes('maxWidth: 128') && recordRowSrc.includes('minTextFontSize: 11'), 'GiftRecordRow 右侧金额列应限宽并启用自动缩字');
+
+  const analyticsSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/AnalyticsView.ets'), 'utf8');
+  assert.ok(!analyticsSrc.includes('constraintSize({ maxWidth: 118 })'), 'AnalyticsView 排行姓名不得硬编码 maxWidth: 118');
+  assert.ok(analyticsSrc.includes('minTextFontSize: 10'), 'AnalyticsView KPI 卡片金额应启用自动缩字适配 320vp');
+
+  const contactDetailSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/ContactDetailPage.ets'), 'utf8');
+  assert.ok(!contactDetailSrc.includes('constraintSize({ maxWidth: 150 })'), 'ContactDetailPage 姓名不得硬编码 maxWidth: 150');
+
+  // 礼簿封面卡不得写死 height(144) 以防大字号裁切
+  const bmSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/GiftBookManagerView.ets'), 'utf8');
+  assert.ok(
+    bmSrc.includes('ItemAlign.Stretch') && bmSrc.includes('constraintSize({ minHeight: 144 })') && bmSrc.includes('wrap: FlexWrap.Wrap'),
+    'GiftBookManagerView 封面卡应使用 Stretch + minHeight 防大字号裁切，封面色块应支持自动换行'
+  );
+
+  // 事由网格与日期网格大字号自适应
+  const catGridSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/CategoryGridSelector.ets'), 'utf8');
+  assert.ok(catGridSrc.includes('.minFontSize(10)') && catGridSrc.includes('minHeight: 38'), 'CategoryGridSelector 必须支持 320vp 与大字号缩放');
+
+  const pickerSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/LunarDatePickerDialog.ets'), 'utf8');
+  assert.ok(pickerSrc.includes('minHeight: 42') && pickerSrc.includes('.minFontSize(12)'), 'LunarDatePickerDialog 必须支持窄屏年月标题与大字号日期格自适应');
+
+  const calSrc = fs.readFileSync(path.join(ETS_ROOT, 'views/CalendarProfileView.ets'), 'utf8');
+  assert.ok(calSrc.includes('minHeight: 50') && calSrc.includes('minHeight: 44') && calSrc.includes('wrap: FlexWrap.Wrap'), 'CalendarProfileView 月历格与当日事项抬头应适配窄屏与大字号');
+
+  // 待还人情列表双层兄弟布局防 320vp 碰撞
+  const pendSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PendingRepayListView.ets'), 'utf8');
+  assert.ok(pendSrc.includes('minTextFontSize: 11') && pendSrc.includes("Button('已还')") && pendSrc.includes("Button('去回礼')"), 'PendingRepayListView 应采用双层防挤压排版并支持金额自动缩字');
+
+  // 隐私锁键盘与桌面服务卡片缩放保护
+  const lockSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PrivacyLockOverlay.ets'), 'utf8');
+  assert.ok(lockSrc.includes('maxWidth: 304') && lockSrc.includes('minWidth: 64, maxWidth: 78'), 'PrivacyLockOverlay 数字键盘应适配 320vp 至平板');
+
+  const widgetSrc = fs.readFileSync(path.join(ETS_ROOT, 'widget/pages/GiftWidgetCard.ets'), 'utf8');
+  assert.ok(widgetSrc.includes('.minFontSize(13)') && widgetSrc.includes('.minFontSize(10)'), 'GiftWidgetCard 金额应支持自适应缩字防裁切');
+
+  const recordEdSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/RecordEditorPage.ets'), 'utf8');
+  assert.ok(recordEdSrc.includes('wrap: FlexWrap.Wrap'), 'RecordEditorPage 亲友联想栏应支持窄屏自动换行');
+
+  const batchSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/BatchImportPage.ets'), 'utf8');
+  assert.ok(batchSrc.includes('wrap: FlexWrap.Wrap'), 'BatchImportPage 解析汇总栏应支持窄屏自动换行');
+
+  const bookDetailSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/GiftBookDetailPage.ets'), 'utf8');
+  assert.ok(bookDetailSrc.includes('wrap: FlexWrap.Wrap'), 'GiftBookDetailPage 快捷工具栏应支持大字号/窄屏自动换行');
+
+  const backupSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/BackupPrivacyPage.ets'), 'utf8');
+  assert.ok(backupSrc.includes('.minFontSize(13)'), 'BackupPrivacyPage 长标题应支持窄屏自适应缩字');
+
+  // 核验所有 .minFontSize(...) 均 >= 10（满足华为视觉规范最小字号要求）
+  const smallMinFonts = [];
+  for (const file of allUiEtsFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    const regex = /(?:\.minFontSize\(|minFontSize:\s*|minTextFontSize:\s*)(\d+(?:\.\d+)?)/g;
+    let m;
+    while ((m = regex.exec(content)) !== null) {
+      const val = Number.parseFloat(m[1]);
+      if (val > 0 && val < 10) {
+        smallMinFonts.push(`${path.relative(ROOT, file)}: minFontSize=${val}`);
+      }
+    }
+  }
+  assert.equal(smallMinFonts.length, 0, `存在低于 10fp 的 minFontSize:\n${smallMinFonts.join('\n')}`);
 });
 
 check('版本更新零丢数配置、数据库迁移与原子快照保护门禁', () => {

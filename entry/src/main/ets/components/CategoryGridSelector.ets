@@ -18,10 +18,11 @@ export struct CategoryGridSelector {
       ForEach(this.categoryRows, (row: CategoryOption[], rowIdx: number) => {
         Row({ space: 6 }) {
           ForEach(row, (cat: CategoryOption) => {
-            Row({ space: 4 }) {
+            Row({ space: 3 }) {
               Text(cat.sealChar)
                 .width(18)
                 .height(18)
+                .flexShrink(0)
                 .textAlign(TextAlign.Center)
                 .fontSize(10)
                 .fontWeight(FontWeight.Bold)
@@ -32,13 +33,17 @@ export struct CategoryGridSelector {
 
               Text(cat.label)
                 .fontSize(12)
+                .minFontSize(10)
+                .maxFontSize(12)
                 .fontWeight(this.selectedCategory === cat.label ? FontWeight.Bold : FontWeight.Normal)
                 .fontColor(this.selectedCategory === cat.label ? cat.color : ThemeColors.INK_PRIMARY)
                 .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .flexShrink(1)
             }
             .layoutWeight(1)
-            .height(38)
-            .padding({ left: 4, right: 4 })
+            .constraintSize({ minHeight: 38 })
+            .padding({ left: 2, right: 2, top: 4, bottom: 4 })
             .justifyContent(FlexAlign.Center)
             .alignItems(VerticalAlign.Center)
             .backgroundColor(this.selectedCategory === cat.label ? cat.softBg : ThemeColors.PAPER_BG)
@@ -57,7 +62,7 @@ export struct CategoryGridSelector {
           ForEach(AppConstants.buildSpacerIndices(row.length, this.columnCount), (spIdx: number) => {
             Column()
               .layoutWeight(1)
-              .height(38)
+              .constraintSize({ minHeight: 38 })
           }, (spIdx: number): string => `cgs_sp_${rowIdx}_${spIdx}`)
         }
         .width('100%')

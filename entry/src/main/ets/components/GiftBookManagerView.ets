@@ -1,6 +1,6 @@
 import { AppConstants, BookCoverOption } from '../constants/AppConstants';
 import { MotionConstants } from '../constants/MotionConstants';
-import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { LayoutConstants, ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { CategoryGridSelector } from './CategoryGridSelector';
 import { EmptyStateView } from './EmptyStateView';
 import { LunarDatePickerDialog } from './LunarDatePickerDialog';
@@ -239,11 +239,12 @@ export struct GiftBookManagerView {
               }
             })
 
-            // 礼簿封面配色
-            Row({ space: 10 }) {
+            // 礼簿封面配色（支持窄屏与大字号自动换行，不裁切色块）
+            Flex({ direction: FlexDirection.Row, wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
               Text('封面色')
                 .fontSize(13)
                 .fontColor(ThemeColors.INK_SECONDARY)
+                .margin({ right: 8, bottom: 4 })
 
               ForEach(AppConstants.BOOK_COVERS, (cov: BookCoverOption) => {
                 Stack({ alignContent: Alignment.Center }) {
@@ -265,6 +266,7 @@ export struct GiftBookManagerView {
                 }
                 .width(32)
                 .height(32)
+                .margin({ right: 8, bottom: 4 })
                 .accessibilityText(`封面色 ${cov.label}${this.formCoverColor === cov.primaryColor ? '，已选中' : ''}`)
                 .onClick(() => {
                   this.formCoverColor = cov.primaryColor;
@@ -272,13 +274,12 @@ export struct GiftBookManagerView {
               }, (cov: BookCoverOption): string => `cov_${cov.id}_${this.formCoverColor === cov.primaryColor ? 1 : 0}`)
             }
             .width('100%')
-            .alignItems(VerticalAlign.Center)
 
             Row() {
               Text(`日期：${this.formDate}（农历${this.formLunarText}）`)
                 .layoutWeight(1)
                 .padding({ right: 8 })
-                .maxLines(1)
+                .maxLines(2)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
                 .fontSize(13)
                 .fontColor(ThemeColors.INK_PRIMARY)
@@ -290,6 +291,8 @@ export struct GiftBookManagerView {
                 .border({ width: 1, color: ThemeColors.JADE_BORDER })
                 .padding({ left: 10, right: 10, top: 6, bottom: 6 })
                 .borderRadius(10)
+                .maxLines(1)
+                .flexShrink(0)
                 .onClick(() => {
                   this.pickDate();
                 })
@@ -386,7 +389,7 @@ export struct GiftBookManagerView {
           })
         } else {
           ForEach(this.summaries, (item: GiftBookSummary) => {
-            Row() {
+            Flex({ direction: FlexDirection.Row, alignItems: ItemAlign.Stretch }) {
               Column({ space: 12 }) {
                 Column().width(10).height(2).backgroundColor(ThemeColors.GOLD)
                 Column().width(10).height(2).backgroundColor(ThemeColors.GOLD)
@@ -394,7 +397,7 @@ export struct GiftBookManagerView {
                 Column().width(10).height(2).backgroundColor(ThemeColors.GOLD)
               }
               .width(22)
-              .height('100%')
+              .flexShrink(0)
               .justifyContent(FlexAlign.Center)
               .backgroundColor('#26000000')
               .accessibilityText(`打开礼簿：${item.book.title}`)
@@ -423,6 +426,8 @@ export struct GiftBookManagerView {
                     .padding({ left: 12, right: 12, top: 5, bottom: 5 })
                     .margin({ top: 10, right: 14, bottom: 2 })
                     .borderRadius(10)
+                    .maxLines(1)
+                    .flexShrink(0)
                     .onClick(() => {
                       this.openEditForm(item.book);
                     })
@@ -445,13 +450,10 @@ export struct GiftBookManagerView {
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
                   }
 
-                  Blank()
-
-                  Row() {
+                  Row({ space: 8 }) {
                     Text(`共 ${item.recordCount} 位宾客 · 均额 ${FormatUtil.formatAmount(Math.round(item.avgAmount), this.amountMasked)}`)
                       .layoutWeight(1)
-                      .padding({ right: 8 })
-                      .maxLines(1)
+                      .maxLines(2)
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
                       .fontSize(12)
                       .fontColor(ThemeColors.WHITE_ALPHA_85)
@@ -460,15 +462,18 @@ export struct GiftBookManagerView {
                       amount: item.totalAmount,
                       mode: 'plain',
                       textFontSize: 20,
+                      minTextFontSize: 13,
                       textColor: '#FCE9C2',
                       textFontWeight: FontWeight.Bold
                     })
                   }
                   .width('100%')
+                  .margin({ top: 12 })
                   .alignItems(VerticalAlign.Bottom)
                 }
                 .width('100%')
                 .layoutWeight(1)
+                .justifyContent(FlexAlign.SpaceBetween)
                 .padding({ left: 14, right: 14, top: 2, bottom: 14 })
                 .alignItems(HorizontalAlign.Start)
                 .onClick(() => {
@@ -476,11 +481,10 @@ export struct GiftBookManagerView {
                 })
               }
               .layoutWeight(1)
-              .height('100%')
               .alignItems(HorizontalAlign.Start)
             }
             .width('100%')
-            .height(144)
+            .constraintSize({ minHeight: 144 })
             .borderRadius(16)
             .clip(true)
             .linearGradient({
@@ -494,10 +498,12 @@ export struct GiftBookManagerView {
         }
       }
       .width('100%')
+      .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
       .padding({ left: 16, right: 16, top: 4, bottom: this.bottomSafePadding })
     }
     .width('100%')
     .height('100%')
+    .align(Alignment.Top)
     .scrollBar(BarState.Off)
   }
 }

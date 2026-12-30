@@ -61,7 +61,6 @@ export struct GiftRecordRow {
               .fontColor(ThemeColors.INK_PRIMARY)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .constraintSize({ maxWidth: 112 })
               .flexShrink(1)
 
             Text(this.record.relationGroup)
@@ -71,6 +70,7 @@ export struct GiftRecordRow {
               .padding({ left: 6, right: 6, top: 2, bottom: 2 })
               .borderRadius(6)
               .maxLines(1)
+              .flexShrink(0)
           }
           .width('100%')
           .alignItems(VerticalAlign.Center)
@@ -126,6 +126,7 @@ export struct GiftRecordRow {
             amount: this.record.amount,
             mode: this.record.direction === GiftDirection.RECEIVE ? 'signed_receive' : 'signed_give',
             textFontSize: 16,
+            minTextFontSize: 11,
             textColor: this.record.direction === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE,
             textFontWeight: FontWeight.Bold
           })
@@ -133,6 +134,7 @@ export struct GiftRecordRow {
           Text(this.record.direction === GiftDirection.RECEIVE ? '收礼' : '随礼')
             .fontSize(11)
             .fontColor(this.record.direction === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
+            .maxLines(1)
         }
         .padding({
           left: 6,
@@ -156,9 +158,10 @@ export struct GiftRecordRow {
             .fontColor(ThemeColors.AMBER)
             .backgroundColor(ThemeColors.AMBER_SOFT)
             .border({ width: 1, color: '#F0CF9B' })
-            .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+            .padding({ left: 8, right: 8, top: 5, bottom: 5 })
             .margin({ right: 12, bottom: 10 })
             .borderRadius(8)
+            .maxLines(1)
             .stateStyles({
               normal: this.pillNormalStyle,
               pressed: this.pillPressedStyle
@@ -172,9 +175,10 @@ export struct GiftRecordRow {
             .fontColor(ThemeColors.JADE)
             .backgroundColor(ThemeColors.JADE_SOFT)
             .border({ width: 1, color: '#BFE0D5' })
-            .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+            .padding({ left: 8, right: 8, top: 5, bottom: 5 })
             .margin({ right: 12, bottom: 10 })
             .borderRadius(8)
+            .maxLines(1)
             .stateStyles({
               normal: this.pillNormalStyle,
               pressed: this.pillPressedStyle
@@ -184,7 +188,8 @@ export struct GiftRecordRow {
             })
         }
       }
-      .constraintSize({ minWidth: 86 })
+      .constraintSize({ minWidth: 78, maxWidth: 128 })
+      .flexShrink(0)
       .alignItems(HorizontalAlign.End)
     }
     .width('100%')

@@ -1,6 +1,6 @@
 import { GiftDirection } from '../constants/AppConstants';
 import { MotionConstants } from '../constants/MotionConstants';
-import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { LayoutConstants, ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { PrivacyConsentOverlay } from '../components/PrivacyConsentOverlay';
 import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
 import { RecordEditorParams } from '../model/RouteParams';
@@ -102,9 +102,12 @@ struct Index {
 
       Text(label)
         .fontSize(11)
+        .minFontSize(10)
+        .maxFontSize(11)
         .fontWeight(this.currentTab === index ? FontWeight.Bold : FontWeight.Normal)
         .fontColor(this.currentTab === index ? this.palette().primary : ThemeColors.INK_MUTED)
         .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
     }
     .layoutWeight(1)
     .height('100%')
@@ -171,7 +174,7 @@ struct Index {
             this.NavTabItem(3, $r('sys.symbol.person'), $r('sys.symbol.person_fill'), '我的')
           }
           .width('100%')
-          .constraintSize({ maxWidth: 680 })
+          .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
           .height('100%')
         }
         .width('100%')
@@ -214,6 +217,8 @@ struct Index {
           .fontSize(10)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.palette().primary)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
       }
       .width(68)
       .margin({ bottom: 8 })

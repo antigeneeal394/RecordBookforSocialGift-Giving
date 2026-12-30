@@ -1,5 +1,5 @@
 import { GiftDirection } from '../constants/AppConstants';
-import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { LayoutConstants, ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { BarTrendChart } from '../components/BarTrendChart';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { PrivacyMaskText } from '../components/PrivacyMaskText';
@@ -111,8 +111,10 @@ export struct AnalyticsView {
       .fontWeight(this.breakdownMode === key ? FontWeight.Bold : FontWeight.Normal)
       .fontColor(this.breakdownMode === key ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
       .backgroundColor(this.breakdownMode === key ? this.palette().primary : ThemeColors.PAPER_SURFACE)
-      .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+      .padding({ left: 9, right: 9, top: 6, bottom: 6 })
       .borderRadius(12)
+      .maxLines(1)
+      .flexShrink(0)
       .stateStyles({
         normal: this.tapNormalStyle,
         pressed: this.tapPressedStyle
@@ -137,9 +139,11 @@ export struct AnalyticsView {
                 .fontSize(20)
                 .fontWeight(FontWeight.Bold)
                 .fontColor(ThemeColors.INK_PRIMARY)
+                .maxLines(1)
               Text('收支有度，心中有数')
                 .fontSize(12)
                 .fontColor(ThemeColors.INK_MUTED)
+                .maxLines(1)
             }
             .alignItems(HorizontalAlign.Start)
             Blank()
@@ -197,20 +201,24 @@ export struct AnalyticsView {
         .scrollBar(BarState.Off)
       }
       .width('100%')
+      .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
       .padding({ left: 16, right: 16, top: this.showTitleHeader ? 14 : 10, bottom: 10 })
 
       Scroll() {
         Column({ space: 14 }) {
           // 三栏 KPI 汇总
-          Row({ space: 10 }) {
+          Row({ space: 8 }) {
             Column({ space: 6 }) {
               Text('收礼总计')
                 .fontSize(12)
                 .fontColor(ThemeColors.INK_MUTED)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
               PrivacyMaskText({
                 amount: this.overview.totalReceived,
                 mode: 'plain',
                 textFontSize: 16,
+                minTextFontSize: 10,
                 textColor: ThemeColors.VERMILION,
                 textFontWeight: FontWeight.Bold
               })
@@ -218,9 +226,10 @@ export struct AnalyticsView {
                 .fontSize(11)
                 .fontColor(ThemeColors.INK_SECONDARY)
                 .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
             }
             .layoutWeight(1)
-            .padding(12)
+            .padding({ left: 9, right: 9, top: 11, bottom: 11 })
             .backgroundColor(ThemeColors.PAPER_CARD)
             .border({ width: 1, color: ThemeColors.PAPER_BORDER })
             .borderRadius(14)
@@ -230,10 +239,13 @@ export struct AnalyticsView {
               Text('随礼总计')
                 .fontSize(12)
                 .fontColor(ThemeColors.INK_MUTED)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
               PrivacyMaskText({
                 amount: this.overview.totalGiven,
                 mode: 'plain',
                 textFontSize: 16,
+                minTextFontSize: 10,
                 textColor: ThemeColors.JADE,
                 textFontWeight: FontWeight.Bold
               })
@@ -241,9 +253,10 @@ export struct AnalyticsView {
                 .fontSize(11)
                 .fontColor(ThemeColors.INK_SECONDARY)
                 .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
             }
             .layoutWeight(1)
-            .padding(12)
+            .padding({ left: 9, right: 9, top: 11, bottom: 11 })
             .backgroundColor(ThemeColors.PAPER_CARD)
             .border({ width: 1, color: ThemeColors.PAPER_BORDER })
             .borderRadius(14)
@@ -253,10 +266,13 @@ export struct AnalyticsView {
               Text('净结余')
                 .fontSize(12)
                 .fontColor(ThemeColors.INK_MUTED)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
               PrivacyMaskText({
                 amount: this.overview.netBalance,
                 mode: 'net',
                 textFontSize: 16,
+                minTextFontSize: 10,
                 textColor: this.overview.netBalance >= 0 ? ThemeColors.GOLD_DARK : ThemeColors.INK_PRIMARY,
                 textFontWeight: FontWeight.Bold
               })
@@ -264,9 +280,10 @@ export struct AnalyticsView {
                 .fontSize(11)
                 .fontColor(ThemeColors.AMBER)
                 .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
             }
             .layoutWeight(1)
-            .padding(12)
+            .padding({ left: 9, right: 9, top: 11, bottom: 11 })
             .backgroundColor(ThemeColors.PAPER_CARD)
             .border({ width: 1, color: ThemeColors.PAPER_BORDER })
             .borderRadius(14)
@@ -276,7 +293,7 @@ export struct AnalyticsView {
 
           // 事由分类占比卡片（原生 Canvas 圆环图）
           Column({ space: 14 }) {
-            Row({ space: 8 }) {
+            Row({ space: 6 }) {
               Row({ space: 6 }) {
                 Column().width(3).height(15).borderRadius(2).backgroundColor(ThemeColors.VERMILION)
                 Text('事由分类占比')
@@ -284,14 +301,18 @@ export struct AnalyticsView {
                   .fontWeight(FontWeight.Bold)
                   .fontColor(ThemeColors.INK_PRIMARY)
                   .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .flexShrink(1)
               }
               .layoutWeight(1)
+              .alignItems(VerticalAlign.Center)
 
-              Row({ space: 6 }) {
+              Row({ space: 4 }) {
                 this.ModeButton('全部', 'ALL')
                 this.ModeButton('收礼', GiftDirection.RECEIVE)
                 this.ModeButton('随礼', GiftDirection.GIVE)
               }
+              .flexShrink(0)
             }
             .width('100%')
             .alignItems(VerticalAlign.Center)
@@ -346,6 +367,7 @@ export struct AnalyticsView {
                           amount: cat.amount,
                           mode: 'plain',
                           textFontSize: 14,
+                          minTextFontSize: 11,
                           textColor: ThemeColors.INK_PRIMARY,
                           textFontWeight: FontWeight.Bold
                         })
@@ -439,6 +461,7 @@ export struct AnalyticsView {
                     Text(`${index + 1}`)
                       .width(24)
                       .height(24)
+                      .flexShrink(0)
                       .borderRadius(12)
                       .textAlign(TextAlign.Center)
                       .fontSize(12)
@@ -454,7 +477,6 @@ export struct AnalyticsView {
                           .fontColor(ThemeColors.INK_PRIMARY)
                           .maxLines(1)
                           .textOverflow({ overflow: TextOverflow.Ellipsis })
-                          .constraintSize({ maxWidth: 118 })
                           .flexShrink(1)
                         Text(rank.relationGroup)
                           .fontSize(11)
@@ -463,11 +485,14 @@ export struct AnalyticsView {
                           .padding({ left: 6, right: 6, top: 1, bottom: 1 })
                           .borderRadius(6)
                           .maxLines(1)
+                          .flexShrink(0)
                       }
+                      .width('100%')
                       .alignItems(VerticalAlign.Center)
                       Text(`共 ${rank.recordCount} 笔往来`)
                         .fontSize(11)
                         .fontColor(ThemeColors.INK_MUTED)
+                        .maxLines(1)
                     }
                     .layoutWeight(1)
                     .alignItems(HorizontalAlign.Start)
@@ -477,6 +502,7 @@ export struct AnalyticsView {
                         amount: rank.totalAmount,
                         mode: 'plain',
                         textFontSize: 15,
+                        minTextFontSize: 11,
                         textColor: ThemeColors.INK_PRIMARY,
                         textFontWeight: FontWeight.Bold
                       })
@@ -484,10 +510,13 @@ export struct AnalyticsView {
                         amount: rank.netBalance,
                         mode: 'net',
                         textFontSize: 11,
+                        minTextFontSize: 10,
                         textColor: rank.netBalance >= 0 ? ThemeColors.VERMILION : ThemeColors.JADE,
                         textFontWeight: FontWeight.Normal
                       })
                     }
+                    .constraintSize({ maxWidth: 108 })
+                    .flexShrink(0)
                     .alignItems(HorizontalAlign.End)
                   }
                   .width('100%')
@@ -509,13 +538,17 @@ export struct AnalyticsView {
           .margin({ bottom: this.bottomSafePadding })
         }
         .width('100%')
+        .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
         .padding({ left: 16, right: 16 })
       }
+      .width('100%')
       .layoutWeight(1)
+      .align(Alignment.Top)
       .scrollBar(BarState.Off)
     }
     .width('100%')
     .height('100%')
+    .alignItems(HorizontalAlign.Center)
     .backgroundColor(ThemeColors.PAPER_BG)
   }
 }

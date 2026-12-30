@@ -12,6 +12,7 @@ export struct PrivacyMaskText {
   @Prop amount: number = 0;
   @Prop mode: string = 'plain'; // 'plain' | 'signed_receive' | 'signed_give' | 'net'
   @Prop textFontSize: number = 16;
+  @Prop minTextFontSize: number = 0;
   @Prop textColor: string = ThemeColors.INK_PRIMARY;
   @Prop textFontWeight: FontWeight = FontWeight.Bold;
 
@@ -29,11 +30,22 @@ export struct PrivacyMaskText {
   }
 
   build() {
-    Text(this.getFormattedText())
-      .fontSize(this.textFontSize)
-      .fontColor(this.textColor)
-      .fontWeight(this.textFontWeight)
-      .maxLines(1)
-      .textOverflow({ overflow: TextOverflow.Ellipsis })
+    if (this.minTextFontSize > 0 && this.minTextFontSize < this.textFontSize) {
+      Text(this.getFormattedText())
+        .fontSize(this.textFontSize)
+        .minFontSize(this.minTextFontSize)
+        .maxFontSize(this.textFontSize)
+        .fontColor(this.textColor)
+        .fontWeight(this.textFontWeight)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+    } else {
+      Text(this.getFormattedText())
+        .fontSize(this.textFontSize)
+        .fontColor(this.textColor)
+        .fontWeight(this.textFontWeight)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+    }
   }
 }

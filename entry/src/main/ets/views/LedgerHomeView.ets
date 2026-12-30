@@ -1,6 +1,6 @@
 import { GiftDirection, RepayStatus } from '../constants/AppConstants';
 import { MotionConstants } from '../constants/MotionConstants';
-import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { LayoutConstants, ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { GiftBookManagerView } from '../components/GiftBookManagerView';
 import { GiftRecordRow } from '../components/GiftRecordRow';
@@ -279,25 +279,31 @@ export struct LedgerHomeView {
 
   @Builder
   SegmentTab(index: number, label: string) {
-    Row({ space: 4 }) {
+    Row({ space: 3 }) {
       Text(label)
         .fontSize(13)
+        .minFontSize(10)
+        .maxFontSize(13)
         .fontWeight(this.activeSegment === index ? FontWeight.Bold : FontWeight.Medium)
         .fontColor(this.activeSegment === index ? this.palette().primary : ThemeColors.INK_SECONDARY)
         .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .flexShrink(1)
       if (this.getSegmentCount(index) > 0) {
         Text(`${this.getSegmentCount(index)}`)
           .fontSize(10)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.activeSegment === index ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
           .backgroundColor(this.activeSegment === index ? this.palette().primary : ThemeColors.PAPER_BORDER)
-          .padding({ left: 5, right: 5, top: 1, bottom: 1 })
+          .padding({ left: 4, right: 4, top: 1, bottom: 1 })
           .borderRadius(8)
           .maxLines(1)
+          .flexShrink(0)
       }
     }
     .layoutWeight(1)
     .height(36)
+    .padding({ left: 4, right: 4 })
     .justifyContent(FlexAlign.Center)
     .alignItems(VerticalAlign.Center)
     .backgroundColor(this.activeSegment === index ? ThemeColors.PAPER_CARD : '#00000000')
@@ -330,6 +336,8 @@ export struct LedgerHomeView {
           Column({ space: 1 }) {
             Text('礼记 · 人情簿')
               .fontSize(18)
+              .minFontSize(14)
+              .maxFontSize(18)
               .fontWeight(FontWeight.Bold)
               .fontColor(ThemeColors.INK_PRIMARY)
               .maxLines(1)
@@ -356,6 +364,8 @@ export struct LedgerHomeView {
             .backgroundColor(this.amountMasked ? this.palette().primary : this.palette().primarySoft)
             .padding({ left: 12, right: 12 })
             .borderRadius(16)
+            .maxLines(1)
+            .flexShrink(0)
             .stateStyles({
               normal: this.tapNormalStyle,
               pressed: this.tapPressedStyle
@@ -366,8 +376,9 @@ export struct LedgerHomeView {
         } else if (this.activeSegment === 1) {
           Button(this.bookFormOpen ? '收起表单' : '+ 新建礼簿')
             .height(34)
-            .padding({ left: 14, right: 14 })
-            .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+            .constraintSize({ maxWidth: 124 })
+            .padding({ left: 12, right: 12 })
+            .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 10, maxFontSize: 13 })
             .fontSize(13)
             .fontColor(this.bookFormOpen ? ThemeColors.INK_SECONDARY : ThemeColors.WHITE)
             .backgroundColor(this.bookFormOpen ? ThemeColors.PAPER_SURFACE : this.palette().primary)
@@ -378,8 +389,9 @@ export struct LedgerHomeView {
         } else {
           Button('+ 记往来')
             .height(34)
-            .padding({ left: 14, right: 14 })
-            .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+            .constraintSize({ maxWidth: 120 })
+            .padding({ left: 12, right: 12 })
+            .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 10, maxFontSize: 13 })
             .fontSize(13)
             .fontColor(ThemeColors.WHITE)
             .backgroundColor(this.palette().primary)
@@ -391,6 +403,7 @@ export struct LedgerHomeView {
         }
       }
       .width('100%')
+      .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
       .padding({ left: 16, right: 16, top: 12, bottom: 8 })
 
       // 合并后的三段切换器：「往来明细」 | 「礼簿管理」 | 「亲友档案」
@@ -407,6 +420,7 @@ export struct LedgerHomeView {
         .borderRadius(14)
       }
       .width('100%')
+      .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
       .padding({ left: 16, right: 16, bottom: 10 })
 
       // 使用 Tabs 保活「往来明细」「礼簿管理」「亲友档案」，双向绑定 index 并由 TabsController.changeIndex 驱动动效
@@ -448,6 +462,7 @@ export struct LedgerHomeView {
                   amount: this.overview.netBalance,
                   mode: 'net',
                   textFontSize: 28,
+                  minTextFontSize: 18,
                   textColor: '#FFF7E6',
                   textFontWeight: FontWeight.Bold
                 })
@@ -466,6 +481,7 @@ export struct LedgerHomeView {
                     amount: this.overview.totalReceived,
                     mode: 'plain',
                     textFontSize: 16,
+                    minTextFontSize: 11,
                     textColor: ThemeColors.WHITE,
                     textFontWeight: FontWeight.Bold
                   })
@@ -495,6 +511,7 @@ export struct LedgerHomeView {
                     amount: this.overview.totalGiven,
                     mode: 'plain',
                     textFontSize: 16,
+                    minTextFontSize: 11,
                     textColor: ThemeColors.WHITE,
                     textFontWeight: FontWeight.Bold
                   })
@@ -524,6 +541,7 @@ export struct LedgerHomeView {
                     amount: this.overview.pendingRepayAmount,
                     mode: 'plain',
                     textFontSize: 16,
+                    minTextFontSize: 11,
                     textColor: '#FCE9C2',
                     textFontWeight: FontWeight.Bold
                   })
@@ -560,16 +578,23 @@ export struct LedgerHomeView {
             Column({ space: 10 }) {
               Row({ space: 8 }) {
                 Row({ space: 6 }) {
-                  Column().width(3).height(15).borderRadius(2).backgroundColor(ThemeColors.GOLD)
+                  Column().width(3).height(15).borderRadius(2).backgroundColor(ThemeColors.GOLD).flexShrink(0)
                   Text('人情往来明细')
                     .fontSize(16)
                     .fontWeight(FontWeight.Bold)
                     .fontColor(ThemeColors.INK_PRIMARY)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .flexShrink(1)
+                  Text(`${this.filteredRecords.length} 笔`)
+                    .fontSize(12)
+                    .fontColor(ThemeColors.INK_MUTED)
+                    .maxLines(1)
+                    .flexShrink(0)
                 }
-                Text(`${this.filteredRecords.length} 笔`)
-                  .fontSize(12)
-                  .fontColor(ThemeColors.INK_MUTED)
-                Blank()
+                .layoutWeight(1)
+                .alignItems(VerticalAlign.Center)
+
                 Text(`${this.getSortLabel()} ▾`)
                   .fontSize(12)
                   .fontWeight(FontWeight.Medium)
@@ -578,6 +603,8 @@ export struct LedgerHomeView {
                   .border({ width: 1, color: ThemeColors.PAPER_BORDER })
                   .padding({ left: 10, right: 10, top: 4, bottom: 4 })
                   .borderRadius(12)
+                  .maxLines(1)
+                  .flexShrink(0)
                   .accessibilityText(`当前排序：${this.getSortLabel()}，点击切换`)
                   .stateStyles({
                     normal: this.tapNormalStyle,
@@ -700,10 +727,12 @@ export struct LedgerHomeView {
             .padding({ bottom: 42 })
           }
           .width('100%')
+          .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
           .padding({ left: 16, right: 16, top: 2 })
         }
         .width('100%')
         .height('100%')
+        .align(Alignment.Top)
         .scrollBar(BarState.Off)
         }
 
@@ -746,6 +775,7 @@ export struct LedgerHomeView {
     }
     .width('100%')
     .height('100%')
+    .alignItems(HorizontalAlign.Center)
     .backgroundColor(ThemeColors.PAPER_BG)
   }
 }

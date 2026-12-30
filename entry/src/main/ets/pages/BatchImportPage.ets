@@ -1,6 +1,6 @@
 import { AppConstants, GiftDirection } from '../constants/AppConstants';
 import { MotionConstants } from '../constants/MotionConstants';
-import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { LayoutConstants, ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { LunarDatePickerDialog } from '../components/LunarDatePickerDialog';
 import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
 import { GiftBook } from '../model/GiftBook';
@@ -195,42 +195,52 @@ struct BatchImportPage {
       Column() {
         // 顶栏
         Row() {
-          Text('< 返回')
-            .width(68)
-            .height(44)
-            .textAlign(TextAlign.Start)
-            .fontSize(15)
-            .fontColor(ThemeColors.INK_SECONDARY)
-            .accessibilityText('返回')
-            .onClick(() => {
-              UiHelper.back(this.getUIContext());
-            })
+          Row() {
+            Text('< 返回')
+              .width(68)
+              .height(44)
+              .textAlign(TextAlign.Start)
+              .fontSize(15)
+              .fontColor(ThemeColors.INK_SECONDARY)
+              .maxLines(1)
+              .accessibilityText('返回')
+              .onClick(() => {
+                UiHelper.back(this.getUIContext());
+              })
 
-          Text('批量录礼')
-            .layoutWeight(1)
-            .textAlign(TextAlign.Center)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .fontSize(17)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(ThemeColors.INK_PRIMARY)
+            Text('批量录礼')
+              .layoutWeight(1)
+              .textAlign(TextAlign.Center)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .fontSize(17)
+              .minFontSize(14)
+              .maxFontSize(17)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(ThemeColors.INK_PRIMARY)
 
-          Text('清空')
-            .width(68)
-            .height(44)
-            .textAlign(TextAlign.End)
-            .fontSize(14)
-            .fontColor(this.rawText.length > 0 ? this.palette().primary : ThemeColors.INK_MUTED)
-            .enabled(this.rawText.length > 0 && !this.saving)
-            .onClick(() => {
-              this.rawText = '';
-              this.reparse();
-            })
+            Text('清空')
+              .width(68)
+              .height(44)
+              .textAlign(TextAlign.End)
+              .fontSize(14)
+              .fontColor(this.rawText.length > 0 ? this.palette().primary : ThemeColors.INK_MUTED)
+              .maxLines(1)
+              .enabled(this.rawText.length > 0 && !this.saving)
+              .onClick(() => {
+                this.rawText = '';
+                this.reparse();
+              })
+          }
+          .width('100%')
+          .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
+          .height('100%')
+          .padding({ left: 16, right: 16 })
+          .alignItems(VerticalAlign.Center)
         }
         .width('100%')
         .height(52)
-        .padding({ left: 16, right: 16 })
-        .alignItems(VerticalAlign.Center)
+        .justifyContent(FlexAlign.Center)
         .backgroundColor(ThemeColors.PAPER_CARD)
         .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
 
@@ -256,6 +266,8 @@ struct BatchImportPage {
                     .backgroundColor(ThemeColors.GOLD_SOFT)
                     .padding({ left: 8, right: 8, top: 3, bottom: 3 })
                     .borderRadius(8)
+                    .maxLines(1)
+                    .flexShrink(0)
                 }
                 .width('100%')
                 .alignItems(VerticalAlign.Center)
@@ -306,7 +318,7 @@ struct BatchImportPage {
                   .padding({ right: 8 })
                   .fontSize(13)
                   .fontColor(ThemeColors.INK_PRIMARY)
-                  .maxLines(1)
+                  .maxLines(2)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
                 Text('更改 >')
                   .fontSize(12)
@@ -316,6 +328,8 @@ struct BatchImportPage {
                   .border({ width: 1, color: ThemeColors.JADE_BORDER })
                   .padding({ left: 10, right: 10, top: 5, bottom: 5 })
                   .borderRadius(10)
+                  .maxLines(1)
+                  .flexShrink(0)
                   .stateStyles({
                     normal: this.tapNormalStyle,
                     pressed: this.tapPressedStyle
@@ -332,6 +346,8 @@ struct BatchImportPage {
                 Text('默认关系')
                   .fontSize(12)
                   .fontColor(ThemeColors.INK_MUTED)
+                  .maxLines(1)
+                  .flexShrink(0)
                 Scroll() {
                   Row({ space: 6 }) {
                     ForEach(AppConstants.RELATION_GROUPS, (rel: string) => {
@@ -405,17 +421,30 @@ struct BatchImportPage {
             // 实时解析结果摘要
             if (this.parsedItems.length > 0 || this.skippedLines.length > 0) {
               Column({ space: 10 }) {
-                Row({ space: 8 }) {
-                  Text(`可导入 ${this.parsedItems.length} 笔`)
-                    .fontSize(14)
-                    .fontWeight(FontWeight.Bold)
-                    .fontColor(ThemeColors.JADE_DARK)
-                  if (this.parsedItems.length > 0) {
-                    Text(`合计 ${FormatUtil.formatAmount(this.parsedTotalAmount, false)}`)
-                      .fontSize(12)
-                      .fontColor(ThemeColors.INK_SECONDARY)
+                Flex({
+                  direction: FlexDirection.Row,
+                  wrap: FlexWrap.Wrap,
+                  justifyContent: FlexAlign.SpaceBetween,
+                  alignItems: ItemAlign.Center
+                }) {
+                  Row({ space: 8 }) {
+                    Text(`可导入 ${this.parsedItems.length} 笔`)
+                      .fontSize(14)
+                      .fontWeight(FontWeight.Bold)
+                      .fontColor(ThemeColors.JADE_DARK)
+                      .maxLines(1)
+                    if (this.parsedItems.length > 0) {
+                      Text(`合计 ${FormatUtil.formatAmount(this.parsedTotalAmount, false)}`)
+                        .fontSize(12)
+                        .fontColor(ThemeColors.INK_SECONDARY)
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                        .flexShrink(1)
+                    }
                   }
-                  Blank()
+                  .margin({ right: 8, bottom: 2 })
+                  .alignItems(VerticalAlign.Center)
+
                   if (this.skippedLines.length > 0) {
                     Text(`跳过 ${this.skippedLines.length} 行 ${this.showSkippedDetail ? '▴' : '▾'}`)
                       .fontSize(12)
@@ -424,6 +453,8 @@ struct BatchImportPage {
                       .backgroundColor(ThemeColors.AMBER_SOFT)
                       .padding({ left: 8, right: 8, top: 3, bottom: 3 })
                       .borderRadius(8)
+                      .maxLines(1)
+                      .margin({ bottom: 2 })
                       .accessibilityText(`查看或收起跳过的 ${this.skippedLines.length} 行`)
                       .stateStyles({
                         normal: this.tapNormalStyle,
@@ -435,7 +466,6 @@ struct BatchImportPage {
                   }
                 }
                 .width('100%')
-                .alignItems(VerticalAlign.Center)
 
                 if (this.showSkippedDetail && this.skippedLines.length > 0) {
                   Column({ space: 4 }) {
@@ -468,6 +498,7 @@ struct BatchImportPage {
                           .fontSize(12)
                           .fontColor(ThemeColors.INK_MUTED)
                           .width(24)
+                          .flexShrink(0)
                         Column({ space: 2 }) {
                           Row({ space: 6 }) {
                             Text(item.contactName)
@@ -484,6 +515,7 @@ struct BatchImportPage {
                               .padding({ left: 5, right: 5, top: 1, bottom: 1 })
                               .borderRadius(4)
                               .maxLines(1)
+                              .flexShrink(0)
                             Text(item.category)
                               .fontSize(10)
                               .fontColor(ThemeColors.GOLD_DARK)
@@ -491,6 +523,7 @@ struct BatchImportPage {
                               .padding({ left: 5, right: 5, top: 1, bottom: 1 })
                               .borderRadius(4)
                               .maxLines(1)
+                              .flexShrink(0)
                           }
                           .width('100%')
                           .alignItems(VerticalAlign.Center)
@@ -507,9 +540,14 @@ struct BatchImportPage {
 
                         Text(FormatUtil.formatAmount(item.amount, false))
                           .fontSize(13)
+                          .minFontSize(10)
+                          .maxFontSize(13)
                           .fontWeight(FontWeight.Bold)
                           .fontColor(this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
                           .maxLines(1)
+                          .textOverflow({ overflow: TextOverflow.Ellipsis })
+                          .constraintSize({ maxWidth: 100 })
+                          .flexShrink(0)
                       }
                       .width('100%')
                       .padding({ left: 10, right: 10, top: 8, bottom: 8 })
@@ -555,13 +593,17 @@ struct BatchImportPage {
               })
           }
           .width('100%')
+          .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
           .padding(16)
         }
+        .width('100%')
         .layoutWeight(1)
+        .align(Alignment.Top)
         .scrollBar(BarState.Off)
       }
       .width('100%')
       .height('100%')
+      .alignItems(HorizontalAlign.Center)
       .backgroundColor(ThemeColors.PAPER_BG)
 
       if (this.isAppLocked) {

@@ -92,22 +92,28 @@ struct GiftWidgetCard {
                 .fontColor('#B8FFFFFF')
               Text(this.netText)
                 .fontSize(19)
+                .minFontSize(13)
+                .maxFontSize(19)
                 .fontWeight(FontWeight.Bold)
                 .fontColor('#FCE9C2')
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
             }
+            .width('100%')
             .alignItems(HorizontalAlign.Start)
 
             Blank()
 
-            Row({ space: 8 }) {
+            Row({ space: 6 }) {
               Column({ space: 1 }) {
                 Text('收礼')
                   .fontSize(10)
                   .fontColor('#A8FFFFFF')
+                  .maxLines(1)
                 Text(this.receivedText)
                   .fontSize(12)
+                  .minFontSize(10)
+                  .maxFontSize(12)
                   .fontWeight(FontWeight.Bold)
                   .fontColor('#FFFFFF')
                   .maxLines(1)
@@ -120,8 +126,11 @@ struct GiftWidgetCard {
                 Text('随礼')
                   .fontSize(10)
                   .fontColor('#A8FFFFFF')
+                  .maxLines(1)
                 Text(this.givenText)
                   .fontSize(12)
+                  .minFontSize(10)
+                  .maxFontSize(12)
                   .fontWeight(FontWeight.Bold)
                   .fontColor('#FFFFFF')
                   .maxLines(1)
@@ -134,7 +143,7 @@ struct GiftWidgetCard {
           }
           .layoutWeight(1.05)
           .height('100%')
-          .padding(12)
+          .padding(10)
           .borderRadius(14)
           .linearGradient({
             angle: 135,
@@ -150,7 +159,7 @@ struct GiftWidgetCard {
 
           // 右栏：近期日程倒计时 + 一键记账入口（各触控区独立兄弟节点，零嵌套点击冲突）
           Column({ space: 4 }) {
-            Row() {
+            Row({ space: 4 }) {
               Text(this.nextEventDaysText)
                 .fontSize(10)
                 .fontWeight(FontWeight.Bold)
@@ -160,7 +169,7 @@ struct GiftWidgetCard {
                 .borderRadius(6)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .constraintSize({ maxWidth: 92 })
+                .flexShrink(1)
                 .onClick(() => {
                   this.openAppPage('calendar');
                 })
@@ -173,6 +182,8 @@ struct GiftWidgetCard {
                 .backgroundColor('#F3ECE0')
                 .padding({ left: 8, right: 8, top: 3, bottom: 3 })
                 .borderRadius(8)
+                .maxLines(1)
+                .flexShrink(0)
                 .onClick(() => {
                   this.triggerRefresh();
                 })
@@ -220,6 +231,8 @@ struct GiftWidgetCard {
                 .fontColor('#FFFFFF')
                 .backgroundColor('#276B59')
                 .borderRadius(8)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
                 .onClick(() => {
                   this.openAppPage('quick_give');
                 })
@@ -233,6 +246,8 @@ struct GiftWidgetCard {
                 .fontColor('#FFFFFF')
                 .backgroundColor('#B82925')
                 .borderRadius(8)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
                 .onClick(() => {
                   this.openAppPage('quick_receive');
                 })
@@ -253,13 +268,15 @@ struct GiftWidgetCard {
         .backgroundColor('#F8F4EC')
       } else {
         // 2×2 紧凑新中式服务卡片（概览区与快捷记账按钮独立兄弟节点，零嵌套点击冲突）
-        Column({ space: 6 }) {
-          Column({ space: 6 }) {
-            Row() {
+        Column({ space: 4 }) {
+          Column({ space: 4 }) {
+            Row({ space: 4 }) {
               Text('礼记')
                 .fontSize(12)
                 .fontWeight(FontWeight.Bold)
                 .fontColor('#FCE9C2')
+                .maxLines(1)
+                .flexShrink(0)
               Blank()
               Text(this.nextEventDaysText)
                 .fontSize(10)
@@ -269,7 +286,7 @@ struct GiftWidgetCard {
                 .borderRadius(6)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .constraintSize({ maxWidth: 88 })
+                .flexShrink(1)
             }
             .width('100%')
 
@@ -277,13 +294,17 @@ struct GiftWidgetCard {
               Text('本年净结余')
                 .fontSize(10)
                 .fontColor('#B8FFFFFF')
+                .maxLines(1)
               Text(this.netText)
                 .fontSize(20)
+                .minFontSize(13)
+                .maxFontSize(20)
                 .fontWeight(FontWeight.Bold)
                 .fontColor('#FFF7E6')
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
             }
+            .width('100%')
             .alignItems(HorizontalAlign.Start)
 
             Text(this.nextEventTitle)
@@ -309,6 +330,8 @@ struct GiftWidgetCard {
               .fontColor('#8C1B18')
               .backgroundColor('#FFF7E8')
               .borderRadius(8)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
               .onClick(() => {
                 this.openAppPage('quick_give');
               })
@@ -317,7 +340,7 @@ struct GiftWidgetCard {
         }
         .width('100%')
         .height('100%')
-        .padding(12)
+        .padding(10)
         .linearGradient({
           angle: 135,
           colors: [

@@ -1,6 +1,6 @@
 import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import { AppConstants } from '../constants/AppConstants';
-import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { LayoutConstants, ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
 import { RdbHelper } from '../database/RdbHelper';
 import { AppInfoParams } from '../model/RouteParams';
@@ -155,8 +155,11 @@ struct AppInfoPage {
     Text(label)
       .layoutWeight(1)
       .height(34)
+      .padding({ left: 2, right: 2 })
       .textAlign(TextAlign.Center)
       .fontSize(12)
+      .minFontSize(10)
+      .maxFontSize(12)
       .fontWeight(this.activeSection === key ? FontWeight.Bold : FontWeight.Medium)
       .fontColor(this.activeSection === key ? this.palette().primary : ThemeColors.INK_SECONDARY)
       .backgroundColor(this.activeSection === key ? ThemeColors.PAPER_CARD : '#00000000')
@@ -200,34 +203,43 @@ struct AppInfoPage {
       Column() {
       // 顶栏
       Row() {
-        Text('< 返回')
-          .width(72)
-          .height(44)
-          .textAlign(TextAlign.Start)
-          .fontSize(15)
-          .fontColor(ThemeColors.INK_SECONDARY)
-          .accessibilityText('返回')
-          .onClick(() => {
-            UiHelper.back(this.getUIContext());
-          })
+        Row() {
+          Text('< 返回')
+            .width(64)
+            .height(44)
+            .textAlign(TextAlign.Start)
+            .fontSize(15)
+            .fontColor(ThemeColors.INK_SECONDARY)
+            .maxLines(1)
+            .accessibilityText('返回')
+            .onClick(() => {
+              UiHelper.back(this.getUIContext());
+            })
 
-        Text(this.getPageTitle())
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .fontSize(17)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeColors.INK_PRIMARY)
+          Text(this.getPageTitle())
+            .layoutWeight(1)
+            .textAlign(TextAlign.Center)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .fontSize(17)
+            .minFontSize(13)
+            .maxFontSize(17)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(ThemeColors.INK_PRIMARY)
 
-        Row()
-          .width(72)
-          .height(44)
+          Row()
+            .width(64)
+            .height(44)
+        }
+        .width('100%')
+        .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
+        .height('100%')
+        .padding({ left: 16, right: 16 })
+        .alignItems(VerticalAlign.Center)
       }
       .width('100%')
       .height(52)
-      .padding({ left: 16, right: 16 })
-      .alignItems(VerticalAlign.Center)
+      .justifyContent(FlexAlign.Center)
       .backgroundColor(ThemeColors.PAPER_CARD)
       .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
 
@@ -246,6 +258,7 @@ struct AppInfoPage {
         .borderRadius(12)
       }
       .width('100%')
+      .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
       .padding({ left: 16, right: 16, top: 10, bottom: 8 })
 
       Scroll() {
@@ -447,6 +460,9 @@ struct AppInfoPage {
                 Text('HarmonyOS NEXT')
                   .fontSize(11)
                   .fontColor(ThemeColors.INK_MUTED)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .flexShrink(1)
               }
               .width('100%')
               .alignItems(VerticalAlign.Center)
@@ -537,13 +553,17 @@ struct AppInfoPage {
           }
         }
         .width('100%')
+        .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
         .padding({ left: 16, right: 16, top: 4, bottom: 28 })
       }
+      .width('100%')
       .layoutWeight(1)
+      .align(Alignment.Top)
       .scrollBar(BarState.Off)
       }
       .width('100%')
       .height('100%')
+      .alignItems(HorizontalAlign.Center)
       .backgroundColor(ThemeColors.PAPER_BG)
 
       if (this.privacyConsentAccepted && this.isAppLocked) {

@@ -63,7 +63,7 @@ export struct BarTrendChart {
 
     const count: number = monthList.length > 0 ? monthList.length : 12;
     const groupW: number = chartW / count;
-    const barW: number = Math.max(4, Math.min(8, (groupW - 6) / 2));
+    const barW: number = Math.max(4, Math.min(14, (groupW - 6) / 2));
 
     for (let i: number = 0; i < monthList.length; i++) {
       const m: MonthlyStat = monthList[i];

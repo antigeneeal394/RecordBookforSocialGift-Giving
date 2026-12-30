@@ -150,18 +150,24 @@ export struct PrivacyLockOverlay {
               .padding({ left: 24, right: 24 })
               .margin({ top: 8 })
           }
-          .margin({ top: 48 })
+          .margin({ top: 32 })
           .alignItems(HorizontalAlign.Center)
 
           Column({ space: 12 }) {
             ForEach(this.keypadRows, (row: string[], rowIndex: number) => {
-              Row({ space: 20 }) {
+              Row({ space: 16 }) {
                 ForEach(row, (key: string) => {
                   Button(key)
-                    .width(74)
+                    .layoutWeight(1)
+                    .constraintSize({ minWidth: 64, maxWidth: 78 })
                     .height(56)
                     .padding({ left: 4, right: 4 })
-                    .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+                    .labelStyle({
+                      maxLines: 1,
+                      overflow: TextOverflow.Ellipsis,
+                      minFontSize: key.length > 1 ? 11 : 18,
+                      maxFontSize: key.length > 1 ? 14 : 23
+                    })
                     .fontSize(key.length > 1 ? 14 : 23)
                     .fontWeight(key.length > 1 ? FontWeight.Medium : FontWeight.Bold)
                     .fontColor(
@@ -185,10 +191,14 @@ export struct PrivacyLockOverlay {
                     })
                 }, (key: string): string => `k_${rowIndex}_${key}_${this.themeId}_${this.biometricEnabled ? 1 : 0}`)
               }
+              .width('100%')
               .justifyContent(FlexAlign.Center)
             }, (row: string[], rowIndex: number): string => `row_${rowIndex}_${this.themeId}_${this.biometricEnabled ? 1 : 0}`)
           }
-          .margin({ top: 24, bottom: 36 })
+          .width('100%')
+          .constraintSize({ maxWidth: 304 })
+          .padding({ left: 20, right: 20 })
+          .margin({ top: 24, bottom: 32 })
         }
         .width('100%')
         .constraintSize({ minHeight: '100%' })

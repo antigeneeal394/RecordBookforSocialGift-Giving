@@ -1,6 +1,6 @@
 import { AppConstants, GiftDirection } from '../constants/AppConstants';
 import { MotionConstants } from '../constants/MotionConstants';
-import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { LayoutConstants, ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { GiftRecordRow } from '../components/GiftRecordRow';
 import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
@@ -174,44 +174,54 @@ struct ContactDetailPage {
       Column() {
       // 顶栏
       Row() {
-        Text('< 返回')
-          .width(76)
-          .height(44)
-          .textAlign(TextAlign.Start)
-          .fontSize(15)
-          .fontColor(ThemeColors.INK_SECONDARY)
-          .accessibilityText('返回')
-          .onClick(() => {
-            UiHelper.back(this.getUIContext());
-          })
+        Row() {
+          Text('< 返回')
+            .width(68)
+            .height(44)
+            .textAlign(TextAlign.Start)
+            .fontSize(15)
+            .fontColor(ThemeColors.INK_SECONDARY)
+            .maxLines(1)
+            .accessibilityText('返回')
+            .onClick(() => {
+              UiHelper.back(this.getUIContext());
+            })
 
-        Text('亲友往来详情')
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .fontSize(17)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeColors.INK_PRIMARY)
+          Text('亲友往来详情')
+            .layoutWeight(1)
+            .textAlign(TextAlign.Center)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .fontSize(17)
+            .minFontSize(14)
+            .maxFontSize(17)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(ThemeColors.INK_PRIMARY)
 
-        Text(this.editingProfile ? '收起' : '编辑资料')
-          .width(76)
-          .height(44)
-          .textAlign(TextAlign.End)
-          .fontSize(14)
-          .fontColor(this.palette().primary)
-          .onClick(() => {
-            if (this.editingProfile) {
-              this.editingProfile = false;
-            } else {
-              this.openEditProfile();
-            }
-          })
+          Text(this.editingProfile ? '收起' : '编辑资料')
+            .width(72)
+            .height(44)
+            .textAlign(TextAlign.End)
+            .fontSize(14)
+            .fontColor(this.palette().primary)
+            .maxLines(1)
+            .onClick(() => {
+              if (this.editingProfile) {
+                this.editingProfile = false;
+              } else {
+                this.openEditProfile();
+              }
+            })
+        }
+        .width('100%')
+        .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
+        .height('100%')
+        .padding({ left: 16, right: 16 })
+        .alignItems(VerticalAlign.Center)
       }
       .width('100%')
       .height(52)
-      .padding({ left: 16, right: 16 })
-      .alignItems(VerticalAlign.Center)
+      .justifyContent(FlexAlign.Center)
       .backgroundColor(ThemeColors.PAPER_CARD)
       .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
 
@@ -233,6 +243,7 @@ struct ContactDetailPage {
               }
               .width(52)
               .height(52)
+              .flexShrink(0)
 
               Column({ space: 4 }) {
                 Row({ space: 8 }) {
@@ -242,7 +253,6 @@ struct ContactDetailPage {
                     .fontColor(ThemeColors.INK_PRIMARY)
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .constraintSize({ maxWidth: 150 })
                     .flexShrink(1)
                   Text(this.contact.relationGroup)
                     .fontSize(12)
@@ -251,7 +261,9 @@ struct ContactDetailPage {
                     .padding({ left: 8, right: 8, top: 2, bottom: 2 })
                     .borderRadius(8)
                     .maxLines(1)
+                    .flexShrink(0)
                 }
+                .width('100%')
                 .alignItems(VerticalAlign.Center)
 
                 if (this.contact.phone.length > 0) {
@@ -282,6 +294,7 @@ struct ContactDetailPage {
                   amount: this.totalReceived,
                   mode: 'plain',
                   textFontSize: 16,
+                  minTextFontSize: 11,
                   textColor: ThemeColors.VERMILION,
                   textFontWeight: FontWeight.Bold
                 })
@@ -298,6 +311,7 @@ struct ContactDetailPage {
                   amount: this.totalGiven,
                   mode: 'plain',
                   textFontSize: 16,
+                  minTextFontSize: 11,
                   textColor: ThemeColors.JADE,
                   textFontWeight: FontWeight.Bold
                 })
@@ -314,6 +328,7 @@ struct ContactDetailPage {
                   amount: this.netBalance,
                   mode: 'net',
                   textFontSize: 16,
+                  minTextFontSize: 11,
                   textColor: this.netBalance >= 0 ? ThemeColors.VERMILION : ThemeColors.JADE,
                   textFontWeight: FontWeight.Bold
                 })
@@ -332,7 +347,7 @@ struct ContactDetailPage {
                 .layoutWeight(1)
                 .height(40)
                 .padding({ left: 8, right: 8 })
-                .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+                .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 10, maxFontSize: 13 })
                 .fontSize(13)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(ThemeColors.WHITE)
@@ -346,7 +361,7 @@ struct ContactDetailPage {
                 .layoutWeight(1)
                 .height(40)
                 .padding({ left: 8, right: 8 })
-                .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+                .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 10, maxFontSize: 13 })
                 .fontSize(13)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(ThemeColors.WHITE)
@@ -401,14 +416,18 @@ struct ContactDetailPage {
                     ForEach(row, (rel: string) => {
                       Text(rel)
                         .layoutWeight(1)
-                        .height(34)
+                        .constraintSize({ minHeight: 34 })
+                        .padding({ left: 2, right: 2, top: 4, bottom: 4 })
                         .textAlign(TextAlign.Center)
                         .fontSize(12)
+                        .minFontSize(10)
+                        .maxFontSize(12)
                         .fontWeight(this.editRelation === rel ? FontWeight.Bold : FontWeight.Normal)
                         .fontColor(this.editRelation === rel ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
                         .backgroundColor(this.editRelation === rel ? this.palette().primary : ThemeColors.PAPER_SURFACE)
                         .borderRadius(10)
                         .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
                         .onClick(() => {
                           this.editRelation = rel;
                         })
@@ -540,13 +559,17 @@ struct ContactDetailPage {
           }
         }
         .width('100%')
+        .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
         .padding({ left: 16, right: 16, top: 14, bottom: 28 })
       }
+      .width('100%')
       .layoutWeight(1)
+      .align(Alignment.Top)
       .scrollBar(BarState.Off)
       }
       .width('100%')
       .height('100%')
+      .alignItems(HorizontalAlign.Center)
       .backgroundColor(ThemeColors.PAPER_BG)
 
       if (this.isAppLocked) {

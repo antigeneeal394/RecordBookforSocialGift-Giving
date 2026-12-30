@@ -38,6 +38,13 @@ export class ThemeColors {
   static readonly WHITE_ALPHA_20: string = '#33FFFFFF';
 }
 
+/**
+ * 全局响应式布局尺寸常量（兼容 320vp 窄屏手机至平板/折叠屏展开态居中限宽）
+ */
+export class LayoutConstants {
+  static readonly MAX_CONTENT_WIDTH: number = 680;
+}
+
 export class ThemePalette {
   id: string = 'vermilion';
   name: string = '朱砂印红';

@@ -1,6 +1,6 @@
 import { GiftDirection } from '../constants/AppConstants';
 import { MotionConstants } from '../constants/MotionConstants';
-import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { LayoutConstants, ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { PrivacyMaskText } from '../components/PrivacyMaskText';
 import { Contact, ContactLedgerSummary } from '../model/Contact';
@@ -205,6 +205,7 @@ export struct ContactsView {
             })
         }
         .width('100%')
+        .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
         .padding({ left: 16, right: 16, top: 14, bottom: 10 })
       } else {
         // 嵌入礼簿页时的紧凑统计提示行 + 排序切换
@@ -224,6 +225,8 @@ export struct ContactsView {
             .border({ width: 1, color: ThemeColors.PAPER_BORDER })
             .padding({ left: 10, right: 10, top: 4, bottom: 4 })
             .borderRadius(12)
+            .maxLines(1)
+            .flexShrink(0)
             .accessibilityText(`当前排序：${this.getSortLabel()}，点击切换`)
             .stateStyles({
               normal: this.tapNormalStyle,
@@ -234,6 +237,7 @@ export struct ContactsView {
             })
         }
         .width('100%')
+        .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
         .padding({ left: 16, right: 16, top: 2, bottom: 8 })
         .alignItems(VerticalAlign.Center)
       }
@@ -309,6 +313,7 @@ export struct ContactsView {
         .scrollBar(BarState.Off)
       }
       .width('100%')
+      .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
       .padding({ left: 16, right: 16, bottom: 10 })
 
       // 亲友列表（虚拟化 List，支持大数量亲友档案流畅滚动）
@@ -329,16 +334,19 @@ export struct ContactsView {
             })
           }
           .width('100%')
+          .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
           .padding({ left: 16, right: 16, bottom: this.bottomSafePadding })
         }
+        .width('100%')
         .layoutWeight(1)
+        .align(Alignment.Top)
         .scrollBar(BarState.Off)
       } else {
         List({ space: 10 }) {
           ForEach(this.visibleSummaries, (item: ContactLedgerSummary) => {
             ListItem() {
               Column({ space: 10 }) {
-                Row({ space: 12 }) {
+                Row({ space: 10 }) {
                   // 姓氏印章圆形头像
                   Stack({ alignContent: Alignment.Center }) {
                     Column()
@@ -353,25 +361,26 @@ export struct ContactsView {
                   }
                   .width(44)
                   .height(44)
+                  .flexShrink(0)
 
                   Column({ space: 4 }) {
-                    Row({ space: 6 }) {
+                    Row({ space: 5 }) {
                       Text(item.contact.name)
                         .fontSize(16)
                         .fontWeight(FontWeight.Bold)
                         .fontColor(ThemeColors.INK_PRIMARY)
                         .maxLines(1)
                         .textOverflow({ overflow: TextOverflow.Ellipsis })
-                        .constraintSize({ maxWidth: 104 })
                         .flexShrink(1)
 
                       Text(item.contact.relationGroup)
                         .fontSize(11)
                         .fontColor(ThemeColors.INK_SECONDARY)
                         .backgroundColor(ThemeColors.PAPER_SURFACE)
-                        .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                        .padding({ left: 5, right: 5, top: 2, bottom: 2 })
                         .borderRadius(6)
                         .maxLines(1)
+                        .flexShrink(0)
 
                       if (item.pendingRepayCount > 0) {
                         Text(`待还${item.pendingRepayCount}`)
@@ -379,9 +388,10 @@ export struct ContactsView {
                           .fontWeight(FontWeight.Medium)
                           .fontColor(ThemeColors.AMBER)
                           .backgroundColor(ThemeColors.AMBER_SOFT)
-                          .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                          .padding({ left: 5, right: 5, top: 2, bottom: 2 })
                           .borderRadius(6)
                           .maxLines(1)
+                          .flexShrink(0)
                       }
                     }
                     .width('100%')
@@ -402,60 +412,63 @@ export struct ContactsView {
                     Text('净往来')
                       .fontSize(11)
                       .fontColor(ThemeColors.INK_MUTED)
+                      .maxLines(1)
                     PrivacyMaskText({
                       amount: item.netBalance,
                       mode: 'net',
                       textFontSize: 16,
+                      minTextFontSize: 11,
                       textColor: item.netBalance >= 0 ? ThemeColors.VERMILION : ThemeColors.JADE,
                       textFontWeight: FontWeight.Bold
                     })
                   }
+                  .constraintSize({ maxWidth: 104 })
+                  .flexShrink(0)
                   .alignItems(HorizontalAlign.End)
                 }
                 .width('100%')
 
-                // 双向收礼 / 随礼明细栏
-                Row({ space: 4 }) {
-                  Row({ space: 3 }) {
+                // 双向收礼 / 随礼明细栏（标签与金额上下排布，320vp 窄屏不截断大额数字）
+                Row({ space: 8 }) {
+                  Column({ space: 2 }) {
                     Text('收TA礼')
-                      .fontSize(12)
+                      .fontSize(11)
                       .fontColor(ThemeColors.INK_MUTED)
                       .maxLines(1)
                     PrivacyMaskText({
                       amount: item.totalReceived,
                       mode: 'plain',
-                      textFontSize: 13,
+                      textFontSize: 14,
+                      minTextFontSize: 10,
                       textColor: ThemeColors.VERMILION,
                       textFontWeight: FontWeight.Medium
                     })
-                      .layoutWeight(1)
                   }
                   .layoutWeight(1)
-                  .padding({ right: 4 })
-                  .alignItems(VerticalAlign.Center)
+                  .alignItems(HorizontalAlign.Start)
 
-                  Row({ space: 3 }) {
+                  Column({ space: 2 }) {
                     Text('送TA礼')
-                      .fontSize(12)
+                      .fontSize(11)
                       .fontColor(ThemeColors.INK_MUTED)
                       .maxLines(1)
                     PrivacyMaskText({
                       amount: item.totalGiven,
                       mode: 'plain',
-                      textFontSize: 13,
+                      textFontSize: 14,
+                      minTextFontSize: 10,
                       textColor: ThemeColors.JADE,
                       textFontWeight: FontWeight.Medium
                     })
-                      .layoutWeight(1)
                   }
                   .layoutWeight(1)
-                  .padding({ right: 4 })
-                  .alignItems(VerticalAlign.Center)
+                  .alignItems(HorizontalAlign.Start)
 
                   Text('查看详情 >')
                     .fontSize(12)
                     .fontColor(ThemeColors.GOLD_DARK)
                     .maxLines(1)
+                    .flexShrink(0)
                 }
                 .width('100%')
                 .alignItems(VerticalAlign.Center)
@@ -478,6 +491,7 @@ export struct ContactsView {
           }, (item: ContactLedgerSummary): string => `${item.contact.id}_${item.contact.updatedAt}_${item.recordCount}_${item.totalReceived}_${item.totalGiven}_${item.netBalance}_${item.pendingRepayCount}`)
         }
         .width('100%')
+        .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
         .layoutWeight(1)
         .padding({ left: 16, right: 16, bottom: this.bottomSafePadding })
         .scrollBar(BarState.Off)
@@ -485,6 +499,7 @@ export struct ContactsView {
     }
     .width('100%')
     .height('100%')
+    .alignItems(HorizontalAlign.Center)
     .backgroundColor(ThemeColors.PAPER_BG)
   }
 }

@@ -1,4 +1,4 @@
-import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { LayoutConstants, ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
 import { RdbHelper } from '../database/RdbHelper';
 import { LatestBackupInfo, PrivacySettings } from '../model/SettingsModel';
@@ -77,34 +77,43 @@ struct BackupPrivacyPage {
       Column() {
       // 顶栏
       Row() {
-        Text('< 返回')
-          .width(72)
-          .height(44)
-          .textAlign(TextAlign.Start)
-          .fontSize(15)
-          .fontColor(ThemeColors.INK_SECONDARY)
-          .accessibilityText('返回')
-          .onClick(() => {
-            UiHelper.back(this.getUIContext());
-          })
+        Row() {
+          Text('< 返回')
+            .width(64)
+            .height(44)
+            .textAlign(TextAlign.Start)
+            .fontSize(15)
+            .fontColor(ThemeColors.INK_SECONDARY)
+            .maxLines(1)
+            .accessibilityText('返回')
+            .onClick(() => {
+              UiHelper.back(this.getUIContext());
+            })
 
-        Text('华为云备份与手机克隆')
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .fontSize(17)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeColors.INK_PRIMARY)
+          Text('华为云备份与手机克隆')
+            .layoutWeight(1)
+            .textAlign(TextAlign.Center)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .fontSize(17)
+            .minFontSize(13)
+            .maxFontSize(17)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(ThemeColors.INK_PRIMARY)
 
-        Row()
-          .width(72)
-          .height(44)
+          Row()
+            .width(64)
+            .height(44)
+        }
+        .width('100%')
+        .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
+        .height('100%')
+        .padding({ left: 16, right: 16 })
+        .alignItems(VerticalAlign.Center)
       }
       .width('100%')
       .height(52)
-      .padding({ left: 16, right: 16 })
-      .alignItems(VerticalAlign.Center)
+      .justifyContent(FlexAlign.Center)
       .backgroundColor(ThemeColors.PAPER_CARD)
       .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
 
@@ -142,6 +151,8 @@ struct BackupPrivacyPage {
               .backgroundColor(this.latestBackup.hasBackup ? ThemeColors.JADE_SOFT : ThemeColors.AMBER_SOFT)
               .padding({ left: 10, right: 10, top: 4, bottom: 4 })
               .borderRadius(999)
+              .maxLines(1)
+              .flexShrink(0)
           }
           .width('100%')
           .padding(14)
@@ -159,6 +170,8 @@ struct BackupPrivacyPage {
                 .fontSize(15)
                 .fontWeight(FontWeight.Bold)
                 .fontColor(ThemeColors.INK_PRIMARY)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
 
               Text('已接入')
                 .fontSize(11)
@@ -167,6 +180,8 @@ struct BackupPrivacyPage {
                 .backgroundColor(ThemeColors.JADE_SOFT)
                 .borderRadius(999)
                 .padding({ left: 10, right: 10, top: 3, bottom: 3 })
+                .maxLines(1)
+                .flexShrink(0)
             }
             .width('100%')
             .alignItems(VerticalAlign.Center)
@@ -181,6 +196,8 @@ struct BackupPrivacyPage {
                 Text('当前账本规模')
                   .fontSize(12)
                   .fontColor(ThemeColors.INK_SECONDARY)
+                  .maxLines(1)
+                  .flexShrink(0)
                 Blank()
                 Text(`${this.bookCount} 本礼簿 · ${this.recordCount} 笔往来`)
                   .fontSize(12)
@@ -188,6 +205,7 @@ struct BackupPrivacyPage {
                   .fontColor(ThemeColors.INK_PRIMARY)
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .textAlign(TextAlign.End)
                   .flexShrink(1)
               }
               .width('100%')
@@ -196,6 +214,8 @@ struct BackupPrivacyPage {
                 Text('本地升级保护')
                   .fontSize(12)
                   .fontColor(ThemeColors.INK_SECONDARY)
+                  .maxLines(1)
+                  .flexShrink(0)
                 Blank()
                 Text(this.hasAutoSnapshot ? `数据库 v${this.dbSchemaVersion} · 快照已就绪` : `数据库 v${this.dbSchemaVersion} · 迁移保护已启用`)
                   .fontSize(12)
@@ -203,34 +223,45 @@ struct BackupPrivacyPage {
                   .fontColor(ThemeColors.JADE_DARK)
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .textAlign(TextAlign.End)
                   .flexShrink(1)
               }
               .width('100%')
 
               if (this.lastSystemBackupAt > 0) {
-                Row() {
+                Row({ space: 8 }) {
                   Text('最近系统备份')
                     .fontSize(12)
                     .fontColor(ThemeColors.INK_SECONDARY)
+                    .maxLines(1)
+                    .flexShrink(0)
                   Blank()
                   Text(DateUtil.formatTimestamp(this.lastSystemBackupAt))
                     .fontSize(12)
                     .fontWeight(FontWeight.Medium)
                     .fontColor(ThemeColors.JADE)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .flexShrink(1)
                 }
                 .width('100%')
               }
 
               if (this.lastSystemRestoreAt > 0) {
-                Row() {
+                Row({ space: 8 }) {
                   Text('最近系统恢复')
                     .fontSize(12)
                     .fontColor(ThemeColors.INK_SECONDARY)
+                    .maxLines(1)
+                    .flexShrink(0)
                   Blank()
                   Text(DateUtil.formatTimestamp(this.lastSystemRestoreAt))
                     .fontSize(12)
                     .fontWeight(FontWeight.Medium)
                     .fontColor(ThemeColors.GOLD_DARK)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .flexShrink(1)
                 }
                 .width('100%')
               }
@@ -328,13 +359,17 @@ struct BackupPrivacyPage {
           .margin({ bottom: 28 })
         }
         .width('100%')
+        .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
         .padding(16)
       }
+      .width('100%')
       .layoutWeight(1)
+      .align(Alignment.Top)
       .scrollBar(BarState.Off)
       }
       .width('100%')
       .height('100%')
+      .alignItems(HorizontalAlign.Center)
       .backgroundColor(ThemeColors.PAPER_BG)
 
       if (this.isAppLocked) {

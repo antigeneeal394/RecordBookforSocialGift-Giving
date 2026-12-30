@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { AppConstants, ReminderStatus } from '../constants/AppConstants';
-import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { LayoutConstants, ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { CategoryGridSelector } from '../components/CategoryGridSelector';
 import { LunarDatePickerDialog } from '../components/LunarDatePickerDialog';
 import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
@@ -195,56 +195,67 @@ struct ReminderEditorPage {
     Stack() {
       Column() {
       Row() {
-        Text('取消')
-          .width(68)
-          .height(44)
-          .textAlign(TextAlign.Start)
-          .fontSize(15)
-          .fontColor(ThemeColors.INK_SECONDARY)
-          .onClick(() => {
-            UiHelper.back(this.getUIContext());
-          })
-
-        Text(this.editingId.length > 0 ? '编辑人情提醒' : '新建人情提醒')
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .fontSize(17)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeColors.INK_PRIMARY)
-
-        if (this.editingId.length > 0) {
-          Text(this.deleting ? '删除中' : '删除')
+        Row() {
+          Text('取消')
             .width(68)
             .height(44)
-            .textAlign(TextAlign.End)
+            .textAlign(TextAlign.Start)
             .fontSize(15)
-            .fontColor(ThemeColors.VERMILION)
-            .enabled(!this.saving && !this.deleting)
-            .opacity((this.saving || this.deleting) ? 0.5 : 1)
+            .fontColor(ThemeColors.INK_SECONDARY)
+            .maxLines(1)
             .onClick(() => {
-              this.handleDelete();
+              UiHelper.back(this.getUIContext());
             })
-        } else {
-          Text(this.saving ? '保存中' : '保存')
-            .width(68)
-            .height(44)
-            .textAlign(TextAlign.End)
-            .fontSize(15)
+
+          Text(this.editingId.length > 0 ? '编辑人情提醒' : '新建人情提醒')
+            .layoutWeight(1)
+            .textAlign(TextAlign.Center)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .fontSize(17)
+            .minFontSize(14)
+            .maxFontSize(17)
             .fontWeight(FontWeight.Bold)
-            .fontColor(this.palette().primary)
-            .enabled(!this.saving && !this.deleting)
-            .opacity((this.saving || this.deleting) ? 0.5 : 1)
-            .onClick(() => {
-              this.handleSave();
-            })
+            .fontColor(ThemeColors.INK_PRIMARY)
+
+          if (this.editingId.length > 0) {
+            Text(this.deleting ? '删除中' : '删除')
+              .width(68)
+              .height(44)
+              .textAlign(TextAlign.End)
+              .fontSize(15)
+              .fontColor(ThemeColors.VERMILION)
+              .maxLines(1)
+              .enabled(!this.saving && !this.deleting)
+              .opacity((this.saving || this.deleting) ? 0.5 : 1)
+              .onClick(() => {
+                this.handleDelete();
+              })
+          } else {
+            Text(this.saving ? '保存中' : '保存')
+              .width(68)
+              .height(44)
+              .textAlign(TextAlign.End)
+              .fontSize(15)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(this.palette().primary)
+              .maxLines(1)
+              .enabled(!this.saving && !this.deleting)
+              .opacity((this.saving || this.deleting) ? 0.5 : 1)
+              .onClick(() => {
+                this.handleSave();
+              })
+          }
         }
+        .width('100%')
+        .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
+        .height('100%')
+        .padding({ left: 16, right: 16 })
+        .alignItems(VerticalAlign.Center)
       }
       .width('100%')
       .height(52)
-      .padding({ left: 16, right: 16 })
-      .alignItems(VerticalAlign.Center)
+      .justifyContent(FlexAlign.Center)
       .backgroundColor(ThemeColors.PAPER_CARD)
       .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
 
@@ -290,14 +301,18 @@ struct ReminderEditorPage {
                   ForEach(row, (rel: string) => {
                     Text(rel)
                       .layoutWeight(1)
-                      .height(34)
+                      .constraintSize({ minHeight: 34 })
+                      .padding({ left: 2, right: 2, top: 4, bottom: 4 })
                       .textAlign(TextAlign.Center)
                       .fontSize(12)
+                      .minFontSize(10)
+                      .maxFontSize(12)
                       .fontWeight(this.relationGroup === rel ? FontWeight.Bold : FontWeight.Normal)
                       .fontColor(this.relationGroup === rel ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
                       .backgroundColor(this.relationGroup === rel ? this.palette().primary : ThemeColors.PAPER_SURFACE)
                       .borderRadius(10)
                       .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
                       .onClick(() => {
                         this.relationGroup = rel;
                       })
@@ -362,12 +377,16 @@ struct ReminderEditorPage {
 
               Text(`${this.eventDate} >`)
                 .fontSize(14)
+                .minFontSize(11)
+                .maxFontSize(14)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(ThemeColors.JADE)
                 .backgroundColor(ThemeColors.JADE_SOFT)
                 .border({ width: 1, color: ThemeColors.JADE_BORDER })
                 .padding({ left: 10, right: 10, top: 8, bottom: 8 })
                 .borderRadius(10)
+                .maxLines(1)
+                .flexShrink(0)
                 .onClick(() => {
                   this.pickDate();
                 })
@@ -389,14 +408,18 @@ struct ReminderEditorPage {
                     ForEach(row, (d: number) => {
                       Text(d === 0 ? '当天' : `提前${d}天`)
                         .layoutWeight(1)
-                        .height(34)
+                        .constraintSize({ minHeight: 34 })
+                        .padding({ left: 2, right: 2, top: 4, bottom: 4 })
                         .textAlign(TextAlign.Center)
                         .fontSize(12)
+                        .minFontSize(10)
+                        .maxFontSize(12)
                         .fontWeight(this.advanceDays === d ? FontWeight.Bold : FontWeight.Normal)
                         .fontColor(this.advanceDays === d ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
                         .backgroundColor(this.advanceDays === d ? this.palette().primary : ThemeColors.PAPER_SURFACE)
                         .borderRadius(10)
                         .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
                         .onClick(() => {
                           this.advanceDays = d;
                         })
@@ -448,14 +471,18 @@ struct ReminderEditorPage {
                   ForEach(row, (amt: number) => {
                     Text(`¥${amt}`)
                       .layoutWeight(1)
-                      .height(34)
+                      .constraintSize({ minHeight: 34 })
+                      .padding({ left: 2, right: 2, top: 4, bottom: 4 })
                       .textAlign(TextAlign.Center)
                       .fontSize(12)
+                      .minFontSize(10)
+                      .maxFontSize(12)
                       .fontWeight(this.plannedAmountText === amt.toString() ? FontWeight.Bold : FontWeight.Normal)
                       .fontColor(this.plannedAmountText === amt.toString() ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
                       .backgroundColor(this.plannedAmountText === amt.toString() ? this.palette().primary : ThemeColors.PAPER_SURFACE)
                       .borderRadius(10)
                       .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
                       .onClick(() => {
                         this.plannedAmountText = amt.toString();
                       })
@@ -501,13 +528,17 @@ struct ReminderEditorPage {
             })
         }
         .width('100%')
+        .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
         .padding(16)
       }
+      .width('100%')
       .layoutWeight(1)
+      .align(Alignment.Top)
       .scrollBar(BarState.Off)
       }
       .width('100%')
       .height('100%')
+      .alignItems(HorizontalAlign.Center)
       .backgroundColor(ThemeColors.PAPER_BG)
 
       if (this.isAppLocked) {

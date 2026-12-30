@@ -1,6 +1,6 @@
 import { AppConstants, CategoryOption, GiftDirection, ReminderStatus, RepayStatus } from '../constants/AppConstants';
 import { MotionConstants } from '../constants/MotionConstants';
-import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { LayoutConstants, ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { EmptyStateView } from '../components/EmptyStateView';
 import { PendingRepayListView } from '../components/PendingRepayListView';
 import { PrivacyMaskText } from '../components/PrivacyMaskText';
@@ -511,6 +511,7 @@ export struct CalendarProfileView {
         }
       }
       .width('100%')
+      .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
       .padding({ left: 16, right: 16, top: 14, bottom: 8 })
 
       // 顶部平级双分段切换器：「人情日历」 | 「待还备忘」
@@ -519,9 +520,13 @@ export struct CalendarProfileView {
           Row({ space: 5 }) {
             Text('人情日历')
               .fontSize(14)
+              .minFontSize(11)
+              .maxFontSize(14)
               .fontWeight(this.activeSegment === 0 ? FontWeight.Bold : FontWeight.Medium)
               .fontColor(this.activeSegment === 0 ? this.palette().primary : ThemeColors.INK_SECONDARY)
               .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .flexShrink(1)
             if (this.upcomingReminders.length > 0) {
               Text(`${this.upcomingReminders.length}`)
                 .fontSize(11)
@@ -530,10 +535,13 @@ export struct CalendarProfileView {
                 .backgroundColor(this.activeSegment === 0 ? this.palette().primary : this.palette().primarySoft)
                 .padding({ left: 6, right: 6, top: 1, bottom: 1 })
                 .borderRadius(9)
+                .maxLines(1)
+                .flexShrink(0)
             }
           }
           .layoutWeight(1)
           .height(38)
+          .padding({ left: 6, right: 6 })
           .justifyContent(FlexAlign.Center)
           .alignItems(VerticalAlign.Center)
           .backgroundColor(this.activeSegment === 0 ? ThemeColors.PAPER_CARD : '#00000000')
@@ -553,9 +561,13 @@ export struct CalendarProfileView {
           Row({ space: 5 }) {
             Text('待还备忘')
               .fontSize(14)
+              .minFontSize(11)
+              .maxFontSize(14)
               .fontWeight(this.activeSegment === 1 ? FontWeight.Bold : FontWeight.Medium)
               .fontColor(this.activeSegment === 1 ? ThemeColors.AMBER : ThemeColors.INK_SECONDARY)
               .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .flexShrink(1)
             if (this.pendingRepayCount > 0) {
               Text(`${this.pendingRepayCount}`)
                 .fontSize(11)
@@ -564,10 +576,13 @@ export struct CalendarProfileView {
                 .backgroundColor(this.activeSegment === 1 ? ThemeColors.AMBER : ThemeColors.AMBER_SOFT)
                 .padding({ left: 6, right: 6, top: 1, bottom: 1 })
                 .borderRadius(9)
+                .maxLines(1)
+                .flexShrink(0)
             }
           }
           .layoutWeight(1)
           .height(38)
+          .padding({ left: 6, right: 6 })
           .justifyContent(FlexAlign.Center)
           .alignItems(VerticalAlign.Center)
           .backgroundColor(this.activeSegment === 1 ? ThemeColors.PAPER_CARD : '#00000000')
@@ -591,6 +606,7 @@ export struct CalendarProfileView {
         .borderRadius(14)
       }
       .width('100%')
+      .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
       .padding({ left: 16, right: 16, bottom: 10 })
 
       // 使用 Tabs 保活「人情日历」与「待还备忘」，双向绑定 index 并由 TabsController.changeIndex 驱动动效
@@ -790,7 +806,8 @@ export struct CalendarProfileView {
                             .alignItems(VerticalAlign.Center)
                           }
                           .layoutWeight(1)
-                          .height(44)
+                          .constraintSize({ minHeight: 44 })
+                          .padding({ top: 4, bottom: 4 })
                           .justifyContent(FlexAlign.Center)
                           .alignItems(HorizontalAlign.Center)
                           .backgroundColor(
@@ -873,8 +890,9 @@ export struct CalendarProfileView {
                   // 页内年月翻动顶栏（« 去年 / ‹ 上月 / YYYY年M月 ▾ 展开直选 / › 下月 / » 明年）
                   Row({ space: 4 }) {
                     Text('«')
-                      .width(32)
+                      .width(30)
                       .height(36)
+                      .flexShrink(0)
                       .textAlign(TextAlign.Center)
                       .fontSize(16)
                       .fontWeight(FontWeight.Bold)
@@ -888,8 +906,9 @@ export struct CalendarProfileView {
                       })
 
                     Text('‹')
-                      .width(32)
+                      .width(30)
                       .height(36)
+                      .flexShrink(0)
                       .textAlign(TextAlign.Center)
                       .fontSize(20)
                       .fontWeight(FontWeight.Bold)
@@ -902,18 +921,24 @@ export struct CalendarProfileView {
                         this.shiftCalendarMonth(-1);
                       })
 
-                    Row({ space: 5 }) {
+                    Row({ space: 4 }) {
                       Text(`${this.displayYear}年${this.displayMonth}月`)
                         .fontSize(15)
+                        .minFontSize(12)
+                        .maxFontSize(15)
                         .fontWeight(FontWeight.Bold)
                         .fontColor(ThemeColors.INK_PRIMARY)
                         .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                        .flexShrink(1)
                       Text('▾')
                         .fontSize(12)
                         .fontColor(this.palette().primary)
+                        .flexShrink(0)
                     }
                     .layoutWeight(1)
                     .height(36)
+                    .padding({ left: 4, right: 4 })
                     .justifyContent(FlexAlign.Center)
                     .alignItems(VerticalAlign.Center)
                     .backgroundColor(ThemeColors.PAPER_SURFACE)
@@ -925,8 +950,9 @@ export struct CalendarProfileView {
                     })
 
                     Text('›')
-                      .width(32)
+                      .width(30)
                       .height(36)
+                      .flexShrink(0)
                       .textAlign(TextAlign.Center)
                       .fontSize(20)
                       .fontWeight(FontWeight.Bold)
@@ -940,8 +966,9 @@ export struct CalendarProfileView {
                       })
 
                     Text('»')
-                      .width(32)
+                      .width(30)
                       .height(36)
+                      .flexShrink(0)
                       .textAlign(TextAlign.Center)
                       .fontSize(16)
                       .fontWeight(FontWeight.Bold)
@@ -1023,7 +1050,8 @@ export struct CalendarProfileView {
                             .alignItems(VerticalAlign.Center)
                           }
                           .layoutWeight(1)
-                          .height(50)
+                          .constraintSize({ minHeight: 50 })
+                          .padding({ top: 3, bottom: 3 })
                           .justifyContent(FlexAlign.Center)
                           .alignItems(HorizontalAlign.Center)
                           .backgroundColor(this.getCellBgColor(cell))
@@ -1072,6 +1100,9 @@ export struct CalendarProfileView {
                       .fontSize(11)
                       .fontWeight(this.monthSummary.eventDaysCount > 0 ? FontWeight.Medium : FontWeight.Regular)
                       .fontColor(this.monthSummary.eventDaysCount > 0 ? ThemeColors.VERMILION : ThemeColors.INK_MUTED)
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      .flexShrink(1)
                   }
                   .width('100%')
                   .padding({ top: 8 })
@@ -1081,7 +1112,12 @@ export struct CalendarProfileView {
 
                 // 选中日期的当日事项明细区
                 Column({ space: 8 }) {
-                  Row({ space: 6 }) {
+                  Flex({
+                    direction: FlexDirection.Row,
+                    wrap: FlexWrap.Wrap,
+                    justifyContent: FlexAlign.SpaceBetween,
+                    alignItems: ItemAlign.Center
+                  }) {
                     Column({ space: 2 }) {
                       Text(`${DateUtil.toShortDisplayDate(this.selectedDate)} · 当日事项`)
                         .fontSize(13)
@@ -1095,37 +1131,41 @@ export struct CalendarProfileView {
                         .maxLines(1)
                         .textOverflow({ overflow: TextOverflow.Ellipsis })
                     }
-                    .layoutWeight(1)
+                    .constraintSize({ minWidth: 132 })
+                    .margin({ right: 8, bottom: 4 })
                     .alignItems(HorizontalAlign.Start)
 
-                    Button('+ 添提醒')
-                      .height(30)
-                      .padding({ left: 10, right: 10 })
-                      .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
-                      .fontSize(11)
-                      .fontWeight(FontWeight.Medium)
-                      .fontColor(ThemeColors.VERMILION)
-                      .backgroundColor(ThemeColors.VERMILION_SOFT)
-                      .borderRadius(15)
-                      .onClick(() => {
-                        this.openReminderEditor(undefined, this.selectedDate);
-                      })
+                    Row({ space: 6 }) {
+                      Button('+ 添提醒')
+                        .height(30)
+                        .padding({ left: 10, right: 10 })
+                        .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 10, maxFontSize: 11 })
+                        .fontSize(11)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor(ThemeColors.VERMILION)
+                        .backgroundColor(ThemeColors.VERMILION_SOFT)
+                        .borderRadius(15)
+                        .onClick(() => {
+                          this.openReminderEditor(undefined, this.selectedDate);
+                        })
 
-                    Button('+ 记一笔')
-                      .height(30)
-                      .padding({ left: 10, right: 10 })
-                      .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
-                      .fontSize(11)
-                      .fontWeight(FontWeight.Medium)
-                      .fontColor(ThemeColors.GOLD_DARK)
-                      .backgroundColor(ThemeColors.GOLD_SOFT)
-                      .borderRadius(15)
-                      .onClick(() => {
-                        this.openRecordEditorForDate(this.selectedDate);
-                      })
+                      Button('+ 记一笔')
+                        .height(30)
+                        .padding({ left: 10, right: 10 })
+                        .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 10, maxFontSize: 11 })
+                        .fontSize(11)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor(ThemeColors.GOLD_DARK)
+                        .backgroundColor(ThemeColors.GOLD_SOFT)
+                        .borderRadius(15)
+                        .onClick(() => {
+                          this.openRecordEditorForDate(this.selectedDate);
+                        })
+                    }
+                    .flexShrink(0)
+                    .margin({ bottom: 4 })
                   }
                   .width('100%')
-                  .alignItems(VerticalAlign.Center)
 
                   if (
                     this.selectedDateReminders.length === 0 &&
@@ -1325,6 +1365,7 @@ export struct CalendarProfileView {
                     .fontSize(12)
                     .fontColor(ThemeColors.VERMILION)
                     .maxLines(1)
+                    .flexShrink(0)
                     .onClick(() => {
                       this.showCompleted = !this.showCompleted;
                     })
@@ -1378,6 +1419,7 @@ export struct CalendarProfileView {
                               .padding({ left: 8, right: 8, top: 3, bottom: 3 })
                               .borderRadius(10)
                               .maxLines(1)
+                              .flexShrink(0)
                           }
                           .width('100%')
                           .alignItems(VerticalAlign.Center)
@@ -1405,16 +1447,19 @@ export struct CalendarProfileView {
                       })
 
                       // 底部独立操作栏（兄弟节点，互不误触）
-                      Row({ space: 8 }) {
+                      Row({ space: 6 }) {
                         Row({ space: 4 }) {
                           if (item.plannedAmount > 0) {
                             Text('预算')
-                              .fontSize(12)
+                              .fontSize(11)
                               .fontColor(ThemeColors.INK_MUTED)
+                              .maxLines(1)
+                              .flexShrink(0)
                             PrivacyMaskText({
                               amount: item.plannedAmount,
                               mode: 'plain',
                               textFontSize: 13,
+                              minTextFontSize: 10,
                               textColor: ThemeColors.GOLD_DARK,
                               textFontWeight: FontWeight.Bold
                             })
@@ -1429,8 +1474,8 @@ export struct CalendarProfileView {
 
                         Button('标记已办')
                           .height(32)
-                          .padding({ left: 10, right: 10 })
-                          .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+                          .padding({ left: 9, right: 9 })
+                          .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 10, maxFontSize: 12 })
                           .fontSize(12)
                           .fontColor(ThemeColors.INK_SECONDARY)
                           .backgroundColor(ThemeColors.PAPER_SURFACE)
@@ -1441,8 +1486,8 @@ export struct CalendarProfileView {
 
                         Button('一键转记账')
                           .height(32)
-                          .padding({ left: 12, right: 12 })
-                          .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+                          .padding({ left: 10, right: 10 })
+                          .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 10, maxFontSize: 12 })
                           .fontSize(12)
                           .fontColor(ThemeColors.WHITE)
                           .backgroundColor(ThemeColors.VERMILION)
@@ -1501,6 +1546,8 @@ export struct CalendarProfileView {
                           .backgroundColor(ThemeColors.JADE_SOFT)
                           .padding({ left: 7, right: 7, top: 2, bottom: 2 })
                           .borderRadius(6)
+                          .maxLines(1)
+                          .flexShrink(0)
                         Text(doneItem.title)
                           .fontSize(13)
                           .fontColor(ThemeColors.INK_MUTED)
@@ -1510,6 +1557,8 @@ export struct CalendarProfileView {
                         Text(doneItem.eventDate)
                           .fontSize(12)
                           .fontColor(ThemeColors.INK_MUTED)
+                          .maxLines(1)
+                          .flexShrink(0)
                       }
                       .width('100%')
                       .padding({ left: 12, right: 12, top: 10, bottom: 10 })
@@ -1530,10 +1579,12 @@ export struct CalendarProfileView {
             .margin({ bottom: 42 })
           }
           .width('100%')
+          .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
           .padding({ left: 16, right: 16 })
         }
         .width('100%')
         .height('100%')
+        .align(Alignment.Top)
         .scrollBar(BarState.Off)
         }
 
@@ -1563,6 +1614,7 @@ export struct CalendarProfileView {
     }
     .width('100%')
     .height('100%')
+    .alignItems(HorizontalAlign.Center)
     .backgroundColor(ThemeColors.PAPER_BG)
   }
 }

@@ -1,5 +1,5 @@
 import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
-import { window } from '@kit.ArkUI';
+import { KeyboardAvoidMode, window } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { PrivacySettings } from '../model/SettingsModel';
 import {
@@ -116,9 +116,10 @@ export default class EntryAbility extends UIAbility {
           mainWindow.setWindowSystemBarProperties(barProps).catch((barReject: BusinessError) => {
             Logger.warn('EntryAbility', `setWindowSystemBarProperties rejected: code=${barReject.code}`);
           });
+          mainWindow.getUIContext().setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);
         } catch (barErr) {
           const bErr: BusinessError = barErr as BusinessError;
-          Logger.warn('EntryAbility', `setWindowSystemBarProperties ignored: code=${bErr.code}`);
+          Logger.warn('EntryAbility', `window config ignored: code=${bErr.code}`);
         }
         Logger.info('EntryAbility', 'Loaded pages/Index successfully');
       });

@@ -1,5 +1,5 @@
 import { RepayStatus } from '../constants/AppConstants';
-import { ThemeColors } from '../constants/ThemeConstants';
+import { LayoutConstants, ThemeColors } from '../constants/ThemeConstants';
 import { PendingRepayListView } from '../components/PendingRepayListView';
 import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
 import { GiftRecord } from '../model/GiftRecord';
@@ -44,39 +44,48 @@ struct PendingRepayPage {
       Column() {
         // 顶栏
         Row() {
-          Text('< 返回')
-            .width(72)
-            .height(44)
-            .textAlign(TextAlign.Start)
-            .fontSize(15)
-            .fontColor(ThemeColors.INK_SECONDARY)
-            .accessibilityText('返回')
-            .onClick(() => {
-              UiHelper.back(this.getUIContext());
-            })
+          Row() {
+            Text('< 返回')
+              .width(68)
+              .height(44)
+              .textAlign(TextAlign.Start)
+              .fontSize(15)
+              .fontColor(ThemeColors.INK_SECONDARY)
+              .maxLines(1)
+              .accessibilityText('返回')
+              .onClick(() => {
+                UiHelper.back(this.getUIContext());
+              })
 
-          Text('待还人情清单')
-            .layoutWeight(1)
-            .textAlign(TextAlign.Center)
-            .fontSize(17)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(ThemeColors.INK_PRIMARY)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            Text('待还人情清单')
+              .layoutWeight(1)
+              .textAlign(TextAlign.Center)
+              .fontSize(17)
+              .minFontSize(14)
+              .maxFontSize(17)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(ThemeColors.INK_PRIMARY)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-          Text(`${this.allPendingCount} 笔`)
-            .width(72)
-            .height(44)
-            .textAlign(TextAlign.End)
-            .fontSize(13)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(ThemeColors.AMBER)
-            .maxLines(1)
+            Text(`${this.allPendingCount} 笔`)
+              .width(68)
+              .height(44)
+              .textAlign(TextAlign.End)
+              .fontSize(13)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(ThemeColors.AMBER)
+              .maxLines(1)
+          }
+          .width('100%')
+          .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
+          .height('100%')
+          .padding({ left: 16, right: 16 })
+          .alignItems(VerticalAlign.Center)
         }
         .width('100%')
         .height(52)
-        .padding({ left: 16, right: 16 })
-        .alignItems(VerticalAlign.Center)
+        .justifyContent(FlexAlign.Center)
         .backgroundColor(ThemeColors.PAPER_CARD)
         .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
 

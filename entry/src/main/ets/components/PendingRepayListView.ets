@@ -1,6 +1,6 @@
 import { AppConstants, CategoryOption, GiftDirection, RepayStatus } from '../constants/AppConstants';
 import { MotionConstants } from '../constants/MotionConstants';
-import { ThemeColors } from '../constants/ThemeConstants';
+import { LayoutConstants, ThemeColors } from '../constants/ThemeConstants';
 import { EmptyStateView } from './EmptyStateView';
 import { PrivacyMaskText } from './PrivacyMaskText';
 import { SealBadge } from './SealBadge';
@@ -335,6 +335,7 @@ export struct PendingRepayListView {
         .alignItems(VerticalAlign.Center)
       }
       .width('100%')
+      .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
       .padding({ left: 16, right: 16, top: 4, bottom: 10 })
 
       // 虚拟化滚动列表（支持上百条待还人情流畅滚动）
@@ -366,29 +367,31 @@ export struct PendingRepayListView {
             })
           }
           .width('100%')
+          .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
           .padding({ left: 16, right: 16, top: 12, bottom: this.bottomSafePadding })
         }
         .width('100%')
         .layoutWeight(1)
+        .align(Alignment.Top)
         .scrollBar(BarState.Off)
       } else {
         List({ space: 8 }) {
           ForEach(this.filteredRecords, (rec: GiftRecord) => {
             ListItem() {
-              Row({ space: 6 }) {
-                // 左侧信息点击区（独立跳转记录编辑，与右侧操作按钮零嵌套冲突）
-                Row({ space: 8 }) {
+              Column({ space: 8 }) {
+                // 上层信息区（独立跳转记录编辑，与下方按钮栏零嵌套点击冲突，320vp 窄屏姓名与金额不挤压）
+                Row({ space: 10 }) {
                   SealBadge({
                     sealText: this.getCategoryOpt(rec.category).sealChar,
                     accentColor: this.getCategoryOpt(rec.category).color,
-                    badgeSize: 32,
+                    badgeSize: 36,
                     filled: false
                   })
 
                   Column({ space: 3 }) {
                     Row({ space: 6 }) {
                       Text(rec.contactName)
-                        .fontSize(14)
+                        .fontSize(15)
                         .fontWeight(FontWeight.Bold)
                         .fontColor(ThemeColors.INK_PRIMARY)
                         .maxLines(1)
@@ -398,7 +401,8 @@ export struct PendingRepayListView {
                       PrivacyMaskText({
                         amount: rec.amount,
                         mode: 'plain',
-                        textFontSize: 14,
+                        textFontSize: 15,
+                        minTextFontSize: 11,
                         textColor: ThemeColors.VERMILION,
                         textFontWeight: FontWeight.Bold
                       })
@@ -411,60 +415,69 @@ export struct PendingRepayListView {
                       .fontColor(ThemeColors.INK_MUTED)
                       .maxLines(1)
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
-
-                    if (rec.note.length > 0) {
-                      Text(rec.note)
-                        .fontSize(11)
-                        .fontColor(ThemeColors.INK_SECONDARY)
-                        .maxLines(1)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    }
                   }
                   .layoutWeight(1)
                   .alignItems(HorizontalAlign.Start)
                 }
-                .layoutWeight(1)
+                .width('100%')
                 .alignItems(VerticalAlign.Center)
                 .onClick(() => {
                   this.openRecordDetail(rec.id);
                 })
 
-                Button('已还')
-                  .height(30)
-                  .padding({ left: 10, right: 10 })
-                  .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
-                  .fontSize(12)
-                  .fontColor(ThemeColors.JADE)
-                  .backgroundColor(ThemeColors.JADE_SOFT)
-                  .borderRadius(15)
-                  .enabled(!this.togglingIds.has(rec.id))
-                  .opacity(this.togglingIds.has(rec.id) ? 0.55 : 1)
-                  .onClick(() => {
-                    this.handleMarkRepaid(rec);
-                  })
+                // 下层独立备注与操作栏（兄弟节点，互不误触）
+                Row({ space: 8 }) {
+                  Text(rec.note.length > 0 ? rec.note : '待安排回礼')
+                    .layoutWeight(1)
+                    .fontSize(11)
+                    .fontColor(rec.note.length > 0 ? ThemeColors.INK_SECONDARY : ThemeColors.INK_MUTED)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .onClick(() => {
+                      this.openRecordDetail(rec.id);
+                    })
 
-                Button('去回礼')
-                  .height(30)
-                  .padding({ left: 10, right: 10 })
-                  .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
-                  .fontSize(12)
-                  .fontColor(ThemeColors.WHITE)
-                  .backgroundColor(ThemeColors.AMBER)
-                  .borderRadius(15)
-                  .onClick(() => {
-                    this.handleQuickRepay(rec);
-                  })
+                  Button('已还')
+                    .height(30)
+                    .padding({ left: 12, right: 12 })
+                    .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 10, maxFontSize: 12 })
+                    .fontSize(12)
+                    .fontColor(ThemeColors.JADE)
+                    .backgroundColor(ThemeColors.JADE_SOFT)
+                    .borderRadius(15)
+                    .enabled(!this.togglingIds.has(rec.id))
+                    .opacity(this.togglingIds.has(rec.id) ? 0.55 : 1)
+                    .onClick(() => {
+                      this.handleMarkRepaid(rec);
+                    })
+
+                  Button('去回礼')
+                    .height(30)
+                    .padding({ left: 12, right: 12 })
+                    .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 10, maxFontSize: 12 })
+                    .fontSize(12)
+                    .fontColor(ThemeColors.WHITE)
+                    .backgroundColor(ThemeColors.AMBER)
+                    .borderRadius(15)
+                    .onClick(() => {
+                      this.handleQuickRepay(rec);
+                    })
+                }
+                .width('100%')
+                .padding({ top: 7 })
+                .border({ width: { top: 1 }, color: ThemeColors.DIVIDER })
+                .alignItems(VerticalAlign.Center)
               }
               .width('100%')
-              .padding({ left: 12, right: 12, top: 10, bottom: 10 })
+              .padding({ left: 12, right: 12, top: 11, bottom: 10 })
               .backgroundColor(ThemeColors.PAPER_CARD)
               .border({ width: 1, color: ThemeColors.PAPER_BORDER })
               .borderRadius(12)
-              .alignItems(VerticalAlign.Center)
             }
           }, (rec: GiftRecord): string => `pend_list_${rec.id}_${rec.updatedAt}_${this.amountMasked ? 1 : 0}`)
         }
         .width('100%')
+        .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
         .layoutWeight(1)
         .padding({ left: 16, right: 16, bottom: this.bottomSafePadding })
         .scrollBar(BarState.Off)
@@ -472,5 +485,6 @@ export struct PendingRepayListView {
     }
     .width('100%')
     .height('100%')
+    .alignItems(HorizontalAlign.Center)
   }
 }

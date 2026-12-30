@@ -1,7 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { AppConstants } from '../constants/AppConstants';
 import { MotionConstants } from '../constants/MotionConstants';
-import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { LayoutConstants, ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { AppInfoParams } from '../model/RouteParams';
 import { BackupImportSummary, BackupPayload, LatestBackupInfo, PrivacySettings } from '../model/SettingsModel';
 import {
@@ -385,6 +385,7 @@ export struct MineProfileView {
         })
       }
       .width('100%')
+      .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
       .padding({ left: 16, right: 16, top: 14, bottom: 10 })
       .alignItems(VerticalAlign.Center)
 
@@ -406,7 +407,7 @@ export struct MineProfileView {
               .width('100%')
               .alignItems(VerticalAlign.Center)
 
-              Row({ space: 8 }) {
+              Row({ space: 6 }) {
                 ForEach(ThemePalettes.ALL, (item: ThemePalette) => {
                   Column({ space: 6 }) {
                     Stack({ alignContent: Alignment.Center }) {
@@ -431,13 +432,15 @@ export struct MineProfileView {
 
                     Text(item.name)
                       .fontSize(11)
+                      .minFontSize(10)
+                      .maxFontSize(11)
                       .fontWeight(this.themeId === item.id ? FontWeight.Bold : FontWeight.Medium)
                       .fontColor(this.themeId === item.id ? item.primary : ThemeColors.INK_SECONDARY)
                       .maxLines(1)
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
                   }
                   .layoutWeight(1)
-                  .padding({ top: 10, bottom: 10, left: 4, right: 4 })
+                  .padding({ top: 10, bottom: 10, left: 2, right: 2 })
                   .backgroundColor(this.themeId === item.id ? item.primarySoft : ThemeColors.PAPER_SURFACE)
                   .border({
                     width: this.themeId === item.id ? 1.5 : 1,
@@ -550,6 +553,7 @@ export struct MineProfileView {
             if (this.showPinSetup) {
               Column({ space: 10 }) {
                 TextInput({ placeholder: '输入新的 4 位数字密码', text: this.newPin })
+                  .width('100%')
                   .height(40)
                   .type(InputType.NUMBER_PASSWORD)
                   .maxLength(4)
@@ -562,6 +566,7 @@ export struct MineProfileView {
                   })
 
                 TextInput({ placeholder: '再次确认 4 位数字密码', text: this.confirmPin })
+                  .width('100%')
                   .height(40)
                   .type(InputType.NUMBER_PASSWORD)
                   .maxLength(4)
@@ -652,6 +657,8 @@ export struct MineProfileView {
                 .backgroundColor(ThemeColors.PAPER_CARD)
                 .padding({ left: 8, right: 8, top: 3, bottom: 3 })
                 .borderRadius(6)
+                .maxLines(1)
+                .flexShrink(0)
 
               Text(this.latestBackup.hasBackup
                 ? `${DateUtil.formatTimestamp(this.latestBackup.timestamp)} · ${this.latestBackup.channelLabel}`
@@ -732,7 +739,7 @@ export struct MineProfileView {
                   .layoutWeight(1)
                   .height(36)
                   .padding({ left: 8, right: 8 })
-                  .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+                  .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 10, maxFontSize: 12 })
                   .fontSize(12)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(this.palette().primary)
@@ -747,7 +754,7 @@ export struct MineProfileView {
                   .layoutWeight(1)
                   .height(36)
                   .padding({ left: 8, right: 8 })
-                  .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+                  .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 10, maxFontSize: 12 })
                   .fontSize(12)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(ThemeColors.AMBER)
@@ -959,13 +966,17 @@ export struct MineProfileView {
           .padding({ top: 4, bottom: 46 })
         }
         .width('100%')
+        .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
         .padding({ left: 16, right: 16 })
       }
+      .width('100%')
       .layoutWeight(1)
+      .align(Alignment.Top)
       .scrollBar(BarState.Off)
     }
     .width('100%')
     .height('100%')
+    .alignItems(HorizontalAlign.Center)
     .backgroundColor(ThemeColors.PAPER_BG)
   }
 }
@@ -997,6 +1008,7 @@ struct SettingsToggleRow {
       }
       .width(36)
       .height(36)
+      .flexShrink(0)
 
       Column({ space: 2 }) {
         Text(this.rowTitle)
@@ -1017,6 +1029,7 @@ struct SettingsToggleRow {
 
       Toggle({ type: ToggleType.Switch, isOn: this.isOn })
         .selectedColor(this.accentColor)
+        .flexShrink(0)
         .onChange((nextOn: boolean) => {
           this.onToggle(nextOn);
         })
@@ -1056,6 +1069,7 @@ struct SettingsActionRow {
       }
       .width(36)
       .height(36)
+      .flexShrink(0)
 
       Column({ space: 2 }) {
         Text(this.rowTitle)
@@ -1078,6 +1092,8 @@ struct SettingsActionRow {
         .fontSize(this.trailingSize)
         .fontWeight(this.trailingMedium ? FontWeight.Medium : FontWeight.Regular)
         .fontColor(this.trailingColor)
+        .maxLines(1)
+        .flexShrink(0)
     }
     .width('100%')
     .padding({ top: this.topPad, bottom: this.bottomPad })

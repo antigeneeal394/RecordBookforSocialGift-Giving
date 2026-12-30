@@ -4,7 +4,7 @@ import {
   RepayStatus
 } from '../constants/AppConstants';
 import { MotionConstants } from '../constants/MotionConstants';
-import { ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
+import { LayoutConstants, ThemeColors, ThemePalette, ThemePalettes } from '../constants/ThemeConstants';
 import { CategoryGridSelector } from '../components/CategoryGridSelector';
 import { LunarDatePickerDialog } from '../components/LunarDatePickerDialog';
 import { PrivacyLockOverlay } from '../components/PrivacyLockOverlay';
@@ -334,56 +334,67 @@ struct RecordEditorPage {
       Column() {
       // 顶栏
       Row() {
-        Text('取消')
-          .width(68)
-          .height(44)
-          .textAlign(TextAlign.Start)
-          .fontSize(15)
-          .fontColor(ThemeColors.INK_SECONDARY)
-          .onClick(() => {
-            UiHelper.back(this.getUIContext());
-          })
-
-        Text(this.editingId.length > 0 ? '编辑礼金记录' : '记一笔人情')
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .fontSize(17)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(ThemeColors.INK_PRIMARY)
-
-        if (this.editingId.length > 0) {
-          Text(this.deleting ? '删除中' : '删除')
+        Row() {
+          Text('取消')
             .width(68)
             .height(44)
-            .textAlign(TextAlign.End)
+            .textAlign(TextAlign.Start)
             .fontSize(15)
-            .fontColor(ThemeColors.VERMILION)
-            .enabled(!this.saving && !this.deleting)
-            .opacity((this.saving || this.deleting) ? 0.5 : 1)
+            .fontColor(ThemeColors.INK_SECONDARY)
+            .maxLines(1)
             .onClick(() => {
-              this.handleDelete();
+              UiHelper.back(this.getUIContext());
             })
-        } else {
-          Text(this.saving ? '保存中' : '保存')
-            .width(68)
-            .height(44)
-            .textAlign(TextAlign.End)
-            .fontSize(15)
+
+          Text(this.editingId.length > 0 ? '编辑礼金记录' : '记一笔人情')
+            .layoutWeight(1)
+            .textAlign(TextAlign.Center)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .fontSize(17)
+            .minFontSize(14)
+            .maxFontSize(17)
             .fontWeight(FontWeight.Bold)
-            .fontColor(this.palette().primary)
-            .enabled(!this.saving && !this.deleting)
-            .opacity((this.saving || this.deleting) ? 0.5 : 1)
-            .onClick(() => {
-              this.handleSave();
-            })
+            .fontColor(ThemeColors.INK_PRIMARY)
+
+          if (this.editingId.length > 0) {
+            Text(this.deleting ? '删除中' : '删除')
+              .width(68)
+              .height(44)
+              .textAlign(TextAlign.End)
+              .fontSize(15)
+              .fontColor(ThemeColors.VERMILION)
+              .maxLines(1)
+              .enabled(!this.saving && !this.deleting)
+              .opacity((this.saving || this.deleting) ? 0.5 : 1)
+              .onClick(() => {
+                this.handleDelete();
+              })
+          } else {
+            Text(this.saving ? '保存中' : '保存')
+              .width(68)
+              .height(44)
+              .textAlign(TextAlign.End)
+              .fontSize(15)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(this.palette().primary)
+              .maxLines(1)
+              .enabled(!this.saving && !this.deleting)
+              .opacity((this.saving || this.deleting) ? 0.5 : 1)
+              .onClick(() => {
+                this.handleSave();
+              })
+          }
         }
+        .width('100%')
+        .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
+        .height('100%')
+        .padding({ left: 16, right: 16 })
+        .alignItems(VerticalAlign.Center)
       }
       .width('100%')
       .height(52)
-      .padding({ left: 16, right: 16 })
-      .alignItems(VerticalAlign.Center)
+      .justifyContent(FlexAlign.Center)
       .backgroundColor(ThemeColors.PAPER_CARD)
       .border({ width: { bottom: 1 }, color: ThemeColors.PAPER_BORDER })
 
@@ -394,7 +405,8 @@ struct RecordEditorPage {
             Button('随礼（支出）')
               .layoutWeight(1)
               .height(42)
-              .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+              .padding({ left: 8, right: 8 })
+              .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 11, maxFontSize: 15 })
               .fontSize(15)
               .fontWeight(FontWeight.Bold)
               .fontColor(this.giftDirection === GiftDirection.GIVE ? ThemeColors.WHITE : ThemeColors.JADE)
@@ -407,7 +419,8 @@ struct RecordEditorPage {
             Button('收礼（入账）')
               .layoutWeight(1)
               .height(42)
-              .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+              .padding({ left: 8, right: 8 })
+              .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 11, maxFontSize: 15 })
               .fontSize(15)
               .fontWeight(FontWeight.Bold)
               .fontColor(this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.WHITE : ThemeColors.VERMILION)
@@ -482,9 +495,12 @@ struct RecordEditorPage {
                   ForEach(row, (amt: number) => {
                     Text(`¥${amt}`)
                       .layoutWeight(1)
-                      .height(34)
+                      .constraintSize({ minHeight: 34 })
+                      .padding({ left: 2, right: 2, top: 4, bottom: 4 })
                       .textAlign(TextAlign.Center)
                       .fontSize(12)
+                      .minFontSize(10)
+                      .maxFontSize(12)
                       .fontWeight(this.getParsedAmount() === amt ? FontWeight.Bold : FontWeight.Normal)
                       .fontColor(this.getParsedAmount() === amt ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
                       .backgroundColor(this.getParsedAmount() === amt
@@ -492,6 +508,7 @@ struct RecordEditorPage {
                         : ThemeColors.PAPER_SURFACE)
                       .borderRadius(10)
                       .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
                       .onClick(() => {
                         this.amountText = amt.toString();
                       })
@@ -533,18 +550,20 @@ struct RecordEditorPage {
                 }
               })
 
-            // 仅在输入文字且未精确匹配时给出轻量联想，防止重名/错别字建档
+            // 仅在输入文字且未精确匹配时给出轻量联想，支持窄屏自动换行防止右侧裁切
             if (this.nameSuggestions.length > 0) {
-              Row({ space: 6 }) {
+              Flex({ direction: FlexDirection.Row, wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
                 Text('联想')
                   .fontSize(11)
                   .fontColor(ThemeColors.INK_MUTED)
+                  .margin({ right: 6, bottom: 4 })
                 ForEach(this.nameSuggestions, (sug: string) => {
                   Text(sug)
                     .fontSize(12)
                     .fontColor(this.palette().primary)
                     .backgroundColor(this.palette().primarySoft)
                     .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+                    .margin({ right: 6, bottom: 4 })
                     .borderRadius(10)
                     .maxLines(1)
                     .constraintSize({ maxWidth: 110 })
@@ -559,7 +578,6 @@ struct RecordEditorPage {
                 }, (sug: string): string => `sug_${sug}_${this.themeId}`)
               }
               .width('100%')
-              .alignItems(VerticalAlign.Center)
               .transition(TransitionEffect.OPACITY.animation({ duration: 150, curve: Curve.FastOutSlowIn }))
             }
 
@@ -574,11 +592,13 @@ struct RecordEditorPage {
                     .backgroundColor(ThemeColors.PAPER_CARD)
                     .padding({ left: 6, right: 6, top: 2, bottom: 2 })
                     .borderRadius(6)
+                    .maxLines(1)
+                    .flexShrink(0)
                   Text(`收 ${FormatUtil.formatAmount(this.historyHint.totalReceived, this.amountMasked)} · 送 ${FormatUtil.formatAmount(this.historyHint.totalGiven, this.amountMasked)}（共 ${this.historyHint.recordCount} 笔）`)
                     .layoutWeight(1)
                     .fontSize(12)
                     .fontColor(ThemeColors.INK_PRIMARY)
-                    .maxLines(1)
+                    .maxLines(2)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                 }
                 .width('100%')
@@ -589,7 +609,7 @@ struct RecordEditorPage {
                     .layoutWeight(1)
                     .fontSize(11)
                     .fontColor(ThemeColors.INK_SECONDARY)
-                    .maxLines(1)
+                    .maxLines(2)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
 
                   if (this.historyHint.lastAmount > 0 && this.amountText !== this.historyHint.lastAmount.toString()) {
@@ -602,6 +622,7 @@ struct RecordEditorPage {
                       .padding({ left: 8, right: 8, top: 3, bottom: 3 })
                       .borderRadius(8)
                       .maxLines(1)
+                      .flexShrink(0)
                       .stateStyles({
                         normal: this.tapNormalStyle,
                         pressed: this.tapPressedStyle
@@ -636,14 +657,18 @@ struct RecordEditorPage {
                   ForEach(row, (rel: string) => {
                     Text(rel)
                       .layoutWeight(1)
-                      .height(34)
+                      .constraintSize({ minHeight: 34 })
+                      .padding({ left: 2, right: 2, top: 4, bottom: 4 })
                       .textAlign(TextAlign.Center)
                       .fontSize(13)
+                      .minFontSize(10)
+                      .maxFontSize(13)
                       .fontWeight(this.relationGroup === rel ? FontWeight.Bold : FontWeight.Normal)
                       .fontColor(this.relationGroup === rel ? ThemeColors.WHITE : ThemeColors.INK_SECONDARY)
                       .backgroundColor(this.relationGroup === rel ? this.palette().primary : ThemeColors.PAPER_SURFACE)
                       .borderRadius(10)
                       .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
                       .onClick(() => {
                         this.relationGroup = rel;
                       })
@@ -748,21 +773,25 @@ struct RecordEditorPage {
                 Text(`农历 ${this.lunarDisplay}`)
                   .fontSize(12)
                   .fontColor(ThemeColors.GOLD_DARK)
-                  .maxLines(1)
+                  .maxLines(2)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
               }
               .layoutWeight(1)
               .padding({ right: 8 })
               .alignItems(HorizontalAlign.Start)
 
-              Text(`${this.eventDate}  更改 >`)
+              Text(`${this.eventDate} 更改 >`)
                 .fontSize(14)
+                .minFontSize(11)
+                .maxFontSize(14)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(ThemeColors.JADE)
                 .padding({ left: 10, right: 10, top: 8, bottom: 8 })
                 .backgroundColor(ThemeColors.JADE_SOFT)
                 .border({ width: 1, color: ThemeColors.JADE_BORDER })
                 .borderRadius(10)
+                .maxLines(1)
+                .flexShrink(0)
                 .onClick(() => {
                   this.openDatePicker();
                 })
@@ -839,7 +868,7 @@ struct RecordEditorPage {
                 .layoutWeight(1)
                 .height(48)
                 .padding({ left: 8, right: 8 })
-                .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+                .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 11, maxFontSize: 14 })
                 .fontSize(14)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(this.giftDirection === GiftDirection.RECEIVE ? ThemeColors.VERMILION : ThemeColors.JADE)
@@ -860,7 +889,7 @@ struct RecordEditorPage {
                 .layoutWeight(1.2)
                 .height(48)
                 .padding({ left: 8, right: 8 })
-                .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+                .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 11, maxFontSize: 15 })
                 .fontSize(15)
                 .fontWeight(FontWeight.Bold)
                 .fontColor(ThemeColors.WHITE)
@@ -877,13 +906,17 @@ struct RecordEditorPage {
           }
         }
         .width('100%')
+        .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
         .padding(16)
       }
+      .width('100%')
       .layoutWeight(1)
+      .align(Alignment.Top)
       .scrollBar(BarState.Off)
       }
       .width('100%')
       .height('100%')
+      .alignItems(HorizontalAlign.Center)
       .backgroundColor(ThemeColors.PAPER_BG)
 
       if (this.isAppLocked) {
