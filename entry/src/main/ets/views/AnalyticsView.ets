@@ -544,6 +544,7 @@ export struct AnalyticsView {
       .width('100%')
       .layoutWeight(1)
       .align(Alignment.Top)
+      .edgeEffect(EdgeEffect.Spring)
       .scrollBar(BarState.Off)
     }
     .width('100%')

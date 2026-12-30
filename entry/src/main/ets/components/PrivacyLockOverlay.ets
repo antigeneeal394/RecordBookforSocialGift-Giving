@@ -159,7 +159,7 @@ export struct PrivacyLockOverlay {
                 ForEach(row, (key: string) => {
                   Button(key)
                     .layoutWeight(1)
-                    .constraintSize({ minWidth: 64, maxWidth: 78 })
+                    .constraintSize({ minWidth: 52, maxWidth: 78 })
                     .height(56)
                     .padding({ left: 4, right: 4 })
                     .labelStyle({
@@ -182,6 +182,7 @@ export struct PrivacyLockOverlay {
                     )
                     .border({ width: 1, color: ThemeColors.PAPER_BORDER })
                     .borderRadius(28)
+                    .accessibilityText(key === '生物' ? '使用生物识别解锁' : (key === '删除' ? '删除一位密码' : `数字${key}`))
                     .stateStyles({
                       normal: this.keyNormalStyle,
                       pressed: this.keyPressedStyle

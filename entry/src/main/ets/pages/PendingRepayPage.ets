@@ -50,8 +50,11 @@ struct PendingRepayPage {
               .height(44)
               .textAlign(TextAlign.Start)
               .fontSize(15)
+              .minFontSize(11)
+              .maxFontSize(15)
               .fontColor(ThemeColors.INK_SECONDARY)
               .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
               .accessibilityText('返回')
               .onClick(() => {
                 UiHelper.back(this.getUIContext());
@@ -73,9 +76,12 @@ struct PendingRepayPage {
               .height(44)
               .textAlign(TextAlign.End)
               .fontSize(13)
+              .minFontSize(11)
+              .maxFontSize(13)
               .fontWeight(FontWeight.Medium)
               .fontColor(ThemeColors.AMBER)
               .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
           .width('100%')
           .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })

@@ -249,14 +249,14 @@ export struct GiftBookManagerView {
               ForEach(AppConstants.BOOK_COVERS, (cov: BookCoverOption) => {
                 Stack({ alignContent: Alignment.Center }) {
                   Column()
-                    .width(30)
-                    .height(30)
+                    .width(28)
+                    .height(28)
                     .backgroundColor(cov.primaryColor)
                     .border({
                       width: this.formCoverColor === cov.primaryColor ? 2.5 : 1,
                       color: this.formCoverColor === cov.primaryColor ? ThemeColors.GOLD : ThemeColors.PAPER_BORDER
                     })
-                    .borderRadius(15)
+                    .borderRadius(14)
                   if (this.formCoverColor === cov.primaryColor) {
                     Text('✓')
                       .fontSize(12)
@@ -264,9 +264,9 @@ export struct GiftBookManagerView {
                       .fontColor(ThemeColors.WHITE)
                   }
                 }
-                .width(32)
-                .height(32)
-                .margin({ right: 8, bottom: 4 })
+                .width(36)
+                .height(36)
+                .margin({ right: 6, bottom: 4 })
                 .accessibilityText(`封面色 ${cov.label}${this.formCoverColor === cov.primaryColor ? '，已选中' : ''}`)
                 .onClick(() => {
                   this.formCoverColor = cov.primaryColor;
@@ -289,7 +289,7 @@ export struct GiftBookManagerView {
                 .fontColor(ThemeColors.JADE)
                 .backgroundColor(ThemeColors.JADE_SOFT)
                 .border({ width: 1, color: ThemeColors.JADE_BORDER })
-                .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+                .padding({ left: 10, right: 10, top: 8, bottom: 8 })
                 .borderRadius(10)
                 .maxLines(1)
                 .flexShrink(0)
@@ -364,10 +364,13 @@ export struct GiftBookManagerView {
             Text('礼簿合计')
               .fontSize(12)
               .fontColor(ThemeColors.INK_MUTED)
+              .maxLines(1)
+              .flexShrink(0)
             PrivacyMaskText({
               amount: this.computeTotalBooksAmount(),
               mode: 'plain',
               textFontSize: 13,
+              minTextFontSize: 10,
               textColor: this.palette().primary,
               textFontWeight: FontWeight.Bold
             })
@@ -420,14 +423,17 @@ export struct GiftBookManagerView {
                     })
 
                   Text('编辑')
+                    .height(32)
+                    .textAlign(TextAlign.Center)
                     .fontSize(12)
                     .fontColor('#FCE9C2')
                     .backgroundColor(ThemeColors.WHITE_ALPHA_20)
-                    .padding({ left: 12, right: 12, top: 5, bottom: 5 })
+                    .padding({ left: 12, right: 12 })
                     .margin({ top: 10, right: 14, bottom: 2 })
-                    .borderRadius(10)
+                    .borderRadius(12)
                     .maxLines(1)
                     .flexShrink(0)
+                    .accessibilityText(`编辑礼簿：${item.book.title}`)
                     .onClick(() => {
                       this.openEditForm(item.book);
                     })
@@ -445,7 +451,7 @@ export struct GiftBookManagerView {
                   if (item.book.note.length > 0) {
                     Text(item.book.note)
                       .fontSize(12)
-                      .fontColor(ThemeColors.WHITE_ALPHA_65)
+                      .fontColor(ThemeColors.WHITE_ALPHA_85)
                       .maxLines(1)
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
                   }
@@ -472,15 +478,15 @@ export struct GiftBookManagerView {
                   .alignItems(VerticalAlign.Bottom)
                 }
                 .width('100%')
-                .layoutWeight(1)
-                .justifyContent(FlexAlign.SpaceBetween)
-                .padding({ left: 14, right: 14, top: 2, bottom: 14 })
+                .padding({ left: 14, right: 14, top: 4, bottom: 14 })
                 .alignItems(HorizontalAlign.Start)
                 .onClick(() => {
                   this.openBookDetail(item.book.id);
                 })
               }
               .layoutWeight(1)
+              .constraintSize({ minHeight: 144 })
+              .justifyContent(FlexAlign.SpaceBetween)
               .alignItems(HorizontalAlign.Start)
             }
             .width('100%')
@@ -504,6 +510,7 @@ export struct GiftBookManagerView {
     .width('100%')
     .height('100%')
     .align(Alignment.Top)
+    .edgeEffect(EdgeEffect.Spring)
     .scrollBar(BarState.Off)
   }
 }

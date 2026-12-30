@@ -356,16 +356,17 @@ export struct LedgerHomeView {
 
         if (this.activeSegment === 0) {
           Text(this.amountMasked ? '已脱敏' : '脱敏')
-            .height(32)
+            .height(34)
             .textAlign(TextAlign.Center)
             .fontSize(12)
             .fontWeight(FontWeight.Medium)
             .fontColor(this.amountMasked ? ThemeColors.WHITE : this.palette().primary)
             .backgroundColor(this.amountMasked ? this.palette().primary : this.palette().primarySoft)
             .padding({ left: 12, right: 12 })
-            .borderRadius(16)
+            .borderRadius(17)
             .maxLines(1)
             .flexShrink(0)
+            .accessibilityText(this.amountMasked ? '金额已脱敏，点击恢复显示' : '点击隐藏具体金额')
             .stateStyles({
               normal: this.tapNormalStyle,
               pressed: this.tapPressedStyle
@@ -456,7 +457,7 @@ export struct LedgerHomeView {
               Column({ space: 3 }) {
                 Text('人情净结余（收礼 - 随礼）')
                   .fontSize(12)
-                  .fontColor(ThemeColors.WHITE_ALPHA_65)
+                  .fontColor(ThemeColors.WHITE_ALPHA_85)
 
                 PrivacyMaskText({
                   amount: this.overview.netBalance,
@@ -474,7 +475,7 @@ export struct LedgerHomeView {
                 Column({ space: 4 }) {
                   Text(`收礼 · ${this.overview.receiveCount}笔`)
                     .fontSize(11)
-                    .fontColor(ThemeColors.WHITE_ALPHA_65)
+                    .fontColor(ThemeColors.WHITE_ALPHA_85)
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                   PrivacyMaskText({
@@ -504,7 +505,7 @@ export struct LedgerHomeView {
                 Column({ space: 4 }) {
                   Text(`随礼 · ${this.overview.giveCount}笔`)
                     .fontSize(11)
-                    .fontColor(ThemeColors.WHITE_ALPHA_65)
+                    .fontColor(ThemeColors.WHITE_ALPHA_85)
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                   PrivacyMaskText({
@@ -596,13 +597,15 @@ export struct LedgerHomeView {
                 .alignItems(VerticalAlign.Center)
 
                 Text(`${this.getSortLabel()} ▾`)
+                  .height(32)
+                  .textAlign(TextAlign.Center)
                   .fontSize(12)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(this.palette().primary)
                   .backgroundColor(ThemeColors.PAPER_CARD)
                   .border({ width: 1, color: ThemeColors.PAPER_BORDER })
-                  .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-                  .borderRadius(12)
+                  .padding({ left: 10, right: 10 })
+                  .borderRadius(16)
                   .maxLines(1)
                   .flexShrink(0)
                   .accessibilityText(`当前排序：${this.getSortLabel()}，点击切换`)
@@ -635,7 +638,7 @@ export struct LedgerHomeView {
 
                 if (this.searchKeyword.length > 0) {
                   Text('清空')
-                    .height(32)
+                    .height(34)
                     .textAlign(TextAlign.Center)
                     .fontSize(12)
                     .fontColor(ThemeColors.INK_MUTED)
@@ -733,6 +736,7 @@ export struct LedgerHomeView {
         .width('100%')
         .height('100%')
         .align(Alignment.Top)
+        .edgeEffect(EdgeEffect.Spring)
         .scrollBar(BarState.Off)
         }
 

@@ -172,14 +172,14 @@ export struct LunarDatePickerDialog {
         })
 
         Text('今天')
-          .height(28)
-          .padding({ left: 11, right: 11 })
+          .height(32)
+          .padding({ left: 12, right: 12 })
           .textAlign(TextAlign.Center)
           .fontSize(12)
           .fontWeight(FontWeight.Bold)
           .fontColor(ThemeColors.JADE_DARK)
           .backgroundColor(ThemeColors.JADE_SOFT)
-          .borderRadius(14)
+          .borderRadius(16)
           .onClick(() => {
             this.jumpToToday();
           })
@@ -202,7 +202,7 @@ export struct LunarDatePickerDialog {
           Row({ space: 4 }) {
             Text('«')
               .width(30)
-              .height(34)
+              .height(38)
               .flexShrink(0)
               .textAlign(TextAlign.Center)
               .fontSize(16)
@@ -217,7 +217,7 @@ export struct LunarDatePickerDialog {
 
             Text('‹')
               .width(30)
-              .height(34)
+              .height(38)
               .flexShrink(0)
               .textAlign(TextAlign.Center)
               .fontSize(18)
@@ -243,7 +243,7 @@ export struct LunarDatePickerDialog {
 
             Text('›')
               .width(30)
-              .height(34)
+              .height(38)
               .flexShrink(0)
               .textAlign(TextAlign.Center)
               .fontSize(18)
@@ -258,7 +258,7 @@ export struct LunarDatePickerDialog {
 
             Text('»')
               .width(30)
-              .height(34)
+              .height(38)
               .flexShrink(0)
               .textAlign(TextAlign.Center)
               .fontSize(16)

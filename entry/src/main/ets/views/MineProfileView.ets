@@ -370,12 +370,14 @@ export struct MineProfileView {
             .fontSize(10)
             .fontColor(this.palette().primary)
         }
-        .height(32)
+        .height(36)
         .padding({ left: 10, right: 10 })
         .backgroundColor(this.palette().primarySoft)
         .border({ width: 1, color: this.palette().primaryBorder })
-        .borderRadius(16)
+        .borderRadius(18)
+        .flexShrink(0)
         .alignItems(VerticalAlign.Center)
+        .accessibilityText(`当前主题：${this.palette().name}，点击${this.showThemePicker ? '收起' : '展开'}主题选择`)
         .stateStyles({
           normal: this.tapNormalStyle,
           pressed: this.tapPressedStyle
@@ -533,7 +535,7 @@ export struct MineProfileView {
               SettingsActionRow({
                 iconRes: $r('sys.symbol.key_fill'),
                 iconBg: '#FAF3E4',
-                iconColor: '#9E732D',
+                iconColor: '#7D581D',
                 rowTitle: '修改 4 位隐私密码',
                 rowSubtitle: '采用加盐 SHA-256 本地保存，随时可更新',
                 trailingText: this.showPinSetup ? '收起' : '修改 >',
@@ -972,6 +974,7 @@ export struct MineProfileView {
       .width('100%')
       .layoutWeight(1)
       .align(Alignment.Top)
+      .edgeEffect(EdgeEffect.Spring)
       .scrollBar(BarState.Off)
     }
     .width('100%')
@@ -1030,6 +1033,7 @@ struct SettingsToggleRow {
       Toggle({ type: ToggleType.Switch, isOn: this.isOn })
         .selectedColor(this.accentColor)
         .flexShrink(0)
+        .accessibilityText(`${this.rowTitle}，当前${this.isOn ? '已开启' : '已关闭'}`)
         .onChange((nextOn: boolean) => {
           this.onToggle(nextOn);
         })
@@ -1054,6 +1058,16 @@ struct SettingsActionRow {
   @Prop topPad: number = 13;
   @Prop bottomPad: number = 13;
   onTap: () => void = (): void => {};
+
+  @Styles
+  rowNormalStyle() {
+    .opacity(1)
+  }
+
+  @Styles
+  rowPressedStyle() {
+    .opacity(0.68)
+  }
 
   build() {
     Row({ space: 12 }) {
@@ -1098,6 +1112,10 @@ struct SettingsActionRow {
     .width('100%')
     .padding({ top: this.topPad, bottom: this.bottomPad })
     .alignItems(VerticalAlign.Center)
+    .stateStyles({
+      normal: this.rowNormalStyle,
+      pressed: this.rowPressedStyle
+    })
     .onClick(() => {
       this.onTap();
     })

@@ -54,6 +54,14 @@ struct Index {
     this.consumeWidgetRoute();
   }
 
+  onBackPress(): boolean {
+    if (this.privacyConsentAccepted && !this.isAppLocked && this.currentTab !== 0) {
+      this.switchTab(0);
+      return true;
+    }
+    return false;
+  }
+
   private palette(): ThemePalette {
     return ThemePalettes.get(this.themeId);
   }
@@ -113,6 +121,7 @@ struct Index {
     .height('100%')
     .justifyContent(FlexAlign.Center)
     .alignItems(HorizontalAlign.Center)
+    .accessibilityText(`${label}${this.currentTab === index ? '，已选中' : ''}`)
     .stateStyles({
       normal: this.tapNormalStyle,
       pressed: this.tapPressedStyle
@@ -215,6 +224,8 @@ struct Index {
 
         Text('记一笔')
           .fontSize(10)
+          .minFontSize(10)
+          .maxFontSize(11)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.palette().primary)
           .maxLines(1)
@@ -224,6 +235,7 @@ struct Index {
       .margin({ bottom: 8 })
       .alignItems(HorizontalAlign.Center)
       .zIndex(10)
+      .accessibilityText('记一笔人情往来')
       .stateStyles({
         normal: this.tapNormalStyle,
         pressed: this.tapPressedStyle

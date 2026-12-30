@@ -87,6 +87,7 @@ export struct RingChartView {
       Canvas(this.ctx)
         .width(184)
         .height(184)
+        .accessibilityText(`${this.centerTitle}分类占比圆环图，总计${FormatUtil.formatAmount(this.centerTotal, this.amountMasked)}`)
         .onReady(() => {
           this.canvasReady = true;
           this.drawRing();

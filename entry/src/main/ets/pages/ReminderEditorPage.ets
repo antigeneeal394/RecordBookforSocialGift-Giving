@@ -201,8 +201,11 @@ struct ReminderEditorPage {
             .height(44)
             .textAlign(TextAlign.Start)
             .fontSize(15)
+            .minFontSize(11)
+            .maxFontSize(15)
             .fontColor(ThemeColors.INK_SECONDARY)
             .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
             .onClick(() => {
               UiHelper.back(this.getUIContext());
             })
@@ -224,8 +227,11 @@ struct ReminderEditorPage {
               .height(44)
               .textAlign(TextAlign.End)
               .fontSize(15)
+              .minFontSize(11)
+              .maxFontSize(15)
               .fontColor(ThemeColors.VERMILION)
               .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
               .enabled(!this.saving && !this.deleting)
               .opacity((this.saving || this.deleting) ? 0.5 : 1)
               .onClick(() => {
@@ -237,9 +243,12 @@ struct ReminderEditorPage {
               .height(44)
               .textAlign(TextAlign.End)
               .fontSize(15)
+              .minFontSize(11)
+              .maxFontSize(15)
               .fontWeight(FontWeight.Bold)
               .fontColor(this.palette().primary)
               .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
               .enabled(!this.saving && !this.deleting)
               .opacity((this.saving || this.deleting) ? 0.5 : 1)
               .onClick(() => {
@@ -534,6 +543,7 @@ struct ReminderEditorPage {
       .width('100%')
       .layoutWeight(1)
       .align(Alignment.Top)
+      .edgeEffect(EdgeEffect.Spring)
       .scrollBar(BarState.Off)
       }
       .width('100%')

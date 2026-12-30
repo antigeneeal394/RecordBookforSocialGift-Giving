@@ -201,8 +201,11 @@ struct BatchImportPage {
               .height(44)
               .textAlign(TextAlign.Start)
               .fontSize(15)
+              .minFontSize(11)
+              .maxFontSize(15)
               .fontColor(ThemeColors.INK_SECONDARY)
               .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
               .accessibilityText('返回')
               .onClick(() => {
                 UiHelper.back(this.getUIContext());
@@ -224,8 +227,11 @@ struct BatchImportPage {
               .height(44)
               .textAlign(TextAlign.End)
               .fontSize(14)
+              .minFontSize(11)
+              .maxFontSize(14)
               .fontColor(this.rawText.length > 0 ? this.palette().primary : ThemeColors.INK_MUTED)
               .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
               .enabled(this.rawText.length > 0 && !this.saving)
               .onClick(() => {
                 this.rawText = '';
@@ -321,13 +327,15 @@ struct BatchImportPage {
                   .maxLines(2)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
                 Text('更改 >')
+                  .height(32)
+                  .textAlign(TextAlign.Center)
                   .fontSize(12)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(ThemeColors.JADE)
                   .backgroundColor(ThemeColors.JADE_SOFT)
                   .border({ width: 1, color: ThemeColors.JADE_BORDER })
-                  .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-                  .borderRadius(10)
+                  .padding({ left: 10, right: 10 })
+                  .borderRadius(12)
                   .maxLines(1)
                   .flexShrink(0)
                   .stateStyles({
@@ -579,7 +587,7 @@ struct BatchImportPage {
             Button(this.saving ? '正在导入...' : `确认导入 ${this.parsedItems.length} 笔记录`)
               .width('100%')
               .height(48)
-              .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+              .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 12, maxFontSize: 16 })
               .fontSize(16)
               .fontWeight(FontWeight.Bold)
               .fontColor(ThemeColors.WHITE)
@@ -599,6 +607,7 @@ struct BatchImportPage {
         .width('100%')
         .layoutWeight(1)
         .align(Alignment.Top)
+        .edgeEffect(EdgeEffect.Spring)
         .scrollBar(BarState.Off)
       }
       .width('100%')

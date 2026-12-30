@@ -158,10 +158,11 @@ export struct GiftRecordRow {
             .fontColor(ThemeColors.AMBER)
             .backgroundColor(ThemeColors.AMBER_SOFT)
             .border({ width: 1, color: '#F0CF9B' })
-            .padding({ left: 8, right: 8, top: 5, bottom: 5 })
-            .margin({ right: 12, bottom: 10 })
+            .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+            .margin({ top: 2, right: 12, bottom: 10 })
             .borderRadius(8)
             .maxLines(1)
+            .accessibilityText('待还礼，点击标记为已还礼')
             .stateStyles({
               normal: this.pillNormalStyle,
               pressed: this.pillPressedStyle
@@ -175,10 +176,11 @@ export struct GiftRecordRow {
             .fontColor(ThemeColors.JADE)
             .backgroundColor(ThemeColors.JADE_SOFT)
             .border({ width: 1, color: '#BFE0D5' })
-            .padding({ left: 8, right: 8, top: 5, bottom: 5 })
-            .margin({ right: 12, bottom: 10 })
+            .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+            .margin({ top: 2, right: 12, bottom: 10 })
             .borderRadius(8)
             .maxLines(1)
+            .accessibilityText('已还礼，点击切换状态')
             .stateStyles({
               normal: this.pillNormalStyle,
               pressed: this.pillPressedStyle

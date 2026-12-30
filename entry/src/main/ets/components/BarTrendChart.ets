@@ -123,6 +123,7 @@ export struct BarTrendChart {
       Canvas(this.ctx)
         .width('100%')
         .height(170)
+        .accessibilityText('月度收礼与随礼收支趋势柱状图')
         .onReady(() => {
           this.canvasReady = true;
           this.drawBars();

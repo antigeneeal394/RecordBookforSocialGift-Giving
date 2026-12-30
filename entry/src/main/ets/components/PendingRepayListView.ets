@@ -208,10 +208,13 @@ export struct PendingRepayListView {
               amount: this.filteredSummary.totalAmount,
               mode: 'plain',
               textFontSize: 18,
+              minTextFontSize: 12,
               textColor: ThemeColors.AMBER,
               textFontWeight: FontWeight.Bold
             })
           }
+          .constraintSize({ maxWidth: 140 })
+          .flexShrink(0)
           .alignItems(HorizontalAlign.End)
         }
         .width('100%')
@@ -264,7 +267,7 @@ export struct PendingRepayListView {
             Row({ space: 8 }) {
               ForEach(this.categoryChips, (chip: PendingCategoryChip) => {
                 Text(`${chip.label}(${chip.count})`)
-                  .height(30)
+                  .height(34)
                   .padding({ left: 12, right: 12 })
                   .textAlign(TextAlign.Center)
                   .fontSize(12)
@@ -275,7 +278,7 @@ export struct PendingRepayListView {
                     width: this.selectedCategory === chip.key ? 0 : 1,
                     color: ThemeColors.PAPER_BORDER
                   })
-                  .borderRadius(15)
+                  .borderRadius(17)
                   .stateStyles({
                     normal: this.tapNormalStyle,
                     pressed: this.tapPressedStyle
@@ -305,14 +308,14 @@ export struct PendingRepayListView {
             Row({ space: 6 }) {
               ForEach(this.sortOptions, (opt: SortOptionItem) => {
                 Text(opt.label)
-                  .height(28)
+                  .height(32)
                   .padding({ left: 10, right: 10 })
                   .textAlign(TextAlign.Center)
                   .fontSize(11)
                   .fontWeight(this.sortMode === opt.key ? FontWeight.Medium : FontWeight.Regular)
                   .fontColor(this.sortMode === opt.key ? ThemeColors.AMBER : ThemeColors.INK_SECONDARY)
                   .backgroundColor(this.sortMode === opt.key ? ThemeColors.AMBER_SOFT : ThemeColors.PAPER_SURFACE)
-                  .borderRadius(14)
+                  .borderRadius(16)
                   .stateStyles({
                     normal: this.tapNormalStyle,
                     pressed: this.tapPressedStyle
@@ -373,6 +376,7 @@ export struct PendingRepayListView {
         .width('100%')
         .layoutWeight(1)
         .align(Alignment.Top)
+        .edgeEffect(EdgeEffect.Spring)
         .scrollBar(BarState.Off)
       } else {
         List({ space: 8 }) {
@@ -438,13 +442,13 @@ export struct PendingRepayListView {
                     })
 
                   Button('已还')
-                    .height(30)
+                    .height(34)
                     .padding({ left: 12, right: 12 })
                     .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 10, maxFontSize: 12 })
                     .fontSize(12)
                     .fontColor(ThemeColors.JADE)
                     .backgroundColor(ThemeColors.JADE_SOFT)
-                    .borderRadius(15)
+                    .borderRadius(17)
                     .enabled(!this.togglingIds.has(rec.id))
                     .opacity(this.togglingIds.has(rec.id) ? 0.55 : 1)
                     .onClick(() => {
@@ -452,13 +456,13 @@ export struct PendingRepayListView {
                     })
 
                   Button('去回礼')
-                    .height(30)
+                    .height(34)
                     .padding({ left: 12, right: 12 })
                     .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 10, maxFontSize: 12 })
                     .fontSize(12)
                     .fontColor(ThemeColors.WHITE)
                     .backgroundColor(ThemeColors.AMBER)
-                    .borderRadius(15)
+                    .borderRadius(17)
                     .onClick(() => {
                       this.handleQuickRepay(rec);
                     })
@@ -480,6 +484,7 @@ export struct PendingRepayListView {
         .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
         .layoutWeight(1)
         .padding({ left: 16, right: 16, bottom: this.bottomSafePadding })
+        .edgeEffect(EdgeEffect.Spring)
         .scrollBar(BarState.Off)
       }
     }

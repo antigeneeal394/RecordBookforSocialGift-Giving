@@ -193,8 +193,9 @@ export struct ContactsView {
 
           Button('+ 记往来')
             .height(34)
-            .padding({ left: 14, right: 14 })
-            .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
+            .constraintSize({ maxWidth: 120 })
+            .padding({ left: 12, right: 12 })
+            .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis, minFontSize: 10, maxFontSize: 13 })
             .fontSize(13)
             .fontColor(ThemeColors.WHITE)
             .backgroundColor(this.palette().primary)
@@ -218,13 +219,15 @@ export struct ContactsView {
             .textOverflow({ overflow: TextOverflow.Ellipsis })
 
           Text(`${this.getSortLabel()} ▾`)
+            .height(32)
+            .textAlign(TextAlign.Center)
             .fontSize(12)
             .fontWeight(FontWeight.Medium)
             .fontColor(this.palette().primary)
             .backgroundColor(ThemeColors.PAPER_CARD)
             .border({ width: 1, color: ThemeColors.PAPER_BORDER })
-            .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-            .borderRadius(12)
+            .padding({ left: 10, right: 10 })
+            .borderRadius(16)
             .maxLines(1)
             .flexShrink(0)
             .accessibilityText(`当前排序：${this.getSortLabel()}，点击切换`)
@@ -261,7 +264,7 @@ export struct ContactsView {
 
           if (this.searchKeyword.length > 0) {
             Text('清空')
-              .height(32)
+              .height(34)
               .textAlign(TextAlign.Center)
               .fontSize(12)
               .fontColor(ThemeColors.INK_MUTED)
@@ -340,6 +343,7 @@ export struct ContactsView {
         .width('100%')
         .layoutWeight(1)
         .align(Alignment.Top)
+        .edgeEffect(EdgeEffect.Spring)
         .scrollBar(BarState.Off)
       } else {
         List({ space: 10 }) {
@@ -494,6 +498,7 @@ export struct ContactsView {
         .constraintSize({ maxWidth: LayoutConstants.MAX_CONTENT_WIDTH })
         .layoutWeight(1)
         .padding({ left: 16, right: 16, bottom: this.bottomSafePadding })
+        .edgeEffect(EdgeEffect.Spring)
         .scrollBar(BarState.Off)
       }
     }

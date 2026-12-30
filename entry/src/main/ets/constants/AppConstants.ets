@@ -115,14 +115,14 @@ export class AppConstants {
 
   static readonly CATEGORIES: CategoryOption[] = [
     new CategoryOption('wedding', '婚礼', '囍', '#B82925', GiftDirection.GIVE, '#FDF0EE'),
-    new CategoryOption('fullmoon', '满月', '诞', '#D15B3E', GiftDirection.RECEIVE, '#FDF2EE'),
-    new CategoryOption('birthday_one', '周岁', '岁', '#C69749', GiftDirection.GIVE, '#FAF3E4'),
+    new CategoryOption('fullmoon', '满月', '诞', '#B34227', GiftDirection.RECEIVE, '#FDF2EE'),
+    new CategoryOption('birthday_one', '周岁', '岁', '#8A6421', GiftDirection.GIVE, '#FAF3E4'),
     new CategoryOption('housewarming', '乔迁', '居', '#276B59', GiftDirection.GIVE, '#EDF6F3'),
     new CategoryOption('longevity', '贺寿', '寿', '#A8382B', GiftDirection.GIVE, '#FCEEEB'),
     new CategoryOption('graduation', '升学', '榜', '#3D6A8A', GiftDirection.GIVE, '#EDF3F8'),
-    new CategoryOption('opening', '开业', '兴', '#C87A19', GiftDirection.GIVE, '#FDF5E7'),
+    new CategoryOption('opening', '开业', '兴', '#9A5B0C', GiftDirection.GIVE, '#FDF5E7'),
     new CategoryOption('festival', '压岁', '福', '#C0392B', GiftDirection.GIVE, '#FDF0EE'),
-    new CategoryOption('visit', '探望', '安', '#4F7A65', GiftDirection.GIVE, '#EEF5F1'),
+    new CategoryOption('visit', '探望', '安', '#436B58', GiftDirection.GIVE, '#EEF5F1'),
     new CategoryOption('funeral', '奠仪', '奠', '#5D646B', GiftDirection.GIVE, '#EEF0F2'),
     new CategoryOption('other', '其他', '礼', '#7A6356', GiftDirection.GIVE, '#F4EFEA')
   ];

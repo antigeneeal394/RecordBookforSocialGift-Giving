@@ -282,8 +282,11 @@ struct GiftBookDetailPage {
             .height(44)
             .textAlign(TextAlign.Start)
             .fontSize(15)
+            .minFontSize(11)
+            .maxFontSize(15)
             .fontColor(ThemeColors.INK_SECONDARY)
             .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
             .accessibilityText('返回')
             .onClick(() => {
               UiHelper.back(this.getUIContext());
@@ -305,9 +308,12 @@ struct GiftBookDetailPage {
             .height(44)
             .textAlign(TextAlign.End)
             .fontSize(14)
+            .minFontSize(11)
+            .maxFontSize(14)
             .fontWeight(FontWeight.Medium)
             .fontColor(this.palette().primary)
             .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
             .enabled(!this.filePickerBusy && !this.deleting && this.book.id.length > 0)
             .opacity((this.filePickerBusy || this.deleting || this.book.id.length === 0) ? 0.5 : 1)
             .onClick(() => {
@@ -340,11 +346,13 @@ struct GiftBookDetailPage {
                 .maxLines(1)
               Blank()
               Text(this.deleting ? '删除中' : '删除礼簿')
+                .height(32)
+                .textAlign(TextAlign.Center)
                 .fontSize(12)
                 .fontColor(ThemeColors.WHITE_ALPHA_85)
                 .backgroundColor('#26000000')
-                .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-                .borderRadius(10)
+                .padding({ left: 10, right: 10 })
+                .borderRadius(12)
                 .maxLines(1)
                 .enabled(!this.deleting && !this.filePickerBusy && this.book.id.length > 0)
                 .opacity((this.deleting || this.filePickerBusy || this.book.id.length === 0) ? 0.55 : 1)
@@ -373,7 +381,7 @@ struct GiftBookDetailPage {
             Column({ space: 2 }) {
               Text('礼簿累计收礼')
                 .fontSize(12)
-                .fontColor(ThemeColors.WHITE_ALPHA_65)
+                .fontColor(ThemeColors.WHITE_ALPHA_85)
               PrivacyMaskText({
                 amount: this.totalAmount,
                 mode: 'plain',
@@ -392,12 +400,12 @@ struct GiftBookDetailPage {
 
             Row() {
               Column({ space: 2 }) {
-                Text('宾客人次').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+                Text('宾客人次').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_85).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
                 Text(`${this.totalRecordCount} 人`).fontSize(15).minFontSize(11).maxFontSize(15).fontWeight(FontWeight.Bold).fontColor(ThemeColors.WHITE).maxLines(1)
               }.layoutWeight(1).padding({ right: 6 }).alignItems(HorizontalAlign.Start)
 
               Column({ space: 2 }) {
-                Text('最高单笔').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+                Text('最高单笔').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_85).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
                 PrivacyMaskText({
                   amount: this.maxAmount,
                   mode: 'plain',
@@ -409,7 +417,7 @@ struct GiftBookDetailPage {
               }.layoutWeight(1).padding({ right: 6 }).alignItems(HorizontalAlign.Start)
 
               Column({ space: 2 }) {
-                Text('人均礼金').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_65).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+                Text('人均礼金').fontSize(11).fontColor(ThemeColors.WHITE_ALPHA_85).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
                 PrivacyMaskText({
                   amount: this.avgAmount,
                   mode: 'plain',
@@ -500,13 +508,15 @@ struct GiftBookDetailPage {
           }) {
             Row({ space: 8 }) {
               Text('批量录礼')
+                .height(32)
+                .textAlign(TextAlign.Center)
                 .fontSize(12)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(ThemeColors.JADE_DARK)
                 .backgroundColor(ThemeColors.JADE_SOFT)
                 .border({ width: 1, color: ThemeColors.JADE_BORDER })
-                .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-                .borderRadius(10)
+                .padding({ left: 10, right: 10 })
+                .borderRadius(12)
                 .maxLines(1)
                 .stateStyles({
                   normal: this.tapNormalStyle,
@@ -517,13 +527,15 @@ struct GiftBookDetailPage {
                 })
 
               Text('复制汇总')
+                .height(32)
+                .textAlign(TextAlign.Center)
                 .fontSize(12)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(ThemeColors.GOLD_DARK)
                 .backgroundColor(ThemeColors.GOLD_SOFT)
                 .border({ width: 1, color: ThemeColors.GOLD })
-                .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-                .borderRadius(10)
+                .padding({ left: 10, right: 10 })
+                .borderRadius(12)
                 .maxLines(1)
                 .stateStyles({
                   normal: this.tapNormalStyle,
@@ -536,13 +548,15 @@ struct GiftBookDetailPage {
             .margin({ right: 8, bottom: 4 })
 
             Text(`${this.getSortLabel()} ▾`)
+              .height(32)
+              .textAlign(TextAlign.Center)
               .fontSize(12)
               .fontWeight(FontWeight.Medium)
               .fontColor(this.palette().primary)
               .backgroundColor(ThemeColors.PAPER_CARD)
               .border({ width: 1, color: ThemeColors.PAPER_BORDER })
-              .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-              .borderRadius(10)
+              .padding({ left: 10, right: 10 })
+              .borderRadius(12)
               .maxLines(1)
               .margin({ bottom: 4 })
               .accessibilityText(`当前排序：${this.getSortLabel()}，点击切换`)
@@ -601,6 +615,7 @@ struct GiftBookDetailPage {
       .width('100%')
       .layoutWeight(1)
       .align(Alignment.Top)
+      .edgeEffect(EdgeEffect.Spring)
       .scrollBar(BarState.Off)
       }
       .width('100%')

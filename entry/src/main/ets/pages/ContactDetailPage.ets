@@ -180,8 +180,11 @@ struct ContactDetailPage {
             .height(44)
             .textAlign(TextAlign.Start)
             .fontSize(15)
+            .minFontSize(11)
+            .maxFontSize(15)
             .fontColor(ThemeColors.INK_SECONDARY)
             .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
             .accessibilityText('返回')
             .onClick(() => {
               UiHelper.back(this.getUIContext());
@@ -203,8 +206,11 @@ struct ContactDetailPage {
             .height(44)
             .textAlign(TextAlign.End)
             .fontSize(14)
+            .minFontSize(11)
+            .maxFontSize(14)
             .fontColor(this.palette().primary)
             .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
             .onClick(() => {
               if (this.editingProfile) {
                 this.editingProfile = false;
@@ -565,6 +571,7 @@ struct ContactDetailPage {
       .width('100%')
       .layoutWeight(1)
       .align(Alignment.Top)
+      .edgeEffect(EdgeEffect.Spring)
       .scrollBar(BarState.Off)
       }
       .width('100%')

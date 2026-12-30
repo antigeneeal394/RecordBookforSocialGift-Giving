@@ -6,7 +6,7 @@ export class ThemeColors {
   static readonly VERMILION_SOFT: string = '#FDF0EE';
 
   static readonly GOLD: string = '#C69749';
-  static readonly GOLD_DARK: string = '#9E732D';
+  static readonly GOLD_DARK: string = '#7D581D';
   static readonly GOLD_SOFT: string = '#FAF3E4';
 
   static readonly JADE: string = '#276B59';
@@ -14,7 +14,7 @@ export class ThemeColors {
   static readonly JADE_SOFT: string = '#EDF6F3';
   static readonly JADE_BORDER: string = '#BFE0D5';
 
-  static readonly AMBER: string = '#C87A19';
+  static readonly AMBER: string = '#9A5B0C';
   static readonly AMBER_SOFT: string = '#FDF5E7';
 
   static readonly SLATE: string = '#5D646B';
@@ -29,7 +29,7 @@ export class ThemeColors {
 
   static readonly INK_PRIMARY: string = '#231A17';
   static readonly INK_SECONDARY: string = '#6B5B53';
-  static readonly INK_MUTED: string = '#9C8D84';
+  static readonly INK_MUTED: string = '#6F6057';
   static readonly DIVIDER: string = '#EFE7DA';
 
   static readonly WHITE: string = '#FFFFFF';
@@ -79,7 +79,7 @@ export class ThemePalettes {
   static readonly ALL: ThemePalette[] = [
     new ThemePalette('vermilion', '朱砂印红', '#B82925', '#8C1B18', '#FDF0EE', '#F2C9C4', '#388C1B18'),
     new ThemePalette('jade', '黛青松墨', '#276B59', '#1A4C3F', '#EDF6F3', '#BFE0D5', '#381A4C3F'),
-    new ThemePalette('gold', '鎏金雅褐', '#9E732D', '#73511B', '#FAF3E4', '#E8D5AE', '#3873511B'),
+    new ThemePalette('gold', '鎏金雅褐', '#856022', '#614415', '#FAF3E4', '#E8D5AE', '#38614415'),
     new ThemePalette('slate', '素雅玄墨', '#4E565E', '#333940', '#EEF0F2', '#D2D7DC', '#38333940')
   ];
 

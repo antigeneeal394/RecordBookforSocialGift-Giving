@@ -89,7 +89,7 @@ struct GiftWidgetCard {
             Column({ space: 2 }) {
               Text('净结余')
                 .fontSize(10)
-                .fontColor('#B8FFFFFF')
+                .fontColor('#D9FFFFFF')
               Text(this.netText)
                 .fontSize(19)
                 .minFontSize(13)
@@ -108,7 +108,7 @@ struct GiftWidgetCard {
               Column({ space: 1 }) {
                 Text('收礼')
                   .fontSize(10)
-                  .fontColor('#A8FFFFFF')
+                  .fontColor('#D9FFFFFF')
                   .maxLines(1)
                 Text(this.receivedText)
                   .fontSize(12)
@@ -125,7 +125,7 @@ struct GiftWidgetCard {
               Column({ space: 1 }) {
                 Text('随礼')
                   .fontSize(10)
-                  .fontColor('#A8FFFFFF')
+                  .fontColor('#D9FFFFFF')
                   .maxLines(1)
                 Text(this.givenText)
                   .fontSize(12)
@@ -165,7 +165,7 @@ struct GiftWidgetCard {
                 .fontWeight(FontWeight.Bold)
                 .fontColor('#B82925')
                 .backgroundColor('#FDF0EE')
-                .padding({ left: 6, right: 6, top: 3, bottom: 3 })
+                .padding({ left: 7, right: 7, top: 4, bottom: 4 })
                 .borderRadius(6)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -180,7 +180,7 @@ struct GiftWidgetCard {
                 .fontSize(11)
                 .fontColor('#6B5B53')
                 .backgroundColor('#F3ECE0')
-                .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+                .padding({ left: 9, right: 9, top: 4, bottom: 4 })
                 .borderRadius(8)
                 .maxLines(1)
                 .flexShrink(0)
@@ -209,7 +209,7 @@ struct GiftWidgetCard {
               if (this.pendingCount > 0) {
                 Text(`待还人情 ${this.pendingCount} 笔`)
                   .fontSize(10)
-                  .fontColor('#C87A19')
+                  .fontColor('#9A5B0C')
                   .maxLines(1)
               }
             }
@@ -224,7 +224,7 @@ struct GiftWidgetCard {
             Row({ space: 6 }) {
               Text('记随礼')
                 .layoutWeight(1)
-                .height(28)
+                .height(30)
                 .textAlign(TextAlign.Center)
                 .fontSize(11)
                 .fontWeight(FontWeight.Bold)
@@ -239,7 +239,7 @@ struct GiftWidgetCard {
 
               Text('记收礼')
                 .layoutWeight(1)
-                .height(28)
+                .height(30)
                 .textAlign(TextAlign.Center)
                 .fontSize(11)
                 .fontWeight(FontWeight.Bold)
@@ -293,7 +293,7 @@ struct GiftWidgetCard {
             Column({ space: 2 }) {
               Text('本年净结余')
                 .fontSize(10)
-                .fontColor('#B8FFFFFF')
+                .fontColor('#D9FFFFFF')
                 .maxLines(1)
               Text(this.netText)
                 .fontSize(20)
@@ -323,7 +323,7 @@ struct GiftWidgetCard {
           Row({ space: 6 }) {
             Text('+ 记一笔')
               .layoutWeight(1)
-              .height(28)
+              .height(30)
               .textAlign(TextAlign.Center)
               .fontSize(11)
               .fontWeight(FontWeight.Bold)

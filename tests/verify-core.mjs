@@ -1186,7 +1186,7 @@ check('Wave 11 全尺寸手机屏幕、大字号、折叠屏/平板与软键盘�
 
   // 隐私锁键盘与桌面服务卡片缩放保护
   const lockSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/PrivacyLockOverlay.ets'), 'utf8');
-  assert.ok(lockSrc.includes('maxWidth: 304') && lockSrc.includes('minWidth: 64, maxWidth: 78'), 'PrivacyLockOverlay 数字键盘应适配 320vp 至平板');
+  assert.ok(lockSrc.includes('maxWidth: 304') && lockSrc.includes('minWidth: 52, maxWidth: 78'), 'PrivacyLockOverlay 数字键盘应适配窄悬浮窗至平板');
 
   const widgetSrc = fs.readFileSync(path.join(ETS_ROOT, 'widget/pages/GiftWidgetCard.ets'), 'utf8');
   assert.ok(widgetSrc.includes('.minFontSize(13)') && widgetSrc.includes('.minFontSize(10)'), 'GiftWidgetCard 金额应支持自适应缩字防裁切');
@@ -1217,6 +1217,101 @@ check('Wave 11 全尺寸手机屏幕、大字号、折叠屏/平板与软键盘�
     }
   }
   assert.equal(smallMinFonts.length, 0, `存在低于 10fp 的 minFontSize:\n${smallMinFonts.join('\n')}`);
+});
+
+check('Wave 12 华为对比度(>=4.5:1)、弹性滚动、无障碍朗读、返回键与子页顶栏大字号合规门禁', () => {
+  const lum = (hex) => {
+    const h = hex.replace('#', '');
+    const rgb = [0, 2, 4].map((i) => {
+      const c = Number.parseInt(h.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  };
+  const contrastRatio = (fg, bg) => {
+    const l1 = Math.max(lum(fg), lum(bg));
+    const l2 = Math.min(lum(fg), lum(bg));
+    return (l1 + 0.05) / (l2 + 0.05);
+  };
+
+  const themeSrc = fs.readFileSync(path.join(ETS_ROOT, 'constants/ThemeConstants.ets'), 'utf8');
+  const getColor = (name) => {
+    const m = themeSrc.match(new RegExp(`static readonly ${name}: string = '(#[0-9A-Fa-f]{6})'`));
+    assert.ok(m, `未找到 ThemeColors.${name}`);
+    return m[1];
+  };
+  const pairs = [
+    ['INK_MUTED on PAPER_BG', getColor('INK_MUTED'), getColor('PAPER_BG')],
+    ['INK_MUTED on PAPER_SURFACE', getColor('INK_MUTED'), getColor('PAPER_SURFACE')],
+    ['INK_MUTED on PAPER_CARD', getColor('INK_MUTED'), getColor('PAPER_CARD')],
+    ['GOLD_DARK on GOLD_SOFT', getColor('GOLD_DARK'), getColor('GOLD_SOFT')],
+    ['AMBER on AMBER_SOFT', getColor('AMBER'), getColor('AMBER_SOFT')],
+    ['WHITE on AMBER', '#FFFFFF', getColor('AMBER')],
+    ['JADE on JADE_SOFT', getColor('JADE'), getColor('JADE_SOFT')],
+    ['VERMILION on VERMILION_SOFT', getColor('VERMILION'), getColor('VERMILION_SOFT')]
+  ];
+  for (const [desc, fg, bg] of pairs) {
+    assert.ok(contrastRatio(fg, bg) >= 4.5, `${desc} 对比度不足 4.5:1 (${contrastRatio(fg, bg).toFixed(2)})`);
+  }
+
+  const paletteMatches = [...themeSrc.matchAll(/new ThemePalette\('[^']+',\s*'[^']+',\s*'(#[0-9A-Fa-f]{6})'/g)];
+  assert.equal(paletteMatches.length, 4);
+  for (const pm of paletteMatches) {
+    assert.ok(contrastRatio('#FFFFFF', pm[1]) >= 4.5, `主题色 ${pm[1]} 白字对比度不足 4.5:1`);
+  }
+
+  const appConstSrc = fs.readFileSync(path.join(ETS_ROOT, 'constants/AppConstants.ets'), 'utf8');
+  const catMatches = [...appConstSrc.matchAll(/new CategoryOption\('([^']+)',\s*'[^']+',\s*'[^']+',\s*'(#[0-9A-Fa-f]{6})',[^,]+,\s*'(#[0-9A-Fa-f]{6})'\)/g)];
+  assert.ok(catMatches.length >= 11);
+  for (const cm of catMatches) {
+    assert.ok(contrastRatio(cm[2], cm[3]) >= 4.5, `事由 ${cm[1]} (${cm[2]} on ${cm[3]}) 对比度不足 4.5:1`);
+  }
+
+  const idxSrc = fs.readFileSync(path.join(ETS_ROOT, 'pages/Index.ets'), 'utf8');
+  assert.ok(idxSrc.includes('onBackPress(): boolean'), 'Index 应支持子 Tab 返回至首页礼簿');
+  assert.ok(idxSrc.includes("accessibilityText('记一笔人情往来')"), 'Index 中央悬浮按钮应配备无障碍朗读标签');
+
+  const bookMgrSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/GiftBookManagerView.ets'), 'utf8');
+  assert.ok(bookMgrSrc.includes('.constraintSize({ minHeight: 144 })\n              .justifyContent(FlexAlign.SpaceBetween)'), 'GiftBookManagerView 右侧栏应使用 minHeight+SpaceBetween 替代不定高 layoutWeight');
+
+  const subpages = [
+    'pages/PendingRepayPage.ets',
+    'pages/BackupPrivacyPage.ets',
+    'pages/AppInfoPage.ets',
+    'pages/ContactDetailPage.ets',
+    'pages/GiftBookDetailPage.ets',
+    'pages/BatchImportPage.ets',
+    'pages/RecordEditorPage.ets',
+    'pages/ReminderEditorPage.ets'
+  ];
+  for (const sp of subpages) {
+    const src = fs.readFileSync(path.join(ETS_ROOT, sp), 'utf8');
+    assert.ok(src.includes('.minFontSize(11)'), `${sp} 顶栏侧边按钮应支持大字号自适应缩字`);
+    if (sp !== 'pages/PendingRepayPage.ets') {
+      assert.ok(src.includes('.edgeEffect(EdgeEffect.Spring)'), `${sp} 主滚动容器应开启 Spring 回弹`);
+    }
+  }
+
+  const ringSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/RingChartView.ets'), 'utf8');
+  const barSrc = fs.readFileSync(path.join(ETS_ROOT, 'components/BarTrendChart.ets'), 'utf8');
+  assert.ok(ringSrc.includes('.accessibilityText(') && barSrc.includes('.accessibilityText('), '图表 Canvas 应配备无障碍朗读描述');
+
+  const widgetSrc2 = fs.readFileSync(path.join(ETS_ROOT, 'widget/pages/GiftWidgetCard.ets'), 'utf8');
+  assert.ok(!widgetSrc2.includes('#B8FFFFFF') && !widgetSrc2.includes('#A8FFFFFF') && !widgetSrc2.includes('#C87A19'), '桌面服务卡片不应保留低对比度文字色');
+
+  const scrollChecked = [
+    'views/LedgerHomeView.ets',
+    'views/ContactsView.ets',
+    'views/AnalyticsView.ets',
+    'views/CalendarProfileView.ets',
+    'views/MineProfileView.ets',
+    'components/GiftBookManagerView.ets',
+    'components/PendingRepayListView.ets'
+  ];
+  for (const sv of scrollChecked) {
+    const src = fs.readFileSync(path.join(ETS_ROOT, sv), 'utf8');
+    assert.ok(src.includes('.edgeEffect(EdgeEffect.Spring)'), `${sv} 应开启 Spring 回弹动画`);
+  }
 });
 
 check('版本更新零丢数配置、数据库迁移与原子快照保护门禁', () => {

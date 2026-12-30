@@ -83,8 +83,11 @@ struct BackupPrivacyPage {
             .height(44)
             .textAlign(TextAlign.Start)
             .fontSize(15)
+            .minFontSize(11)
+            .maxFontSize(15)
             .fontColor(ThemeColors.INK_SECONDARY)
             .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
             .accessibilityText('返回')
             .onClick(() => {
               UiHelper.back(this.getUIContext());
@@ -365,6 +368,7 @@ struct BackupPrivacyPage {
       .width('100%')
       .layoutWeight(1)
       .align(Alignment.Top)
+      .edgeEffect(EdgeEffect.Spring)
       .scrollBar(BarState.Off)
       }
       .width('100%')
